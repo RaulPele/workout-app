@@ -21,7 +21,7 @@ xcodebuild -project WorkoutApp/WorkoutApp.xcodeproj -scheme WorkoutApp -configur
 xcodebuild -project WorkoutApp/WorkoutApp.xcodeproj -scheme "WatchWorkoutApp Watch App" -configuration Debug build
 ```
 
-There are no test targets, linters, or CI pipelines configured.
+There are no unit test targets, linters, or CI pipelines configured. On-device UI tests live in `DeviceTests/`, a separate Xcode project. To verify a branch's fixes on the real iPhone and Apple Watch, run `DeviceTests/run-device-tests.sh <suite> --app <checkout>`. Read `DeviceTests/README.md` first: it covers the prerequisites and the suites.
 
 ## Architecture
 
@@ -31,7 +31,7 @@ There are no test targets, linters, or CI pipelines configured.
 
 - **Coordinators** manage navigation flows using `NavigationStack(path:)`. `RootCoordinator` → `MainCoordinator` (tabs) → per-tab `NavigationManager` instances.
 - **ViewModels** use `@Observable` (never `ObservableObject`) and hold business logic for views. Combine publishers (`CurrentValueSubject`, `AnyPublisher`) handle reactive data flow.
-- **Repositories** are protocol-based abstractions over data sources. `WorkoutLocalRepository` uses SwiftData; `WorkoutSessionAPIRepository` uses HealthKit. Mock implementations exist for previews/testing.
+- **Repositories** are protocol-based abstractions over data sources. `WorkoutLocalRepository` and `WorkoutSessionAPIRepository` both use SwiftData (sessions are stored locally; HealthKit records the workouts). Mock implementations exist for previews/testing.
 - **DTOs** (`WorkoutDTO`, `ExerciseDTO`) are `@Model` classes for SwiftData persistence. `SwiftDataConvertible` and `DomainConvertible` protocols handle domain↔DTO conversion.
 
 ### Dependency Injection
