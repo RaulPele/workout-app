@@ -63,8 +63,8 @@ struct WorkoutTemplatesList {
             .refreshable {
                 await viewModel.load()
             }
-            .sheet(item: $viewModel.activeSheet) { sheet in
-                WorkoutTemplateEditorSheet(workout: sheet.workout)
+            .fullScreenCover(item: $viewModel.activeEditor) { editor in
+                WorkoutTemplateEditorScreen(workout: editor.workout)
             }
             .confirmationDialog(
                 "Delete \(viewModel.pendingDeletion?.name ?? "workout")?",

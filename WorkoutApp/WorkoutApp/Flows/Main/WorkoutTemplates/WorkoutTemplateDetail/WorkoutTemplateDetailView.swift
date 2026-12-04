@@ -57,8 +57,8 @@ struct WorkoutTemplateDetailView: View {
                 }
             }
         }
-        .sheet(isPresented: $viewModel.isEditorPresented) {
-            WorkoutTemplateEditorSheet(workout: viewModel.workout)
+        .fullScreenCover(isPresented: $viewModel.isEditorPresented) {
+            WorkoutTemplateEditorScreen(workout: viewModel.workout)
         }
         .confirmationDialog(
             "Delete \(viewModel.workout?.name ?? "workout")?",

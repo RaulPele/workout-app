@@ -50,9 +50,7 @@ struct WorkoutTemplateEditorView: View {
                         .shadow(color: .black.opacity(isDragging ? 0.15 : 0), radius: 12, y: 4)
                     }
 
-                    DashedActionCard(title: "Add Exercises") {
-                        viewModel.isPickerPresented = true
-                    }
+                    DashedActionCard(title: "Add Exercises", action: viewModel.handleAddExercisesTapped)
 
                     if let requirementMessage = viewModel.requirementMessage {
                         Text(requirementMessage)
@@ -92,15 +90,14 @@ struct WorkoutTemplateEditorView: View {
                     .disabled(!viewModel.canSave)
                 }
             }
-            .sheet(isPresented: $viewModel.isPickerPresented) {
-                if FeatureFlags.useRemoteExerciseCatalog {
-                    CatalogExercisePickerSheet { exercise in
-                        viewModel.add(exercise)
-                    }
-                } else {
-                    ExercisePickerSheet(definitionIdsInWorkout: viewModel.definitionIdsInWorkout) { definitions in
-                        viewModel.add(definitions)
-                    }
+            .navigationDestination(isPresented: $viewModel.isPickerPresented) {
+                ExercisePickerScreen(definitionIdsInWorkout: viewModel.definitionIdsInWorkout) { definitions in
+                    viewModel.add(definitions)
+                }
+            }
+            .sheet(isPresented: $viewModel.isCatalogPickerPresented) {
+                CatalogExercisePickerSheet { exercise in
+                    viewModel.add(exercise)
                 }
             }
             .confirmationDialog("Discard your changes?", isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
@@ -113,7 +110,6 @@ struct WorkoutTemplateEditorView: View {
             } message: {
                 Text(viewModel.errorMessage ?? "")
             }
-            .interactiveDismissDisabled(viewModel.hasChanges)
             .sensoryFeedback(.success, trigger: viewModel.isSaving) { wasSaving, isSaving in
                 wasSaving && !isSaving && viewModel.errorMessage == nil
             }
