@@ -20,6 +20,8 @@ final class WorkoutTemplateEditorViewModel {
     var exercises: [ExerciseDraft]
     var expandedExerciseId: UUID?
     var isPickerPresented = false
+    /// The remote catalog picker brings its own navigation stack, so it still opens as a sheet.
+    var isCatalogPickerPresented = false
     var errorMessage: String?
     private(set) var isSaving = false
     private(set) var otherWorkoutNames: [String] = []
@@ -92,6 +94,14 @@ final class WorkoutTemplateEditorViewModel {
     }
 
     // MARK: - Exercises
+    func handleAddExercisesTapped() {
+        if FeatureFlags.useRemoteExerciseCatalog {
+            isCatalogPickerPresented = true
+        } else {
+            isPickerPresented = true
+        }
+    }
+
     func toggleExpanded(_ id: UUID) {
         withAnimation(.snappy) {
             expandedExerciseId = expandedExerciseId == id ? nil : id

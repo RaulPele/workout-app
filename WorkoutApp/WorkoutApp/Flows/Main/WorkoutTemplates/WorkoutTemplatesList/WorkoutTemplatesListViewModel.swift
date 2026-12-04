@@ -14,8 +14,8 @@ extension WorkoutTemplatesList {
     @Observable
     class ViewModel {
 
-        // MARK: - Sheet
-        enum Sheet: Identifiable {
+        // MARK: - Editor
+        enum Editor: Identifiable {
             case create
             case edit(Workout)
 
@@ -34,7 +34,7 @@ extension WorkoutTemplatesList {
 
         // MARK: - Properties
         var workouts = [Workout]()
-        var activeSheet: Sheet?
+        var activeEditor: Editor?
         var pendingDeletion: Workout?
         var errorMessage: String?
         private(set) var hasLoaded = false
@@ -67,7 +67,7 @@ extension WorkoutTemplatesList {
 
         // MARK: - Event Handlers
         func handleAddButtonTapped() {
-            activeSheet = .create
+            activeEditor = .create
         }
 
         func handleTemplateTapped(_ template: Workout) {
@@ -75,7 +75,7 @@ extension WorkoutTemplatesList {
         }
 
         func handleEditTapped(_ template: Workout) {
-            activeSheet = .edit(template)
+            activeEditor = .edit(template)
         }
 
         func handleDuplicateTapped(_ template: Workout) {

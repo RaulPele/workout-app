@@ -1,5 +1,5 @@
 //
-//  ExercisePickerSheet.swift
+//  ExercisePickerScreen.swift
 //  WorkoutApp
 //
 //  Created by Raul Pele on 11.11.2026.
@@ -7,9 +7,10 @@
 
 import SwiftUI
 
-// MARK: - ExercisePickerSheet
-/// Resolves dependencies from the environment and presents the exercise picker.
-struct ExercisePickerSheet: View {
+// MARK: - ExercisePickerScreen
+/// Resolves dependencies from the environment and shows the exercise picker.
+/// Push it onto the workout editor's navigation stack.
+struct ExercisePickerScreen: View {
 
     // MARK: - Properties
     @Environment(\.dependencyContainer) private var dependencyContainer
