@@ -71,6 +71,21 @@ final class ExerciseLibraryViewModel {
         hasLoaded && definitions.isEmpty
     }
 
+    /// Search and the muscle filter only show once there's something to search.
+    var showsSearch: Bool {
+        !definitions.isEmpty
+    }
+
+    /// The library has exercises, but none match the search and filter.
+    var showsNoResults: Bool {
+        hasLoaded && !definitions.isEmpty && sections.isEmpty
+    }
+
+    var noResultsTitle: String {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return query.isEmpty ? "No Results" : "No Results for “\(query)”"
+    }
+
     // MARK: - Initializers
     init(
         libraryRepository: any UserExerciseLibraryRepositoryProtocol,

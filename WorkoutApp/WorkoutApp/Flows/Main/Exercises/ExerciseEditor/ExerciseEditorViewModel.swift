@@ -21,6 +21,8 @@ final class ExerciseEditorViewModel {
     var errorMessage: String?
     private(set) var isSaving = false
     private(set) var otherExerciseNames: [String] = []
+    /// Workouts that hold a copy of the exercise being edited, which saving updates too.
+    private(set) var workoutNamesUsingExercise: [String] = []
 
     let isEditing: Bool
 
@@ -58,6 +60,17 @@ final class ExerciseEditorViewModel {
         isEditing ? "Edit Exercise" : "New Exercise"
     }
 
+    /// When editing, which workouts saving also updates, e.g.
+    /// "Saving also updates it in Push Day and Full Body." `nil` when no workout uses it.
+    var workoutsNote: String? {
+        let names = workoutNamesUsingExercise
+        guard isEditing, !names.isEmpty else { return nil }
+        if names.count > 3 {
+            return "Saving also updates it in \(names.count) workouts."
+        }
+        return "Saving also updates it in \(names.formatted(.list(type: .and)))."
+    }
+
     // MARK: - Initializers
     init(
         libraryRepository: any UserExerciseLibraryRepositoryProtocol,
@@ -72,6 +85,7 @@ final class ExerciseEditorViewModel {
         self.muscles = Set(definition?.primaryMuscles ?? [])
         self.equipment = definition?.equipment
         subscribeToLibrary()
+        subscribeToWorkouts()
     }
 
     // MARK: - Public Methods
@@ -129,6 +143,19 @@ final class ExerciseEditorViewModel {
             .sink { [weak self] definitions in
                 self?.otherExerciseNames = definitions
                     .filter { $0.id != originalId }
+                    .map(\.name)
+            }
+            .store(in: &cancellables)
+    }
+
+    /// The workouts list is already loaded by the Workouts tab, so this only listens to it.
+    private func subscribeToWorkouts() {
+        guard let originalId = original?.id else { return }
+        workoutRepository.entitiesPublisher
+            .receive(on: RunLoop.main)
+            .sink { [weak self] workouts in
+                self?.workoutNamesUsingExercise = workouts
+                    .filter { workout in workout.exercises.contains { $0.definition.id == originalId } }
                     .map(\.name)
             }
             .store(in: &cancellables)

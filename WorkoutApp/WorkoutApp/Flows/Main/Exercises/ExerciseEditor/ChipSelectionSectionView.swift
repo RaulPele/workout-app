@@ -24,19 +24,19 @@ struct ChipSelectionSectionView<Option: Hashable>: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.headline)
-                    .foregroundStyle(Color.textPrimary)
+                    .appFont(.title2)
+                    .foregroundStyle(.textPrimary)
 
                 if let subtitle {
                     Text(subtitle)
-                        .font(.subheadline)
+                        .appFont(.caption)
                         .foregroundStyle(.textSecondary)
                 }
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
 
-            FlowLayout {
+            FlowLayout(spacing: 8) {
                 ForEach(options, id: \.self) { option in
                     ChipView(title: label(option), isSelected: isSelected(option)) {
                         onToggle(option)
@@ -44,6 +44,6 @@ struct ChipSelectionSectionView<Option: Hashable>: View {
                 }
             }
         }
-        .cardStyle()
+        .cardStyle(cornerRadius: CardStyle.compactCornerRadius)
     }
 }

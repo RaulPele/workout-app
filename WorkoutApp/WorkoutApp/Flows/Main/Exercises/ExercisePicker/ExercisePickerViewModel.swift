@@ -46,6 +46,16 @@ final class ExercisePickerViewModel {
         hasLoaded && definitions.isEmpty
     }
 
+    /// The library has exercises, but none match the search and filter.
+    var showsNoResults: Bool {
+        hasLoaded && !definitions.isEmpty && filteredDefinitions.isEmpty
+    }
+
+    var noResultsTitle: String {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return query.isEmpty ? "No Results" : "No Results for “\(query)”"
+    }
+
     /// Selected definitions, in the order they were picked.
     var selectedDefinitions: [ExerciseDefinition] {
         selectedIds.compactMap { id in definitions.first { $0.id == id } }
@@ -73,9 +83,9 @@ final class ExercisePickerViewModel {
         selectedIds.contains(definition.id)
     }
 
-    func accessory(for definition: ExerciseDefinition) -> ExerciseLibraryCardView.Accessory {
+    func accessory(for definition: ExerciseDefinition) -> ExerciseRowView.Accessory {
         if !isSelected(definition), definitionIdsInWorkout.contains(definition.id) {
-            return .tag("In workout")
+            return .inWorkout
         }
         return .selection(isSelected: isSelected(definition))
     }

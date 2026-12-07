@@ -8,7 +8,7 @@
 import SwiftUI
 
 // MARK: - ExerciseLibraryRowButton
-/// A tappable library card with Edit and Delete in its context menu and accessibility actions.
+/// A tappable library row with Edit and Delete in its context menu and accessibility actions.
 struct ExerciseLibraryRowButton: View {
 
     // MARK: - Properties
@@ -19,9 +19,10 @@ struct ExerciseLibraryRowButton: View {
     // MARK: - Body
     var body: some View {
         Button(action: onEdit) {
-            ExerciseLibraryCardView(definition: definition)
+            ExerciseRowView(definition: definition)
         }
         .buttonStyle(.plain)
+        .contentShape(.contextMenuPreview, .rect(cornerRadius: CardStyle.compactCornerRadius))
         .contextMenu {
             Button("Edit", systemImage: "pencil", action: onEdit)
             Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)

@@ -29,14 +29,27 @@ struct ExerciseEditorView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    TitleTextField(
-                        placeholder: "Exercise name",
-                        text: $viewModel.name,
-                        message: viewModel.nameMessage,
-                        isError: true,
-                        autofocus: !viewModel.isEditing
-                    )
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        TitleTextField(
+                            label: "Name",
+                            placeholder: "Exercise name",
+                            text: $viewModel.name,
+                            message: viewModel.nameMessage,
+                            isError: true,
+                            autofocus: !viewModel.isEditing
+                        )
+
+                        if let note = viewModel.workoutsNote {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Image(systemName: "dumbbell")
+                                    .accessibilityHidden(true)
+                                Text(note)
+                            }
+                            .appFont(.caption)
+                            .foregroundStyle(.textSecondary)
+                        }
+                    }
 
                     ChipSelectionSectionView(
                         title: "Muscles",
@@ -49,13 +62,16 @@ struct ExerciseEditorView: View {
 
                     ChipSelectionSectionView(
                         title: "Equipment",
+                        subtitle: "Pick one",
                         options: equipmentOptions,
                         label: { $0?.displayName ?? "None" },
                         isSelected: { viewModel.equipment == $0 },
                         onToggle: { viewModel.equipment = $0 }
                     )
                 }
-                .padding()
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color.appBackground)
@@ -73,15 +89,21 @@ struct ExerciseEditorView: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
+                    Button {
                         Task {
                             if let definition = await viewModel.save() {
                                 onSaved(definition)
                                 dismiss()
                             }
                         }
+                    } label: {
+                        // Dark ink on the accent fill: white on orange is too low-contrast.
+                        Text("Save")
+                            .bold()
+                            .foregroundStyle(viewModel.canSave ? Color.textOnAccent : Color.textDisabled)
                     }
-                    .bold()
+                    .buttonStyle(.glassProminent)
+                    .tint(.accent)
                     .disabled(!viewModel.canSave)
                 }
             }
