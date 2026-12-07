@@ -37,42 +37,51 @@ struct ExercisePickerView: View {
                 )
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        SearchField(prompt: "Search exercises", text: $viewModel.searchText)
+                            .padding(.horizontal, 20)
+
                         if viewModel.availableMuscles.count > 1 {
                             MuscleFilterBarView(muscles: viewModel.availableMuscles, selection: $viewModel.selectedMuscle)
                         }
 
-                        LazyVStack(spacing: 10) {
-                            DashedActionCard(title: "New Exercise") {
+                        VStack(spacing: 14) {
+                            DashedActionCard(title: "New Exercise", cornerRadius: CardStyle.compactCornerRadius) {
                                 viewModel.isCreatingExercise = true
                             }
 
-                            ForEach(viewModel.filteredDefinitions) { definition in
-                                Button {
-                                    viewModel.toggle(definition)
-                                } label: {
-                                    ExerciseLibraryCardView(
-                                        definition: definition,
-                                        accessory: viewModel.accessory(for: definition)
-                                    )
+                            if !viewModel.filteredDefinitions.isEmpty {
+                                ExerciseRowsCardView(definitions: viewModel.filteredDefinitions) { definition in
+                                    Button {
+                                        viewModel.toggle(definition)
+                                    } label: {
+                                        ExerciseRowView(
+                                            definition: definition,
+                                            accessory: viewModel.accessory(for: definition),
+                                            minHeight: 60
+                                        )
+                                    }
+                                    .buttonStyle(.plain)
                                 }
-                                .buttonStyle(.plain)
+                            } else if viewModel.showsNoResults {
+                                EmptyStateView(
+                                    title: viewModel.noResultsTitle,
+                                    message: "Check the spelling or try another muscle.",
+                                    systemImage: "magnifyingglass"
+                                )
                             }
                         }
-                        .padding([.horizontal, .bottom])
+                        .padding(.horizontal, 20)
                     }
+                    .padding(.top, 8)
+                    .padding(.bottom, 16)
                 }
-                .overlay {
-                    if viewModel.filteredDefinitions.isEmpty && !viewModel.searchText.isEmpty {
-                        ContentUnavailableView.search(text: viewModel.searchText)
-                    }
-                }
+                .scrollDismissesKeyboard(.immediately)
             }
         }
         .background(Color.appBackground)
         .navigationTitle("Add Exercises")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $viewModel.searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises")
         .safeAreaInset(edge: .bottom) {
             if !viewModel.selectedIds.isEmpty {
                 BottomActionBar(title: viewModel.addButtonTitle) {
