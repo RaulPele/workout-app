@@ -12,15 +12,15 @@ struct BuildTemplatesView: View {
         VStack(spacing: 60) {
             Spacer()
             Text("Define your own workouts!")
-                .font(.heading1)
-                .foregroundStyle(Color.onBackground)
+                .appFont(.largeTitle)
+                .foregroundStyle(Color.textPrimary)
                 .multilineTextAlignment(.center)
             
                 Image("template-builder-view")
                     .resizable()
                     .scaledToFit()
                     .cornerRadius(15)
-                    .shadow(color: Color.imageShadow, radius: 8)
+                    .shadow(color: Color.shadow, radius: 8)
                     .frame(maxWidth: 250)
             Spacer()
             Spacer()
@@ -29,7 +29,7 @@ struct BuildTemplatesView: View {
         .padding(.bottom, 20)
         .padding(.horizontal, 30)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-        .background(Color.background)    }
+        .background(Color.appBackground)    }
 }
 
 struct BuildTemplatesView_Previews: PreviewProvider {

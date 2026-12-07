@@ -28,12 +28,12 @@ struct WeekSummaryCardView: View {
             Text("This week")
                 .font(.subheadline)
                 .bold()
-                .foregroundStyle(Color.primaryColor)
+                .foregroundStyle(Color.accent)
 
             if summary.workoutCount == 0 {
                 Text("No workouts yet this week.")
                     .font(.headline)
-                    .foregroundStyle(Color.onSurface)
+                    .foregroundStyle(Color.textPrimary)
             } else {
                 valuesLayout {
                     WeekSummaryValueView(value: "\(summary.workoutCount)", label: summary.workoutCount == 1 ? "workout" : "workouts")
@@ -42,7 +42,7 @@ struct WeekSummaryCardView: View {
                 }
             }
         }
-        .cardStyle(background: Color.primaryColor.opacity(0.1))
+        .cardStyle(background: Color.accent.opacity(0.1))
         .accessibilityElement(children: .combine)
     }
 }

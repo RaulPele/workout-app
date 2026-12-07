@@ -25,12 +25,12 @@ struct ChipSelectionSectionView<Option: Hashable>: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.headline)
-                    .foregroundStyle(Color.onSurface)
+                    .foregroundStyle(Color.textPrimary)
 
                 if let subtitle {
                     Text(subtitle)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.textSecondary)
                 }
             }
             .accessibilityElement(children: .combine)

@@ -38,7 +38,7 @@ private extension View {
         self
             .presentationDetents(detents)
             .presentationDragIndicator(.visible)
-            .presentationBackground(Color.background)
+            .presentationBackground(Color.appBackground)
             .presentationCornerRadius(20)
     }
 }
@@ -64,7 +64,7 @@ private struct AppBottomSheetPreview: View {
                 Text("Bottom Sheet Content")
                     .font(.headline)
                 Text("A resizable bottom sheet.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textSecondary)
             }
             .padding()
         }

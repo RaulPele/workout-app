@@ -21,7 +21,7 @@ struct TemplateExerciseCardView: View {
             Text("\(position)")
                 .font(.title2.monospaced())
                 .bold()
-                .foregroundStyle(Color.primaryColor)
+                .foregroundStyle(Color.accent)
                 .frame(minWidth: 28)
                 .accessibilityHidden(true)
 
@@ -29,12 +29,12 @@ struct TemplateExerciseCardView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(exercise.name)
                         .font(.headline)
-                        .foregroundStyle(Color.onSurface)
+                        .foregroundStyle(Color.textPrimary)
 
                     if let summary = exercise.definition.detailSummary {
                         Text(summary)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.textSecondary)
                     }
                 }
 

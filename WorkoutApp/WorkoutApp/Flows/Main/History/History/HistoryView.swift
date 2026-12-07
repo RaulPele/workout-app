@@ -39,7 +39,7 @@ struct HistoryView: View {
             }
             .padding()
         }
-        .background(Color.background)
+        .background(Color.appBackground)
         .overlay {
             if viewModel.showsLoadError {
                 EmptyStateView(

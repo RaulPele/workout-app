@@ -21,13 +21,13 @@ struct WorkoutTemplateCardView: View {
                 Text(workout.name)
                     .font(.title3)
                     .bold()
-                    .foregroundStyle(Color.onSurface)
+                    .foregroundStyle(Color.textPrimary)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 Image(systemName: "chevron.right")
                     .font(.footnote.bold())
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.textSecondary)
             }
 
             let muscles = workout.topMuscles()
@@ -41,12 +41,12 @@ struct WorkoutTemplateCardView: View {
 
             Text(workout.countsSummary)
                 .font(.subheadline.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.textSecondary)
 
             if !workout.exercises.isEmpty {
                 Text(workout.exercisePreview())
                     .font(.footnote)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.textSecondary)
                     .lineLimit(1)
             }
         }
@@ -63,5 +63,5 @@ struct WorkoutTemplateCardView: View {
     }
     .padding()
     .frame(maxHeight: .infinity)
-    .background(Color.background)
+    .background(Color.appBackground)
 }

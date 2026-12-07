@@ -24,18 +24,18 @@ struct PerformedExerciseCardView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(performedExercise.exercise.name)
                     .font(.headline)
-                    .foregroundStyle(Color.onSurface)
+                    .foregroundStyle(Color.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text(setsSummary)
                     .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textSecondary)
             }
 
             if performedExercise.sets.isEmpty {
                 Text("No sets logged.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textSecondary)
             } else {
                 SetTableView(sets: performedExercise.sets)
             }

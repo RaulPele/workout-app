@@ -23,7 +23,7 @@ struct EditableExerciseCardView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 8) {
                 Image(systemName: "line.3.horizontal")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textSecondary)
                     .frame(width: 28, height: 44)
                     .contentShape(.rect)
                     .reorderDragHandle()
@@ -34,14 +34,14 @@ struct EditableExerciseCardView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(draft.definition.name)
                                 .font(.headline)
-                                .foregroundStyle(Color.onSurface)
+                                .foregroundStyle(Color.textPrimary)
                                 .multilineTextAlignment(.leading)
 
                             if isExpanded {
                                 if let summary = draft.definition.detailSummary {
                                     Text(summary)
                                         .font(.subheadline)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(.textSecondary)
                                 }
                             } else {
                                 FlowLayout(spacing: 6) {
@@ -54,7 +54,7 @@ struct EditableExerciseCardView: View {
 
                         Image(systemName: "chevron.down")
                             .font(.footnote.bold())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.textSecondary)
                             .rotationEffect(.degrees(isExpanded ? 180 : 0))
                     }
                     .contentShape(.rect)
@@ -89,7 +89,7 @@ struct EditableExerciseCardView: View {
         .cardStyle()
         .overlay {
             RoundedRectangle(cornerRadius: CardStyle.cornerRadius, style: .continuous)
-                .strokeBorder(Color.primaryColor.opacity(isExpanded ? 0.6 : 0), lineWidth: 1.5)
+                .strokeBorder(Color.accent.opacity(isExpanded ? 0.6 : 0), lineWidth: 1.5)
         }
         .accessibilityAction(named: "Remove from Workout", onRemove)
     }
@@ -105,5 +105,5 @@ struct EditableExerciseCardView: View {
         EditableExerciseCardView(draft: .constant(ExerciseDraft(exercise: .mockedBBSquats)), isExpanded: false, onToggle: {}, onRemove: {})
     }
     .padding()
-    .background(Color.background)
+    .background(Color.appBackground)
 }

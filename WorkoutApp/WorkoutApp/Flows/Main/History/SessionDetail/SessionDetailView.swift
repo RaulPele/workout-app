@@ -27,7 +27,7 @@ struct SessionDetailView: View {
                 if let dateText = viewModel.dateText {
                     Text(dateText)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.textSecondary)
                 }
 
                 LazyVGrid(columns: columns, spacing: 10) {
@@ -43,7 +43,7 @@ struct SessionDetailView: View {
                 if viewModel.session.performedExercises.isEmpty {
                     Text("No sets were logged in this session.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.textSecondary)
                         .cardStyle()
                 } else {
                     ForEach(viewModel.session.performedExercises) { performedExercise in
@@ -53,7 +53,7 @@ struct SessionDetailView: View {
             }
             .padding()
         }
-        .background(Color.background)
+        .background(Color.appBackground)
         .navigationTitle(viewModel.title)
     }
 }

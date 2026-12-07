@@ -43,14 +43,14 @@ struct OnboardingView: View {
 
         }
         .tabViewStyle(.page)
-        .background(Color.background)
+        .background(Color.appBackground)
     }
     
     private var finishButtonView: some View {
         Buttons.Filled(
             title: "Continue",
-            backgroundColor: .primaryColor,
-            foregroundColor: .onPrimary
+            backgroundColor: .accent,
+            foregroundColor: .textOnAccent
         ) {
             onFinishedOnboarding()
         }

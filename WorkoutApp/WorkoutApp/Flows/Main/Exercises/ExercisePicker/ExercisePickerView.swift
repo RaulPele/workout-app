@@ -69,7 +69,7 @@ struct ExercisePickerView: View {
                 }
             }
         }
-        .background(Color.background)
+        .background(Color.appBackground)
         .navigationTitle("Add Exercises")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $viewModel.searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search exercises")

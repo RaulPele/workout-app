@@ -40,7 +40,7 @@ struct WorkoutTemplatesList {
                 }
                 .padding()
             }
-            .background(Color.background)
+            .background(Color.appBackground)
             .overlay {
                 if viewModel.isEmpty {
                     EmptyStateView(

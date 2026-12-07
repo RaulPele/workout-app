@@ -58,7 +58,7 @@ struct ExerciseEditorView: View {
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Color.background)
+            .background(Color.appBackground)
             .navigationTitle(viewModel.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

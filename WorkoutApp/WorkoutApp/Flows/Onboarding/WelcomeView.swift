@@ -12,13 +12,13 @@ struct WelcomeView: View {
         VStack(spacing: 40) {
             Spacer()
             Text("Welcome! ")
-                .font(.heading1)
-                .foregroundStyle(Color.onBackground)
+                .appFont(.largeTitle)
+                .foregroundStyle(Color.textPrimary)
             
 //
             Text("WorkoutApp is an easy way to track and analyze your workout sessions")
-                .font(.heading1)
-                .foregroundStyle(Color.onBackground)
+                .appFont(.largeTitle)
+                .foregroundStyle(Color.textPrimary)
                 .multilineTextAlignment(.center)
             Spacer()
             Spacer()
@@ -26,7 +26,7 @@ struct WelcomeView: View {
         .padding(.vertical, 20)
         .padding(.horizontal, 30)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-        .background(Color.background)
+        .background(Color.appBackground)
         
     }
 }

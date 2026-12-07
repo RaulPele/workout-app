@@ -63,7 +63,7 @@ private struct LoadingView: View {
     var body: some View {
         ProgressView()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.background)
+            .background(Color.appBackground)
     }
 }
 
