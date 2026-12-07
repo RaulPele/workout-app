@@ -63,8 +63,8 @@ struct ExerciseLibraryView: View {
         .refreshable {
             await viewModel.load()
         }
-        .sheet(item: $viewModel.activeSheet) { sheet in
-            ExerciseEditorSheet(definition: sheet.definition)
+        .fullScreenCover(item: $viewModel.activeEditor) { editor in
+            ExerciseEditorScreen(definition: editor.definition)
         }
         .confirmationDialog(
             "Delete \(viewModel.pendingDeletion?.name ?? "exercise")?",

@@ -14,8 +14,8 @@ import Observation
 @Observable
 final class ExerciseLibraryViewModel {
 
-    // MARK: - Sheet
-    enum Sheet: Identifiable {
+    // MARK: - Editor
+    enum Editor: Identifiable {
         case create
         case edit(ExerciseDefinition)
 
@@ -35,7 +35,7 @@ final class ExerciseLibraryViewModel {
     // MARK: - Properties
     var searchText = ""
     var selectedMuscle: MuscleGroup?
-    var activeSheet: Sheet?
+    var activeEditor: Editor?
     var pendingDeletion: ExerciseDefinition?
     var errorMessage: String?
     private(set) var definitions: [ExerciseDefinition] = []
@@ -92,11 +92,11 @@ final class ExerciseLibraryViewModel {
     }
 
     func handleNewExerciseTapped() {
-        activeSheet = .create
+        activeEditor = .create
     }
 
     func handleExerciseTapped(_ definition: ExerciseDefinition) {
-        activeSheet = .edit(definition)
+        activeEditor = .edit(definition)
     }
 
     func handleDeleteTapped(_ definition: ExerciseDefinition) {

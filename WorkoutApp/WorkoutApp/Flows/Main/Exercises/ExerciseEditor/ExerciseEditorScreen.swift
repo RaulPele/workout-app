@@ -1,5 +1,5 @@
 //
-//  ExerciseEditorSheet.swift
+//  ExerciseEditorScreen.swift
 //  WorkoutApp
 //
 //  Created by Raul Pele on 11.11.2026.
@@ -7,9 +7,10 @@
 
 import SwiftUI
 
-// MARK: - ExerciseEditorSheet
-/// Resolves dependencies from the environment and presents the exercise editor.
-struct ExerciseEditorSheet: View {
+// MARK: - ExerciseEditorScreen
+/// Resolves dependencies from the environment and shows the exercise editor.
+/// Present it with `fullScreenCover`, like the workout editor.
+struct ExerciseEditorScreen: View {
 
     // MARK: - Properties
     @Environment(\.dependencyContainer) private var dependencyContainer

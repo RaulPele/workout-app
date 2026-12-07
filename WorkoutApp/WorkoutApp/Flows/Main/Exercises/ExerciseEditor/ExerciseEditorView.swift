@@ -95,7 +95,6 @@ struct ExerciseEditorView: View {
             } message: {
                 Text(viewModel.errorMessage ?? "")
             }
-            .interactiveDismissDisabled(viewModel.hasChanges)
             .sensoryFeedback(.success, trigger: viewModel.isSaving) { wasSaving, isSaving in
                 wasSaving && !isSaving && viewModel.errorMessage == nil
             }
