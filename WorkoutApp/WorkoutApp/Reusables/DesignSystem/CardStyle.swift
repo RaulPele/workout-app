@@ -12,14 +12,21 @@ import SwiftUI
 /// with a 1 pt `border` outline.
 struct CardStyle: ViewModifier {
     static let cornerRadius: CGFloat = 24
+    /// For exercise cards inside a workout, which sit in tighter stacks.
+    static let compactCornerRadius: CGFloat = 20
+    static let padding = EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
+    /// Shorter top and bottom padding, for cards in a list such as workouts and exercises.
+    static let rowPadding = EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16)
 
     var background: Color = .surface
+    var cornerRadius: CGFloat = CardStyle.cornerRadius
+    var padding: EdgeInsets = CardStyle.padding
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
 
         content
-            .padding()
+            .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(background, in: shape)
             .overlay {
@@ -32,8 +39,12 @@ struct CardStyle: ViewModifier {
 
 // MARK: - View Extension
 extension View {
-    func cardStyle(background: Color = .surface) -> some View {
-        modifier(CardStyle(background: background))
+    func cardStyle(
+        background: Color = .surface,
+        cornerRadius: CGFloat = CardStyle.cornerRadius,
+        padding: EdgeInsets = CardStyle.padding
+    ) -> some View {
+        modifier(CardStyle(background: background, cornerRadius: cornerRadius, padding: padding))
     }
 }
 
@@ -49,6 +60,11 @@ extension View {
                 .foregroundStyle(.textSecondary)
         }
         .cardStyle()
+
+        Text("Row card")
+            .appFont(.headline)
+            .foregroundStyle(.textPrimary)
+            .cardStyle(cornerRadius: CardStyle.compactCornerRadius, padding: CardStyle.rowPadding)
 
         Text("Tinted card")
             .appFont(.headline)

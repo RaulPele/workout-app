@@ -28,8 +28,9 @@ struct WorkoutTemplateEditorView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
                     TitleTextField(
+                        label: "Name",
                         placeholder: "Workout name",
                         text: $viewModel.name,
                         message: viewModel.nameMessage,
@@ -39,28 +40,41 @@ struct WorkoutTemplateEditorView: View {
 
                     SectionHeaderView(title: "Exercises", subtitle: viewModel.exercisesSubtitle)
 
-                    ReorderableVStack(viewModel.exercises, spacing: 10, onMove: viewModel.move) { draft, isDragging in
-                        EditableExerciseCardView(
-                            draft: binding(for: draft),
-                            isExpanded: viewModel.expandedExerciseId == draft.id,
-                            onToggle: { viewModel.toggleExpanded(draft.id) },
-                            onRemove: { viewModel.remove(draft.id) }
+                    VStack(spacing: 10) {
+                        if !viewModel.exercises.isEmpty {
+                            ReorderableVStack(viewModel.exercises, spacing: 10, onMove: viewModel.move) { draft, isDragging in
+                                EditableExerciseCardView(
+                                    draft: binding(for: draft),
+                                    position: viewModel.position(of: draft.id),
+                                    isExpanded: viewModel.expandedExerciseId == draft.id,
+                                    onToggle: { viewModel.toggleExpanded(draft.id) },
+                                    onRemove: { viewModel.remove(draft.id) }
+                                )
+                                .scaleEffect(isDragging ? 1.03 : 1)
+                                .shadow(color: Color.shadow.opacity(isDragging ? 1 : 0), radius: 12, y: 4)
+                            }
+                        }
+
+                        DashedActionCard(
+                            title: "Add Exercises",
+                            cornerRadius: CardStyle.compactCornerRadius,
+                            action: viewModel.handleAddExercisesTapped
                         )
-                        .scaleEffect(isDragging ? 1.03 : 1)
-                        .shadow(color: Color.shadow.opacity(isDragging ? 1 : 0), radius: 12, y: 4)
                     }
+                    .padding(.top, 8)
 
-                    DashedActionCard(title: "Add Exercises", action: viewModel.handleAddExercisesTapped)
-
-                    if let requirementMessage = viewModel.requirementMessage {
-                        Text(requirementMessage)
-                            .font(.footnote)
+                    if let footnote = viewModel.footnote {
+                        Text(footnote)
+                            .appFont(.caption)
                             .foregroundStyle(.textSecondary)
-                            .frame(maxWidth: .infinity)
                             .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 12)
                     }
                 }
-                .padding()
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color.appBackground)
@@ -78,15 +92,21 @@ struct WorkoutTemplateEditorView: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
+                    Button {
                         Task {
                             if await viewModel.save() {
                                 onSaved()
                                 dismiss()
                             }
                         }
+                    } label: {
+                        // Dark ink on the accent fill: white on orange is too low-contrast.
+                        Text("Save")
+                            .bold()
+                            .foregroundStyle(viewModel.canSave ? Color.textOnAccent : Color.textDisabled)
                     }
-                    .bold()
+                    .buttonStyle(.glassProminent)
+                    .tint(.accent)
                     .disabled(!viewModel.canSave)
                 }
             }

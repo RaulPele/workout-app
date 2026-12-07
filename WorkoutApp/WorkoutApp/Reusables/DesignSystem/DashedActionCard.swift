@@ -14,11 +14,13 @@ struct DashedActionCard: View {
     // MARK: - Properties
     let title: String
     var systemImage: String = "plus"
+    /// `CardStyle.compactCornerRadius` when it ends a stack of exercise cards.
+    var cornerRadius: CGFloat = CardStyle.cornerRadius
     let action: () -> Void
 
     // MARK: - Body
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: CardStyle.cornerRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
 
         Button(action: action) {
             Label(title, systemImage: systemImage)
@@ -40,8 +42,11 @@ struct DashedActionCard: View {
 
 // MARK: - Previews
 #Preview {
-    DashedActionCard(title: "Add Exercises") {}
-        .padding()
-        .frame(maxHeight: .infinity)
-        .background(Color.appBackground)
+    VStack(spacing: 12) {
+        DashedActionCard(title: "Create a Workout") {}
+        DashedActionCard(title: "Add Exercises", cornerRadius: CardStyle.compactCornerRadius) {}
+    }
+    .padding()
+    .frame(maxHeight: .infinity)
+    .background(Color.appBackground)
 }

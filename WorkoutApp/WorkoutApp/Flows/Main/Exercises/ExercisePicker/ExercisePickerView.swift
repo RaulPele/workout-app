@@ -83,8 +83,8 @@ struct ExercisePickerView: View {
             }
         }
         .animation(.snappy, value: viewModel.selectedIds.isEmpty)
-        .sheet(isPresented: $viewModel.isCreatingExercise) {
-            ExerciseEditorSheet(onSaved: viewModel.handleCreated)
+        .fullScreenCover(isPresented: $viewModel.isCreatingExercise) {
+            ExerciseEditorScreen(onSaved: viewModel.handleCreated)
         }
         .task {
             await viewModel.load()

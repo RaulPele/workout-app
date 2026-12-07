@@ -59,6 +59,18 @@ final class WorkoutTemplateEditorViewModel {
         return nil
     }
 
+    /// The line under the exercises: what's still missing, else a reorder tip once there are
+    /// two exercises to reorder.
+    var footnote: String? {
+        if let requirementMessage {
+            return requirementMessage
+        }
+        if exercises.count >= 2 {
+            return "Drag the handles to reorder. Your Watch gets the changes when you save."
+        }
+        return nil
+    }
+
     var hasChanges: Bool {
         trimmedName != (original?.name ?? "") || exercises != initialExercises
     }
@@ -100,6 +112,11 @@ final class WorkoutTemplateEditorViewModel {
         } else {
             isPickerPresented = true
         }
+    }
+
+    /// The exercise's 1-based number in the workout.
+    func position(of id: UUID) -> Int {
+        (exercises.firstIndex { $0.id == id } ?? 0) + 1
     }
 
     func toggleExpanded(_ id: UUID) {

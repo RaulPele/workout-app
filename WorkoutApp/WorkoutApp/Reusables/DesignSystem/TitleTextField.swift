@@ -8,11 +8,14 @@
 import SwiftUI
 
 // MARK: - TitleTextField
-/// A large, title-sized text field in a bordered box, with an optional inline message.
-/// The border turns accent while editing and `danger` when the message is an error.
+/// A large, title-sized text field in a bordered box, with an optional label above it and an
+/// optional inline message below. The border turns accent while editing and `danger` when the
+/// message is an error.
 struct TitleTextField: View {
 
     // MARK: - Properties
+    /// A small uppercase label above the field, e.g. "Name". VoiceOver reads it as the field's label.
+    var label: String?
     let placeholder: String
     @Binding var text: String
     var message: String?
@@ -26,8 +29,18 @@ struct TitleTextField: View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
 
         VStack(alignment: .leading, spacing: 6) {
+            if let label {
+                Text(label)
+                    .fontWeight(.semibold)
+                    .appFont(.caption)
+                    .textCase(.uppercase)
+                    .tracking(0.7)
+                    .foregroundStyle(.textSecondary)
+                    .accessibilityHidden(true)
+            }
+
             TextField(text: $text, prompt: Text(placeholder).foregroundStyle(.textSecondary)) {
-                Text(placeholder)
+                Text(label ?? placeholder)
             }
             .appFont(.title)
             .foregroundStyle(.textPrimary)
@@ -79,6 +92,7 @@ struct TitleTextField: View {
 #Preview {
     VStack(spacing: 24) {
         TitleTextField(placeholder: "Workout name", text: .constant(""))
+        TitleTextField(label: "Name", placeholder: "Workout name", text: .constant("Push Day"))
         TitleTextField(placeholder: "Workout name", text: .constant("Push Day"), message: "You already have a workout called Push Day.", isError: true)
     }
     .padding()

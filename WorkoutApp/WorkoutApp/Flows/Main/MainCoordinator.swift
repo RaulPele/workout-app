@@ -25,11 +25,6 @@ struct MainCoordinatorView: View {
                         workoutTemplateRepository: dependencyContainer.workoutTemplateRepository,
                         navigationManager: workoutTemplatesNavigationManager
                     )
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            ProfileButton(authService: dependencyContainer.authService)
-                        }
-                    }
                 }
             }
 
@@ -135,47 +130,6 @@ private struct ExerciseLibraryWrapper: View {
 
     var body: some View {
         ExerciseLibraryView(viewModel: viewModel)
-    }
-}
-
-// MARK: - ProfileButton
-/// Account button for the Workouts toolbar. Profile isn't a tab in v1; it opens as a sheet.
-private struct ProfileButton: View {
-    let authService: any AuthServiceProtocol
-    @State private var isPresented = false
-
-    var body: some View {
-        Button("Account", systemImage: "person.crop.circle") {
-            isPresented = true
-        }
-        .sheet(isPresented: $isPresented) {
-            ProfileSheet(authService: authService)
-        }
-    }
-}
-
-// MARK: - ProfileSheet
-private struct ProfileSheet: View {
-    let authService: any AuthServiceProtocol
-    @State private var viewModel: Profile.ContentView.ViewModel
-    @Environment(\.dismiss) private var dismiss
-
-    init(authService: any AuthServiceProtocol) {
-        self.authService = authService
-        self._viewModel = State(wrappedValue: Profile.ContentView.ViewModel(authService: authService))
-    }
-
-    var body: some View {
-        NavigationStack {
-            Profile.ContentView(viewModel: viewModel)
-                .navigationTitle("Account")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
-                    }
-                }
-        }
     }
 }
 

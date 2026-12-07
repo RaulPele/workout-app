@@ -9,7 +9,8 @@ import SwiftUI
 
 struct WorkoutTemplatesList {
 
-    /// The Workouts tab: your workout templates as cards.
+    /// The Workouts tab: your workout templates as cards, under a custom header in place of the
+    /// navigation bar.
     struct ContentView: View {
 
         // MARK: - Properties
@@ -19,26 +20,39 @@ struct WorkoutTemplatesList {
         // MARK: - Body
         var body: some View {
             ScrollView {
-                LazyVStack(spacing: 12) {
-                    ForEach(viewModel.workouts) { workout in
-                        Button {
-                            viewModel.handleTemplateTapped(workout)
-                        } label: {
-                            WorkoutTemplateCardView(workout: workout)
+                VStack(alignment: .leading, spacing: 18) {
+                    WorkoutTemplatesListHeaderView(
+                        subtitle: viewModel.watchSubtitle,
+                        onNewWorkout: viewModel.handleAddButtonTapped
+                    )
+
+                    LazyVStack(spacing: 10) {
+                        ForEach(viewModel.workouts) { workout in
+                            Button {
+                                viewModel.handleTemplateTapped(workout)
+                            } label: {
+                                WorkoutTemplateCardView(workout: workout)
+                            }
+                            .buttonStyle(.plain)
+                            .matchedTransitionSource(id: workout.id, in: transitionNamespace)
+                            .contextMenu {
+                                Button("Edit", systemImage: "pencil") { viewModel.handleEditTapped(workout) }
+                                Button("Duplicate", systemImage: "plus.square.on.square") { viewModel.handleDuplicateTapped(workout) }
+                                Button("Delete", systemImage: "trash", role: .destructive) { viewModel.handleDeleteTapped(workout) }
+                            }
+                            .accessibilityAction(named: "Edit") { viewModel.handleEditTapped(workout) }
+                            .accessibilityAction(named: "Duplicate") { viewModel.handleDuplicateTapped(workout) }
+                            .accessibilityAction(named: "Delete") { viewModel.handleDeleteTapped(workout) }
                         }
-                        .buttonStyle(.plain)
-                        .matchedTransitionSource(id: workout.id, in: transitionNamespace)
-                        .contextMenu {
-                            Button("Edit", systemImage: "pencil") { viewModel.handleEditTapped(workout) }
-                            Button("Duplicate", systemImage: "plus.square.on.square") { viewModel.handleDuplicateTapped(workout) }
-                            Button("Delete", systemImage: "trash", role: .destructive) { viewModel.handleDeleteTapped(workout) }
+
+                        if !viewModel.workouts.isEmpty {
+                            DashedActionCard(title: "Create a Workout", action: viewModel.handleAddButtonTapped)
                         }
-                        .accessibilityAction(named: "Edit") { viewModel.handleEditTapped(workout) }
-                        .accessibilityAction(named: "Duplicate") { viewModel.handleDuplicateTapped(workout) }
-                        .accessibilityAction(named: "Delete") { viewModel.handleDeleteTapped(workout) }
                     }
                 }
-                .padding()
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 16)
             }
             .background(Color.appBackground)
             .overlay {
@@ -54,12 +68,9 @@ struct WorkoutTemplatesList {
                     ProgressView()
                 }
             }
+            // The header replaces the bar; the title still names this screen in the back menu.
             .navigationTitle("Workouts")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("New Workout", systemImage: "plus", action: viewModel.handleAddButtonTapped)
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .refreshable {
                 await viewModel.load()
             }
