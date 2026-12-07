@@ -8,7 +8,8 @@
 import SwiftUI
 
 // MARK: - WorkoutTemplateDetailHeaderView
-/// The muscles a workout trains and its headline numbers.
+/// A workout's name, its counts and the muscles it trains. The screen shows the name here
+/// instead of in the navigation bar.
 struct WorkoutTemplateDetailHeaderView: View {
 
     // MARK: - Properties
@@ -16,7 +17,19 @@ struct WorkoutTemplateDetailHeaderView: View {
 
     // MARK: - Body
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(workout.name)
+                    .appFont(.largeTitle)
+                    .foregroundStyle(.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+
+                Text(workout.countsSummaryWithReps)
+                    .monospacedDigit()
+                    .appFont(.body)
+                    .foregroundStyle(.textSecondary)
+            }
+
             let muscles = workout.topMuscles(limit: 5)
             if !muscles.isEmpty {
                 FlowLayout(spacing: 6) {
@@ -25,12 +38,7 @@ struct WorkoutTemplateDetailHeaderView: View {
                     }
                 }
             }
-
-            HStack(spacing: 10) {
-                StatTileView(value: "\(workout.exercises.count)", label: workout.exercises.count == 1 ? "exercise" : "exercises")
-                StatTileView(value: "\(workout.totalSets)", label: workout.totalSets == 1 ? "set" : "sets")
-                StatTileView(value: "\(workout.totalReps)", label: "reps")
-            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

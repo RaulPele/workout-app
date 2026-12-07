@@ -19,21 +19,34 @@ struct WorkoutTemplateDetailView: View {
         Group {
             if let workout = viewModel.workout {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 0) {
                         WorkoutTemplateDetailHeaderView(workout: workout)
 
                         SectionHeaderView(title: "Exercises")
 
-                        ForEach(workout.exercises.enumerated(), id: \.element.id) { index, exercise in
-                            TemplateExerciseCardView(position: index + 1, exercise: exercise)
+                        VStack(spacing: 10) {
+                            ForEach(workout.exercises.enumerated(), id: \.element.id) { index, exercise in
+                                TemplateExerciseCardView(position: index + 1, exercise: exercise)
+                            }
                         }
-
-                        WatchHintCardView()
-                            .padding(.top, 8)
+                        .padding(.top, 10)
                     }
-                    .padding()
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                    .padding(.bottom, 16)
                 }
+                .safeAreaInset(edge: .bottom) {
+                    WatchHintCardView(workoutName: workout.name)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 24)
+                        .padding(.bottom, 8)
+                        .bottomFadeBackground()
+                }
+                // The header shows the name, so the bar doesn't; the title still names this
+                // screen in the back menu.
                 .navigationTitle(workout.name)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(removing: .title)
             } else if viewModel.hasLoaded {
                 EmptyStateView(
                     title: "Workout not found",

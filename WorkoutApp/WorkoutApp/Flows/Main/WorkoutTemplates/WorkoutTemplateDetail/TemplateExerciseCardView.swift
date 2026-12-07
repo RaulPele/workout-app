@@ -17,23 +17,22 @@ struct TemplateExerciseCardView: View {
 
     // MARK: - Body
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
             Text("\(position)")
-                .font(.title2.monospaced())
-                .bold()
-                .foregroundStyle(Color.accent)
-                .frame(minWidth: 28)
+                .appFont(.stat)
+                .foregroundStyle(.accent)
+                .frame(minWidth: 14)
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(exercise.name)
-                        .font(.headline)
-                        .foregroundStyle(Color.textPrimary)
+                        .appFont(.headline)
+                        .foregroundStyle(.textPrimary)
 
                     if let summary = exercise.definition.detailSummary {
                         Text(summary)
-                            .font(.subheadline)
+                            .appFont(.caption)
                             .foregroundStyle(.textSecondary)
                     }
                 }
@@ -45,8 +44,19 @@ struct TemplateExerciseCardView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .cardStyle()
+        .cardStyle(cornerRadius: CardStyle.compactCornerRadius, padding: CardStyle.rowPadding)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Exercise \(position): \(exercise.name), \(exercise.targetSummary), \(exercise.restSummary)")
     }
+}
+
+// MARK: - Previews
+#Preview {
+    VStack(spacing: 10) {
+        TemplateExerciseCardView(position: 1, exercise: .mockedBBBenchPress)
+        TemplateExerciseCardView(position: 2, exercise: .mockedBBSquats)
+    }
+    .padding(.horizontal, 20)
+    .frame(maxHeight: .infinity)
+    .background(Color.appBackground)
 }

@@ -132,6 +132,10 @@
 		BB0000012E00000000A00009 /* WorkoutStartErrorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000012E00000000A00008 /* WorkoutStartErrorView.swift */; };
 		BB0000012E00000000A0000B /* WorkoutProgressStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000012E00000000A0000A /* WorkoutProgressStore.swift */; };
 		BB0000012E00000000A0000D /* WatchAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000012E00000000A0000C /* WatchAppDelegate.swift */; };
+		C0DE5A1E0000000000000003 /* IconButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E0000000000000002 /* IconButtonStyle.swift */; };
+		C0DE5A1E0000000000000005 /* ProfileButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E0000000000000004 /* ProfileButton.swift */; };
+		C0DE5A1E0000000000000007 /* ProfileSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E0000000000000006 /* ProfileSheet.swift */; };
+		C0DE5A1E0000000000000009 /* WorkoutTemplatesListHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E0000000000000008 /* WorkoutTemplatesListHeaderView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -266,6 +270,10 @@
 		BB0000012E00000000A00008 /* WorkoutStartErrorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutStartErrorView.swift; sourceTree = "<group>"; };
 		BB0000012E00000000A0000A /* WorkoutProgressStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutProgressStore.swift; sourceTree = "<group>"; };
 		BB0000012E00000000A0000C /* WatchAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchAppDelegate.swift; sourceTree = "<group>"; };
+		C0DE5A1E0000000000000002 /* IconButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconButtonStyle.swift; sourceTree = "<group>"; };
+		C0DE5A1E0000000000000004 /* ProfileButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileButton.swift; sourceTree = "<group>"; };
+		C0DE5A1E0000000000000006 /* ProfileSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileSheet.swift; sourceTree = "<group>"; };
+		C0DE5A1E0000000000000008 /* WorkoutTemplatesListHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutTemplatesListHeaderView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -425,6 +433,8 @@
 		DEA0AE000000000000000013 /* Profile */ = {
 			isa = PBXGroup;
 			children = (
+				C0DE5A1E0000000000000006 /* ProfileSheet.swift */,
+				C0DE5A1E0000000000000004 /* ProfileButton.swift */,
 				DEA0AE00000000000000000F /* ProfileView.swift */,
 				DEA0AE000000000000000011 /* ProfileViewModel.swift */,
 			);
@@ -442,6 +452,7 @@
 		DEA431C329D8932900DFA6E4 /* ButtonStyles */ = {
 			isa = PBXGroup;
 			children = (
+				C0DE5A1E0000000000000002 /* IconButtonStyle.swift */,
 				DEA431C729D8B7C600DFA6E4 /* RoundedButtonStyle.swift */,
 			);
 			path = ButtonStyles;
@@ -667,6 +678,7 @@
 		DEF951A22A27301A00D80381 /* WorkoutTemplatesList */ = {
 			isa = PBXGroup;
 			children = (
+				C0DE5A1E0000000000000008 /* WorkoutTemplatesListHeaderView.swift */,
 				DEF9519A2A24E73F00D80381 /* WorkoutTemplatesListView.swift */,
 				DEF9519C2A24E7FC00D80381 /* WorkoutTemplatesListViewModel.swift */,
 			);
@@ -855,6 +867,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0DE5A1E0000000000000003 /* IconButtonStyle.swift in Sources */,
+				C0DE5A1E0000000000000005 /* ProfileButton.swift in Sources */,
+				C0DE5A1E0000000000000007 /* ProfileSheet.swift in Sources */,
+				C0DE5A1E0000000000000009 /* WorkoutTemplatesListHeaderView.swift in Sources */,
 				DEA431C629D8936200DFA6E4 /* RoundedButton.swift in Sources */,
 				DE012DF12A02CBD10071601B /* WorkoutSessionRepository.swift in Sources */,
 				DEF951A12A26187F00D80381 /* WorkoutTemplateCardView.swift in Sources */,

@@ -25,6 +25,11 @@ extension Workout {
         return "\(exercisesText) · \(setsText)"
     }
 
+    /// "5 exercises · 17 sets · 183 reps"
+    var countsSummaryWithReps: String {
+        "\(countsSummary) · \(totalReps) \(totalReps == 1 ? "rep" : "reps")"
+    }
+
     /// The first few exercise names, e.g. "Bench Press, Dips, Row +2".
     func exercisePreview(maxVisible: Int = 3) -> String {
         let names = exercises.prefix(maxVisible).map(\.name).joined(separator: ", ")

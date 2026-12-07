@@ -7,6 +7,9 @@
 
 import SwiftUI
 
+// MARK: - StepperField
+/// A labelled number with minus and plus buttons, in a `surfaceRaised` box that fills the width
+/// it's given. The buttons turn off at the ends of `range`.
 struct StepperField: View {
 
     // MARK: - Properties
@@ -19,95 +22,85 @@ struct StepperField: View {
 
     // MARK: - Body
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 2) {
             Text(label)
-                .font(.caption)
-                .foregroundStyle(Color.textSecondary)
+                .fontWeight(.semibold)
+                .appFont(.caption)
+                .foregroundStyle(.textSecondary)
 
-            HStack(spacing: 16) {
-                stepperButton(
-                    label: "Decrease \(label)",
-                    icon: "minus",
-                    isDisabled: value <= range.lowerBound
-                ) {
+            HStack(spacing: 4) {
+                Button("Decrease \(label)", systemImage: "minus") {
                     value = max(value - step, range.lowerBound)
                 }
+                .disabled(value <= range.lowerBound)
 
-                valueDisplay
+                StepperValueView(
+                    text: formatValue?(value) ?? "\(value)",
+                    onTapped: onValueTapped
+                )
+                .frame(maxWidth: .infinity)
 
-                stepperButton(
-                    label: "Increase \(label)",
-                    icon: "plus",
-                    isDisabled: value >= range.upperBound
-                ) {
+                Button("Increase \(label)", systemImage: "plus") {
                     value = min(value + step, range.upperBound)
                 }
+                .disabled(value >= range.upperBound)
             }
+            .buttonStyle(.icon(.tonal))
         }
+        .padding(EdgeInsets(top: 8, leading: 6, bottom: 6, trailing: 6))
+        .frame(maxWidth: .infinity)
+        .background(Color.surfaceRaised, in: .rect(cornerRadius: 16, style: .continuous))
         .animation(.snappy, value: value)
     }
 }
 
-// MARK: - Value Display
-private extension StepperField {
-    var valueDisplay: some View {
-        Group {
-            let displayText = formatValue?(value) ?? "\(value)"
-            Text(displayText)
-                .font(.title2)
-                .bold()
-                .monospacedDigit()
-                .foregroundStyle(Color.textPrimary)
-                .contentTransition(.numericText())
-        }
-        .onTapGesture {
-            onValueTapped?()
-        }
-    }
-}
+// MARK: - StepperValueView
+/// The stepper's number. Tappable when the stepper offers another way to enter it.
+private struct StepperValueView: View {
 
-// MARK: - Stepper Button
-private extension StepperField {
-    func stepperButton(label: String, icon: String, isDisabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(label, systemImage: icon) {
-            action()
+    // MARK: - Properties
+    let text: String
+    let onTapped: (() -> Void)?
+
+    // MARK: - Body
+    var body: some View {
+        let valueText = Text(text)
+            .monospacedDigit()
+            .appFont(.title)
+            .foregroundStyle(.textPrimary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .contentTransition(.numericText())
+
+        if let onTapped {
+            Button(action: onTapped) {
+                valueText
+            }
+            .buttonStyle(.plain)
+        } else {
+            valueText
         }
-        .labelStyle(.iconOnly)
-        .font(.body.weight(.semibold))
-        .foregroundStyle(Color.accent)
-        .frame(width: 40, height: 40)
-        .background(Color.accent.opacity(0.15))
-        .clipShape(.circle)
-        .disabled(isDisabled)
-        .opacity(isDisabled ? 0.3 : 1)
     }
 }
 
 // MARK: - Previews
 #Preview {
-    VStack(spacing: 32) {
-        HStack(spacing: 0) {
-            StepperField(label: "Sets", value: .constant(4), range: 1...20)
-                .frame(maxWidth: .infinity)
+    VStack(spacing: 8) {
+        HStack(spacing: 8) {
+            StepperField(label: "Sets", value: .constant(1), range: 1...20)
             StepperField(label: "Reps", value: .constant(10), range: 1...100)
-                .frame(maxWidth: .infinity)
         }
 
         StepperField(
             label: "Rest",
-            value: .constant(150),
+            value: .constant(120),
             range: 0...600,
             step: 15,
-            formatValue: { seconds in
-                let m = seconds / 60
-                let s = seconds % 60
-                if m > 0 && s > 0 { return "\(m)m \(s)s" }
-                if m > 0 { return "\(m)m" }
-                return "\(s)s"
-            },
-            onValueTapped: {}
+            formatValue: { TimeInterval($0).restFormatted }
         )
     }
+    .cardStyle()
     .padding()
+    .frame(maxHeight: .infinity)
     .background(Color.appBackground)
 }

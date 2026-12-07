@@ -23,18 +23,7 @@ struct BottomActionBar: View {
             .padding(.horizontal)
             .padding(.top, 24)
             .padding(.bottom, 8)
-            .background {
-                LinearGradient(
-                    stops: [
-                        .init(color: Color.appBackground.opacity(0), location: 0),
-                        .init(color: Color.appBackground, location: 0.45)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-            }
+            .bottomFadeBackground()
     }
 }
 

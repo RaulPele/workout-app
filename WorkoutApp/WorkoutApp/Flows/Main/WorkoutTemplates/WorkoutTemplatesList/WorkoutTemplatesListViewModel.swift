@@ -47,6 +47,16 @@ extension WorkoutTemplatesList {
             hasLoaded && workouts.isEmpty
         }
 
+        /// The line under the title. It says what happens to workouts, not whether a sync finished:
+        /// the app doesn't know that. `nil` while there are no workouts.
+        var watchSubtitle: String? {
+            switch workouts.count {
+            case 0: nil
+            case 1: "Syncs to your Apple Watch"
+            default: "All \(workouts.count) sync to your Apple Watch"
+            }
+        }
+
         // MARK: - Initializers
         init(workoutTemplateRepository: any WorkoutRepository,
              navigationManager: WorkoutTemplatesNavigationManager) {

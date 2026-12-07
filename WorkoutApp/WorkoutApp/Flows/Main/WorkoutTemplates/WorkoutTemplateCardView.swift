@@ -8,7 +8,7 @@
 import SwiftUI
 
 // MARK: - WorkoutTemplateCardView
-/// A workout template as a card: name, the muscles it trains, counts and an exercise preview.
+/// A workout template as a card: its name, counts and the first few exercises.
 struct WorkoutTemplateCardView: View {
 
     // MARK: - Properties
@@ -16,48 +16,33 @@ struct WorkoutTemplateCardView: View {
 
     // MARK: - Body
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(workout.name)
-                    .font(.title3)
-                    .bold()
-                    .foregroundStyle(Color.textPrimary)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                Image(systemName: "chevron.right")
-                    .font(.footnote.bold())
-                    .foregroundStyle(.textSecondary)
-            }
-
-            let muscles = workout.topMuscles()
-            if !muscles.isEmpty {
-                FlowLayout(spacing: 6) {
-                    ForEach(muscles, id: \.self) { muscle in
-                        PillView(text: muscle.displayName, style: .accent, isMonospaced: false)
-                    }
-                }
-            }
+        VStack(alignment: .leading, spacing: 4) {
+            Text(workout.name)
+                .appFont(.title)
+                .foregroundStyle(.textPrimary)
+                .lineLimit(2)
 
             Text(workout.countsSummary)
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(.textSecondary)
+                .monospacedDigit()
+                .appFont(.body)
+                .foregroundStyle(.textPrimary)
 
             if !workout.exercises.isEmpty {
                 Text(workout.exercisePreview())
-                    .font(.footnote)
+                    .appFont(.caption)
                     .foregroundStyle(.textSecondary)
                     .lineLimit(1)
             }
         }
-        .cardStyle()
+        .multilineTextAlignment(.leading)
+        .cardStyle(padding: CardStyle.rowPadding)
         .accessibilityElement(children: .combine)
     }
 }
 
 // MARK: - Previews
 #Preview {
-    VStack(spacing: 12) {
+    VStack(spacing: 10) {
         WorkoutTemplateCardView(workout: .mockedWorkoutTemplate)
         WorkoutTemplateCardView(workout: .mockedWorkoutTemplate2())
     }
