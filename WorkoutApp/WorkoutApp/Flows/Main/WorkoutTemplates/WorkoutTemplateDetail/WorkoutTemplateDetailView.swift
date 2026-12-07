@@ -42,7 +42,7 @@ struct WorkoutTemplateDetailView: View {
                 )
             }
         }
-        .background(Color.background)
+        .background(Color.appBackground)
         .toolbar {
             if viewModel.workout != nil {
                 ToolbarItem(placement: .primaryAction) {

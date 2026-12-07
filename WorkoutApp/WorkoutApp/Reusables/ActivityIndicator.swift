@@ -7,11 +7,15 @@
 
 import SwiftUI
 
+// MARK: - ActivityIndicator
+/// A circular spinner. Compiled into both the iPhone and Watch targets.
 struct ActivityIndicator: View {
-    
-    var color: Color = .onBackground
+
+    // MARK: - Properties
+    var color: Color = .textPrimary
     var scale: CGFloat = 1
-    
+
+    // MARK: - Body
     var body: some View {
         ProgressView()
             .progressViewStyle(.circular)
@@ -20,14 +24,13 @@ struct ActivityIndicator: View {
     }
 }
 
+// MARK: - Previews
 #if DEBUG
-struct ActivityIndicator_Previews: PreviewProvider {
-    static var previews: some View {
-        ZStack {
-            Color.background
-                .ignoresSafeArea()
-            ActivityIndicator()
-        }
+#Preview {
+    ZStack {
+        Color.appBackground
+            .ignoresSafeArea()
+        ActivityIndicator()
     }
 }
 #endif

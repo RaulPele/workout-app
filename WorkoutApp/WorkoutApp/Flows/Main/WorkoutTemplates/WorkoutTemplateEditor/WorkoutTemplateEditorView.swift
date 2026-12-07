@@ -47,7 +47,7 @@ struct WorkoutTemplateEditorView: View {
                             onRemove: { viewModel.remove(draft.id) }
                         )
                         .scaleEffect(isDragging ? 1.03 : 1)
-                        .shadow(color: .black.opacity(isDragging ? 0.15 : 0), radius: 12, y: 4)
+                        .shadow(color: Color.shadow.opacity(isDragging ? 1 : 0), radius: 12, y: 4)
                     }
 
                     DashedActionCard(title: "Add Exercises", action: viewModel.handleAddExercisesTapped)
@@ -55,7 +55,7 @@ struct WorkoutTemplateEditorView: View {
                     if let requirementMessage = viewModel.requirementMessage {
                         Text(requirementMessage)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.textSecondary)
                             .frame(maxWidth: .infinity)
                             .multilineTextAlignment(.center)
                     }
@@ -63,7 +63,7 @@ struct WorkoutTemplateEditorView: View {
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Color.background)
+            .background(Color.appBackground)
             .navigationTitle(viewModel.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

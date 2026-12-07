@@ -77,7 +77,7 @@ struct EditView: View {
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Color.background)
+            .background(Color.appBackground)
             .navigationTitle("Edit Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -119,7 +119,7 @@ private extension EditView {
             Text(viewModel.exercise.name)
                 .font(.title2)
                 .bold()
-                .foregroundStyle(Color.onBackground)
+                .foregroundStyle(Color.textPrimary)
 
             exerciseInfoBadges
         }
@@ -134,26 +134,18 @@ private extension EditView {
         if hasBadges {
             HStack(spacing: 8) {
                 ForEach(definition.primaryMuscles, id: \.self) { muscle in
-                    ExerciseInfoBadge(text: muscle.displayName, color: .primaryColor)
+                    ExerciseInfoBadge(text: muscle.displayName, color: .accent)
                 }
 
                 if let equipment = definition.equipment {
-                    ExerciseInfoBadge(text: equipment.displayName, color: .secondary)
+                    ExerciseInfoBadge(text: equipment.displayName, color: .textSecondary)
                 }
 
                 ExerciseInfoBadge(
                     text: definition.level.displayName,
-                    color: levelColor(definition.level)
+                    color: .textSecondary
                 )
             }
-        }
-    }
-
-    func levelColor(_ level: ExerciseLevel) -> Color {
-        switch level {
-        case .beginner: .green
-        case .intermediate: .orange
-        case .expert: .red
         }
     }
 }
@@ -166,7 +158,7 @@ private extension EditView {
                 VStack(spacing: 8) {
                     Text("Sets")
                         .font(.caption)
-                        .foregroundStyle(Color.onBackground.opacity(0.6))
+                        .foregroundStyle(Color.textSecondary)
 
                     AppTextField(
                         "0",
@@ -181,7 +173,7 @@ private extension EditView {
                 VStack(spacing: 8) {
                     Text("Reps")
                         .font(.caption)
-                        .foregroundStyle(Color.onBackground.opacity(0.6))
+                        .foregroundStyle(Color.textSecondary)
 
                     AppTextField(
                         "0",
@@ -239,7 +231,7 @@ private extension EditView {
 
                 Text("min")
                     .font(.subheadline)
-                    .foregroundStyle(Color.onBackground.opacity(0.6))
+                    .foregroundStyle(Color.textSecondary)
 
                 AppTextField(
                     "0",
@@ -252,7 +244,7 @@ private extension EditView {
 
                 Text("sec")
                     .font(.subheadline)
-                    .foregroundStyle(Color.onBackground.opacity(0.6))
+                    .foregroundStyle(Color.textSecondary)
             }
 
             Button {
@@ -265,7 +257,7 @@ private extension EditView {
                 Text("Apply")
                     .font(.subheadline)
                     .bold()
-                    .foregroundStyle(Color.primaryColor)
+                    .foregroundStyle(Color.accent)
             }
         }
     }
@@ -277,7 +269,7 @@ private extension EditView {
         VStack(alignment: .leading, spacing: 16) {
             Label(title, systemImage: icon)
                 .font(.headline)
-                .foregroundStyle(Color.onBackground)
+                .foregroundStyle(Color.textPrimary)
 
             content()
                 .frame(maxWidth: .infinity)
@@ -286,7 +278,7 @@ private extension EditView {
         .frame(maxWidth: .infinity)
         .background(Color.surface)
         .clipShape(.rect(cornerRadius: 14))
-        .shadow(color: Color.onBackground.opacity(0.05), radius: 8, x: 0, y: 2)
+        .shadow(color: Color.shadow, radius: 8, x: 0, y: 2)
     }
 }
 

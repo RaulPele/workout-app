@@ -32,11 +32,11 @@ struct ExerciseLibraryCardView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(definition.name)
                     .font(.headline)
-                    .foregroundStyle(Color.onSurface)
+                    .foregroundStyle(Color.textPrimary)
 
                 Text(definition.detailSummary ?? "No muscles or equipment")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -46,7 +46,7 @@ struct ExerciseLibraryCardView: View {
             case .selection(let isSelected):
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title2)
-                    .foregroundStyle(isSelected ? Color.primaryColor : Color.secondary)
+                    .foregroundStyle(isSelected ? Color.accent : Color.textSecondary)
                     .contentTransition(.symbolEffect(.replace))
                     .accessibilityHidden(true)
             case .tag(let text):
@@ -56,7 +56,7 @@ struct ExerciseLibraryCardView: View {
         .cardStyle()
         .overlay {
             RoundedRectangle(cornerRadius: CardStyle.cornerRadius, style: .continuous)
-                .strokeBorder(Color.primaryColor, lineWidth: isSelected ? 2 : 0)
+                .strokeBorder(Color.accent, lineWidth: isSelected ? 2 : 0)
         }
         .animation(.snappy, value: accessory)
         .accessibilityElement(children: .combine)
@@ -72,5 +72,5 @@ struct ExerciseLibraryCardView: View {
         ExerciseLibraryCardView(definition: .mockedBBSquats, accessory: .tag("In workout"))
     }
     .padding()
-    .background(Color.background)
+    .background(Color.appBackground)
 }

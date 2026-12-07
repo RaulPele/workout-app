@@ -25,21 +25,21 @@ struct SessionCardView: View {
                     .font(.caption)
                     .textCase(.uppercase)
             }
-            .foregroundStyle(Color.primaryColor)
+            .foregroundStyle(Color.accent)
             .frame(minWidth: 52, minHeight: 56)
-            .background(Color.primaryColor.opacity(0.1), in: .rect(cornerRadius: 14, style: .continuous))
+            .background(Color.accent.opacity(0.1), in: .rect(cornerRadius: 14, style: .continuous))
 
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.workoutTemplate.name)
                         .font(.headline)
-                        .foregroundStyle(Color.onSurface)
+                        .foregroundStyle(Color.textPrimary)
                         .lineLimit(2)
 
                     if let startDate = session.startDate {
                         Text(startDate, format: .dateTime.hour().minute())
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.textSecondary)
                     }
                 }
 
@@ -57,7 +57,7 @@ struct SessionCardView: View {
 
             Image(systemName: "chevron.right")
                 .font(.footnote.bold())
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.textSecondary)
         }
         .cardStyle()
         .accessibilityElement(children: .combine)
@@ -71,5 +71,5 @@ struct SessionCardView: View {
         SessionCardView(session: .mocked2)
     }
     .padding()
-    .background(Color.background)
+    .background(Color.appBackground)
 }

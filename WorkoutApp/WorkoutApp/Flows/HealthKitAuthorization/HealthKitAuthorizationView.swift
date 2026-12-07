@@ -28,7 +28,7 @@ struct HealthKitAuthorization {
             }
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-            .background(Color.background)
+            .background(Color.appBackground)
             .onAppear {
                 viewModel.checkAuthorizationStatus()
             }
@@ -45,17 +45,14 @@ struct HealthKitAuthorization {
                 
                 Text("Please give permission in order to keep using the app.")
             }
-            .foregroundStyle(Color.onBackground)
-            .font(.heading3)
+            .foregroundStyle(Color.textPrimary)
+            .appFont(.title)
             .multilineTextAlignment(.center)
         }
         
         private var authorizationButtonView: some View {
             Buttons.Filled(
                 title: "Authorize",
-                backgroundColor: .surface,
-                foregroundColor: .red,
-                fontSize: 15,
                 isLoading: viewModel.isLoading
             ) {
                 viewModel.authorize()

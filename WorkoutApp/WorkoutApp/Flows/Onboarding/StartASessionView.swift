@@ -12,21 +12,21 @@ struct StartASessionView: View {
         VStack(spacing: 60) {
             Spacer()
             Text("Start a workout session from your watch! ")
-                .font(.heading1)
-                .foregroundStyle(Color.onBackground)
+                .appFont(.largeTitle)
+                .foregroundStyle(Color.textPrimary)
                 .multilineTextAlignment(.center)
             
 //
             Image("watch-list-view")
                 .cornerRadius(15)
-                .shadow(color: Color.imageShadow, radius: 8)
+                .shadow(color: Color.shadow, radius: 8)
             Spacer()
             Spacer()
         }
         .padding(.vertical, 20)
         .padding(.horizontal, 30)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-        .background(Color.background)
+        .background(Color.appBackground)
     }
 }
 

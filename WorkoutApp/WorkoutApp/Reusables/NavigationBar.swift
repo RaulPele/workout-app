@@ -41,7 +41,7 @@ struct NavigationBar<RightView: View>: View {
         .overlay(rightView(), alignment: .trailing)
         .padding(.horizontal, 24)
         .padding(.vertical, 10)
-        .foregroundStyle(Color.onBackground)
+        .foregroundStyle(Color.textPrimary)
     }
     
     private var backButtonView: some View {
@@ -63,7 +63,7 @@ struct NavigationBar<RightView: View>: View {
 struct NavigationBar_Previews: PreviewProvider {
     static var previews: some View {
         ZStack {
-            Color.background
+            Color.appBackground
                 .ignoresSafeArea()
             NavigationBar(title: "Morning session", backButtonAction:  {
                 

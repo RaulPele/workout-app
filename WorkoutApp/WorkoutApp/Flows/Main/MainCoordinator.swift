@@ -51,7 +51,7 @@ struct MainCoordinatorView: View {
                 }
             }
         }
-        .tint(Color.primaryColor)
+        .tint(Color.accent)
     }
 }
 

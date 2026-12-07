@@ -22,9 +22,9 @@ struct RoundedTextField: View {
     init(text: Binding<String>,
          placeHolderText: String = "Enter text here",
          isSecured: Bool = false,
-         foregroundColor: Color = .onBackground,
+         foregroundColor: Color = .textPrimary,
          backgroundColor: Color = .surface,
-         borderColor: Color = .mint,
+         borderColor: Color = .border,
          keyboardType: UIKeyboardType = .default,
          textContentType: UITextContentType? = nil) {
         self._text = text

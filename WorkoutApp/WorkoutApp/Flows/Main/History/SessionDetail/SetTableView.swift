@@ -24,19 +24,19 @@ struct SetTableView: View {
                     .gridColumnAlignment(.trailing)
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.textSecondary)
 
             ForEach(sets.enumerated(), id: \.offset) { index, performedSet in
                 GridRow {
                     Text("\(index + 1)")
-                        .foregroundStyle(Color.primaryColor)
+                        .foregroundStyle(Color.accent)
                         .bold()
 
                     Text(Self.loadText(for: performedSet))
                         .frame(maxWidth: .infinity, alignment: .leading)
 
                     Text(index == sets.count - 1 || performedSet.restTime <= 0 ? "–" : performedSet.restTime.restFormatted)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.textSecondary)
                 }
             }
         }

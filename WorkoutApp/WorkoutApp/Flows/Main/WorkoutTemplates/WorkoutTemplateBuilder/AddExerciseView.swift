@@ -359,7 +359,7 @@ private struct ExerciseDefinitionRow: View {
                 Text(definition.name)
                     .font(.body)
                     .bold()
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(.textPrimary)
 
                 HStack(spacing: 6) {
                     ForEach(definition.primaryMuscles, id: \.self) { muscle in
@@ -367,14 +367,15 @@ private struct ExerciseDefinitionRow: View {
                             .font(.caption2)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(Color.primaryColor.opacity(0.15))
+                            .background(Color.accent.opacity(0.14))
+                            .foregroundStyle(.textAccent)
                             .clipShape(.capsule)
                     }
 
                     if let equipment = definition.equipment {
                         Text(equipment.displayName)
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.textSecondary)
                     }
                 }
 
@@ -383,13 +384,13 @@ private struct ExerciseDefinitionRow: View {
                         .font(.caption2)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(levelColor(definition.level).opacity(0.15))
-                        .foregroundStyle(levelColor(definition.level))
+                        .background(Color.surfaceRaised)
+                        .foregroundStyle(.textSecondary)
                         .clipShape(.capsule)
 
                     Text(definition.category.displayName)
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.textSecondary)
                 }
             }
 
@@ -399,16 +400,8 @@ private struct ExerciseDefinitionRow: View {
                 onInfoTapped()
             }
             .labelStyle(.iconOnly)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.textSecondary)
             .buttonStyle(.plain)
-        }
-    }
-
-    private func levelColor(_ level: ExerciseLevel) -> Color {
-        switch level {
-        case .beginner: .green
-        case .intermediate: .orange
-        case .expert: .red
         }
     }
 }
@@ -441,8 +434,8 @@ private struct FilterMenu<T: Hashable & CaseIterable & RawRepresentable>: View w
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(selection != nil ? Color.primaryColor.opacity(0.15) : Color.secondary.opacity(0.1))
-            .foregroundStyle(selection != nil ? Color.primaryColor : .secondary)
+            .background(selection != nil ? Color.accent.opacity(0.14) : Color.surfaceRaised)
+            .foregroundStyle(selection != nil ? Color.textAccent : Color.textSecondary)
             .clipShape(.capsule)
         }
     }
@@ -467,7 +460,7 @@ private struct AddNewExerciseSheet: View {
                     .padding()
                 Spacer()
             }
-            .background(Color.background)
+            .background(Color.appBackground)
             .navigationTitle("New Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

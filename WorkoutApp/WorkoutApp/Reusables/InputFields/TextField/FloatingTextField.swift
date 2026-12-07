@@ -20,13 +20,13 @@ struct FloatingTextField: View {
             HStack {
                 ZStack(alignment: .leading) {
                     Text(title)
-                        .foregroundStyle(Color.onBackground.opacity(0.8))
+                        .foregroundStyle(Color.textSecondary)
                         .font(.body)
                         .offset(y: text.isEmpty ? 0 : -25)
                         .padding(.vertical, 10)
 
                     TextField("", text: $text)
-                        .foregroundStyle(Color.onBackground.opacity(0.8))
+                        .foregroundStyle(Color.textSecondary)
                         .disableAutocorrection(true)
                         .font(.body)
                         .focused($isFocused)
@@ -39,7 +39,7 @@ struct FloatingTextField: View {
             
             Divider()
                 .frame(height: isFocused ? 2 : 1)
-                .background(isFocused ? Color.onBackground : Color.divider)
+                .background(isFocused ? Color.textPrimary : Color.border)
                 .padding(.top, 6)
         }
     }
@@ -59,7 +59,7 @@ struct FloatingTextField_Previews: PreviewProvider {
     
     static var previews: some View {
         ZStack {
-            Color.background.ignoresSafeArea()
+            Color.appBackground.ignoresSafeArea()
             VStack {
                 TestView()
                 TestView()

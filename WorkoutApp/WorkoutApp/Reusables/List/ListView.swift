@@ -22,7 +22,7 @@ struct ListView<Item: Identifiable, RowContent: View>: View {
          spacing: CGFloat = 10,
          alignment: HorizontalAlignment = .leading,
          showDividers: Bool = true,
-         backgroundColor: Color = Color.background,
+         backgroundColor: Color = Color.appBackground,
          @ViewBuilder rowContent: @escaping (Item) -> RowContent) {
         self.items = items
         self.spacing = spacing
@@ -52,7 +52,7 @@ struct ListView<Item: Identifiable, RowContent: View>: View {
     
     private var dividerView: some View {
         RoundedRectangle(cornerRadius: 15)
-            .fill(Color.divider)
+            .fill(Color.border)
             .frame(height: 1)
     }
     
@@ -72,7 +72,7 @@ struct ListView_Previews: PreviewProvider {
     static let items: [Item] = [.init(), .init(), .init()]
     
     static var previews: some View {
-        ListView(items: items, backgroundColor: .blue) { item in
+        ListView(items: items, backgroundColor: .surface) { item in
             Text(item.text)
         }
         

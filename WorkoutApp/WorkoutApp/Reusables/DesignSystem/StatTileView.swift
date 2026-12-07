@@ -21,28 +21,31 @@ struct StatTileView: View {
         VStack(spacing: 4) {
             if let systemImage {
                 Image(systemName: systemImage)
-                    .foregroundStyle(Color.primaryColor)
+                    .appFont(.caption)
+                    .foregroundStyle(.accent)
             }
 
             Text(value)
-                .font(.title3.monospaced())
-                .bold()
-                .monospacedDigit()
+                .appFont(.stat)
                 .lineLimit(2)
                 .minimumScaleFactor(0.5)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(Color.onSurface)
+                .foregroundStyle(.textPrimary)
 
             Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .appFont(.caption)
+                .foregroundStyle(.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical)
+        .padding(.vertical, 14)
         .padding(.horizontal, 8)
-        .background(Color.surface, in: .rect(cornerRadius: 16, style: .continuous))
+        .background(Color.surface, in: .rect(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(Color.border, lineWidth: 1)
+        }
         .accessibilityElement(children: .combine)
     }
 }
@@ -55,5 +58,6 @@ struct StatTileView: View {
         StatTileView(value: "52m", label: "duration", systemImage: "timer")
     }
     .padding()
-    .background(Color.background)
+    .frame(maxHeight: .infinity)
+    .background(Color.appBackground)
 }

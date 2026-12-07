@@ -16,14 +16,14 @@ struct WatchHintCardView: View {
         HStack(spacing: 12) {
             Image(systemName: "applewatch")
                 .font(.title2)
-                .foregroundStyle(Color.primaryColor)
+                .foregroundStyle(Color.accent)
                 .accessibilityHidden(true)
 
             Text("Start this workout from your Apple Watch.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .cardStyle(background: Color.primaryColor.opacity(0.08))
+        .cardStyle(background: Color.accent.opacity(0.08))
     }
 }

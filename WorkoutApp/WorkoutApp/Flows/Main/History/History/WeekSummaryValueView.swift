@@ -20,11 +20,11 @@ struct WeekSummaryValueView: View {
                 .bold()
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
-                .foregroundStyle(Color.onSurface)
+                .foregroundStyle(Color.textPrimary)
 
             Text(label)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

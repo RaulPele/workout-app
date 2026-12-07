@@ -13,7 +13,9 @@ struct PillView: View {
 
     // MARK: - Style
     enum Style {
+        /// `surfaceRaised` fill with primary text, for numbers and facts.
         case neutral
+        /// Accent-tinted fill with accent text, for tags such as muscle groups.
         case accent
     }
 
@@ -21,7 +23,7 @@ struct PillView: View {
     let text: String
     var systemImage: String?
     var style: Style = .neutral
-    /// Monospaced for numbers ("3 × 10", "1:30"); turn off for words like muscle names.
+    /// Tabular digits so numbers ("3 × 10", "1:30") don't jiggle; turn off for words like muscle names.
     var isMonospaced = true
 
     // MARK: - Body
@@ -30,15 +32,52 @@ struct PillView: View {
             if let systemImage {
                 Image(systemName: systemImage)
                     .imageScale(.small)
+                    .foregroundStyle(iconColor)
             }
+
             Text(text)
-                .monospacedDigit()
+                .monospacedDigit(isMonospaced)
         }
-        .font(isMonospaced ? .caption.monospaced() : .caption)
-        .foregroundStyle(style == .accent ? Color.primaryColor : Color.onSurface)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(style == .accent ? Color.primaryColor.opacity(0.12) : Color.background, in: .capsule)
+        .appFont(.caption)
+        .fontWeight(style == .accent ? .semibold : .medium)
+        .foregroundStyle(textColor)
+        .padding(.horizontal, 10)
+        .frame(minHeight: 26)
+        .background(background, in: .capsule)
+    }
+
+    // MARK: - Private
+    private var textColor: Color {
+        switch style {
+        case .neutral: .textPrimary
+        case .accent: .textAccent
+        }
+    }
+
+    private var iconColor: Color {
+        switch style {
+        case .neutral: .textSecondary
+        case .accent: .textAccent
+        }
+    }
+
+    private var background: Color {
+        switch style {
+        case .neutral: .surfaceRaised
+        case .accent: Color.accent.opacity(0.14)
+        }
+    }
+}
+
+// MARK: - Text Extension
+private extension Text {
+    @ViewBuilder
+    func monospacedDigit(_ isOn: Bool) -> some View {
+        if isOn {
+            monospacedDigit()
+        } else {
+            self
+        }
     }
 }
 
@@ -49,6 +88,8 @@ struct PillView: View {
         PillView(text: "1:30 rest", systemImage: "timer")
         PillView(text: "Chest", style: .accent, isMonospaced: false)
     }
+    .cardStyle()
     .padding()
-    .background(Color.surface)
+    .frame(maxHeight: .infinity)
+    .background(Color.appBackground)
 }

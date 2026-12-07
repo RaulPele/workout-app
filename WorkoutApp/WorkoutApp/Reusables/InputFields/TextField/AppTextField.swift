@@ -52,12 +52,12 @@ struct AppTextField: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 14)
-        .background(isFocused ? Color.surface2 : Color.surface)
+        .background(isFocused ? Color.surfaceRaised : Color.surface)
         .clipShape(.rect(cornerRadius: 14))
         .overlay {
             RoundedRectangle(cornerRadius: 14)
                 .stroke(
-                    isFocused ? Color.primaryColor : Color.divider,
+                    isFocused ? Color.accent : Color.border,
                     lineWidth: isFocused ? 1.5 : 1
                 )
         }
@@ -71,7 +71,7 @@ private extension AppTextField {
     var leadingIconView: some View {
         if let leadingIcon {
             Image(systemName: leadingIcon)
-                .foregroundStyle(isFocused ? Color.primaryColor : Color.onBackground.opacity(0.5))
+                .foregroundStyle(isFocused ? Color.accent : Color.textSecondary)
         }
     }
 }
@@ -82,7 +82,7 @@ private extension AppTextField {
         TextField(placeholder, text: $text)
             .keyboardType(keyboardType)
             .multilineTextAlignment(textAlignment)
-            .foregroundStyle(Color.onBackground)
+            .foregroundStyle(Color.textPrimary)
             .focused($isFocused)
             .autocorrectionDisabled()
             .onChange(of: text) { _, newValue in
@@ -104,7 +104,7 @@ private extension AppTextField {
                 onTrailingIconTapped?()
             } label: {
                 Image(systemName: trailingIcon)
-                    .foregroundStyle(Color.onBackground.opacity(0.4))
+                    .foregroundStyle(Color.textSecondary)
             }
             .buttonStyle(.plain)
         }
@@ -139,5 +139,5 @@ private extension AppTextField {
         }
     }
     .padding()
-    .background(Color.background)
+    .background(Color.appBackground)
 }

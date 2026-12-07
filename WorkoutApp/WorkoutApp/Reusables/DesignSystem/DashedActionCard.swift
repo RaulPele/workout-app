@@ -18,20 +18,21 @@ struct DashedActionCard: View {
 
     // MARK: - Body
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: CardStyle.cornerRadius, style: .continuous)
+
         Button(action: action) {
             Label(title, systemImage: systemImage)
-                .font(.headline)
-                .foregroundStyle(Color.primaryColor)
-                .frame(maxWidth: .infinity)
-                .padding()
+                .appFont(.headline)
+                .foregroundStyle(.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .padding(.horizontal)
                 .background {
-                    RoundedRectangle(cornerRadius: CardStyle.cornerRadius, style: .continuous)
-                        .strokeBorder(
-                            Color.primaryColor.opacity(0.5),
-                            style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])
-                        )
+                    shape.strokeBorder(
+                        Color.borderDashed,
+                        style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])
+                    )
                 }
-                .contentShape(.rect(cornerRadius: CardStyle.cornerRadius, style: .continuous))
+                .contentShape(shape)
         }
         .buttonStyle(.plain)
     }
@@ -41,5 +42,6 @@ struct DashedActionCard: View {
 #Preview {
     DashedActionCard(title: "Add Exercises") {}
         .padding()
-        .background(Color.background)
+        .frame(maxHeight: .infinity)
+        .background(Color.appBackground)
 }

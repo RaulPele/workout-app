@@ -26,7 +26,7 @@ enum Profile {
             .padding(.horizontal, 32)
             .padding(.top, 32)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.background)
+            .background(Color.appBackground)
             .alert(
                 "Sign out of WorkoutApp?",
                 isPresented: $isConfirmingSignOut,
@@ -50,36 +50,29 @@ enum Profile {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 96, height: 96)
-                    .foregroundStyle(Color.primaryColor)
+                    .foregroundStyle(Color.accent)
 
                 Text(displayName)
                     .font(.title2).bold()
-                    .foregroundStyle(Color.onBackground)
+                    .foregroundStyle(Color.textPrimary)
 
                 if let email = viewModel.currentUser?.email, email != displayName {
                     Text(email)
                         .font(.subheadline)
-                        .foregroundStyle(Color.onBackground.opacity(0.7))
+                        .foregroundStyle(Color.textSecondary)
                 }
             }
         }
 
         private var signOutButton: some View {
-            Button {
+            Buttons.Filled(
+                title: "Sign out",
+                backgroundColor: .surface,
+                foregroundColor: .danger,
+                borderColor: .border,
+                isLoading: viewModel.isLoading
+            ) {
                 isConfirmingSignOut = true
-            } label: {
-                Text("Sign out")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 50)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.red)
-            .disabled(viewModel.isLoading)
-            .overlay {
-                if viewModel.isLoading {
-                    ProgressView().tint(.white)
-                }
             }
             .frame(maxWidth: 320)
         }

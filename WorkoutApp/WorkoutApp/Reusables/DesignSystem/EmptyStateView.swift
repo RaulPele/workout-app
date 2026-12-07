@@ -20,17 +20,38 @@ struct EmptyStateView: View {
 
     // MARK: - Body
     var body: some View {
-        ContentUnavailableView {
-            Label(title, systemImage: systemImage)
-        } description: {
-            Text(message)
-        } actions: {
+        VStack(spacing: 20) {
+            Image(systemName: systemImage)
+                .font(.title2)
+                .fontWeight(.semibold)
+                .foregroundStyle(.accent)
+                .frame(width: 72, height: 72)
+                .background(Color.surface, in: .circle)
+                .overlay {
+                    Circle().strokeBorder(Color.border, lineWidth: 1)
+                }
+                .accessibilityHidden(true)
+
+            VStack(spacing: 6) {
+                Text(title)
+                    .appFont(.title)
+                    .foregroundStyle(.textPrimary)
+
+                Text(message)
+                    .appFont(.body)
+                    .foregroundStyle(.textSecondary)
+            }
+            .multilineTextAlignment(.center)
+            .accessibilityElement(children: .combine)
+
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
-                    .buttonStyle(.glassProminent)
-                    .controlSize(.large)
+                    .buttonStyle(.filled)
+                    .fixedSize()
             }
         }
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -43,5 +64,5 @@ struct EmptyStateView: View {
         actionTitle: "New Workout",
         action: {}
     )
-    .background(Color.background)
+    .background(Color.appBackground)
 }

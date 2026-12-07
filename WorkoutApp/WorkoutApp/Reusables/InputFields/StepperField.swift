@@ -22,7 +22,7 @@ struct StepperField: View {
         VStack(spacing: 6) {
             Text(label)
                 .font(.caption)
-                .foregroundStyle(Color.onBackground.opacity(0.6))
+                .foregroundStyle(Color.textSecondary)
 
             HStack(spacing: 16) {
                 stepperButton(
@@ -57,7 +57,7 @@ private extension StepperField {
                 .font(.title2)
                 .bold()
                 .monospacedDigit()
-                .foregroundStyle(Color.onBackground)
+                .foregroundStyle(Color.textPrimary)
                 .contentTransition(.numericText())
         }
         .onTapGesture {
@@ -74,9 +74,9 @@ private extension StepperField {
         }
         .labelStyle(.iconOnly)
         .font(.body.weight(.semibold))
-        .foregroundStyle(Color.primaryColor)
+        .foregroundStyle(Color.accent)
         .frame(width: 40, height: 40)
-        .background(Color.primaryColor.opacity(0.15))
+        .background(Color.accent.opacity(0.15))
         .clipShape(.circle)
         .disabled(isDisabled)
         .opacity(isDisabled ? 0.3 : 1)
@@ -109,5 +109,5 @@ private extension StepperField {
         )
     }
     .padding()
-    .background(Color.background)
+    .background(Color.appBackground)
 }

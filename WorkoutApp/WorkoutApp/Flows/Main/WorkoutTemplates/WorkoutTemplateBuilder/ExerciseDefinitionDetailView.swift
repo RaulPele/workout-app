@@ -26,7 +26,7 @@ struct ExerciseDefinitionDetailView: View {
                 }
                 .padding()
             }
-            .background(Color.background)
+            .background(Color.appBackground)
             .navigationTitle(definition.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -44,26 +44,17 @@ struct ExerciseDefinitionDetailView: View {
 private extension ExerciseDefinitionDetailView {
     var badgesSection: some View {
         HStack(spacing: 8) {
-            Badge(text: definition.category.displayName, color: .primaryColor)
-            Badge(text: definition.level.displayName, color: levelColor)
+            Badge(text: definition.category.displayName, color: .accent)
+            Badge(text: definition.level.displayName, color: .textSecondary)
 
             if let force = definition.force {
-                Badge(text: force.displayName, color: .secondary)
+                Badge(text: force.displayName, color: .textSecondary)
             }
             if let mechanic = definition.mechanic {
-                Badge(text: mechanic.displayName, color: .secondary)
+                Badge(text: mechanic.displayName, color: .textSecondary)
             }
         }
-    }
-
-    var levelColor: Color {
-        switch definition.level {
-        case .beginner: .green
-        case .intermediate: .orange
-        case .expert: .red
-        }
-    }
-}
+    }}
 
 // MARK: - Muscles Section
 private extension ExerciseDefinitionDetailView {
@@ -88,13 +79,13 @@ private extension ExerciseDefinitionDetailView {
                 Text("Equipment")
                     .font(.subheadline)
                     .bold()
-                    .foregroundStyle(Color.onBackground)
+                    .foregroundStyle(Color.textPrimary)
 
                 HStack(spacing: 6) {
                     Image(systemName: "dumbbell")
-                        .foregroundStyle(Color.primaryColor)
+                        .foregroundStyle(Color.accent)
                     Text(equipment.displayName)
-                        .foregroundStyle(Color.onBackground)
+                        .foregroundStyle(Color.textPrimary)
                 }
                 .font(.body)
             }
@@ -111,21 +102,21 @@ private extension ExerciseDefinitionDetailView {
                 Text("Instructions")
                     .font(.subheadline)
                     .bold()
-                    .foregroundStyle(Color.onBackground)
+                    .foregroundStyle(Color.textPrimary)
 
                 ForEach(definition.instructions.enumerated(), id: \.element) { index, instruction in
                     HStack(alignment: .top, spacing: 10) {
                         Text("\(index + 1)")
                             .font(.caption)
                             .bold()
-                            .foregroundStyle(.white)
+                            .foregroundStyle(.textOnAccent)
                             .frame(width: 24, height: 24)
-                            .background(Color.primaryColor)
+                            .background(Color.accent)
                             .clipShape(.circle)
 
                         Text(instruction)
                             .font(.body)
-                            .foregroundStyle(Color.onBackground)
+                            .foregroundStyle(Color.textPrimary)
                     }
                 }
             }
@@ -142,7 +133,7 @@ private extension ExerciseDefinitionDetailView {
                 Text("Images")
                     .font(.subheadline)
                     .bold()
-                    .foregroundStyle(Color.onBackground)
+                    .foregroundStyle(Color.textPrimary)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
@@ -178,7 +169,7 @@ private extension ExerciseDefinitionDetailView {
             .overlay {
                 Image(systemName: "photo")
                     .font(.largeTitle)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.textSecondary)
             }
     }
 }
@@ -211,7 +202,7 @@ private struct MuscleTagGroup: View {
             Text(title)
                 .font(.subheadline)
                 .bold()
-                .foregroundStyle(Color.onBackground)
+                .foregroundStyle(Color.textPrimary)
 
             FlowLayout(spacing: 6) {
                 ForEach(muscles, id: \.self) { muscle in
@@ -219,8 +210,8 @@ private struct MuscleTagGroup: View {
                         .font(.caption)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(isPrimary ? Color.primaryColor.opacity(0.15) : Color.secondary.opacity(0.1))
-                        .foregroundStyle(isPrimary ? Color.primaryColor : .secondary)
+                        .background(isPrimary ? Color.accent.opacity(0.14) : Color.surfaceRaised)
+                        .foregroundStyle(isPrimary ? Color.textAccent : Color.textSecondary)
                         .clipShape(.capsule)
                 }
             }

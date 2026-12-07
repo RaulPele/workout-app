@@ -14,7 +14,6 @@ enum Authentication {
 
         // MARK: - Properties
         let viewModel: ViewModel
-        @Environment(\.colorScheme) private var colorScheme
 
         // MARK: - Body
         var body: some View {
@@ -27,7 +26,7 @@ enum Authentication {
             }
             .padding(.horizontal, 32)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.background)
+            .background(Color.appBackground)
             .alert(
                 "Sign-In Failed",
                 isPresented: errorAlertBinding,
@@ -41,10 +40,10 @@ enum Authentication {
             VStack(spacing: 12) {
                 Text("WorkoutApp")
                     .font(.largeTitle).bold()
-                    .foregroundStyle(Color.onBackground)
+                    .foregroundStyle(Color.textPrimary)
                 Text("Sign in to continue")
                     .font(.body)
-                    .foregroundStyle(Color.onBackground.opacity(0.7))
+                    .foregroundStyle(Color.textSecondary)
             }
         }
 
@@ -54,13 +53,15 @@ enum Authentication {
                 onRequest: viewModel.handleAppleRequest,
                 onCompletion: viewModel.handleAppleCompletion
             )
-            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+            // The app is dark-only, so Apple's white button style applies.
+            .signInWithAppleButtonStyle(.white)
             .frame(height: 50)
             .frame(maxWidth: 320)
             .disabled(viewModel.isLoading)
             .overlay {
                 if viewModel.isLoading {
-                    ProgressView().tint(colorScheme == .dark ? .black : .white)
+                    // Matches the black ink of Apple's white button.
+                    ProgressView().tint(.black)
                 }
             }
         }

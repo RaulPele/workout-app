@@ -38,7 +38,7 @@ struct ExerciseLibraryView: View {
                 .padding([.horizontal, .bottom])
             }
         }
-        .background(Color.background)
+        .background(Color.appBackground)
         .overlay {
             if viewModel.isLibraryEmpty {
                 EmptyStateView(
