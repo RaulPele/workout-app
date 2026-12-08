@@ -8,18 +8,22 @@
 import Foundation
 
 // MARK: - WeekSummary
-/// Totals for the sessions logged in the current week.
+/// Totals for one week of sessions, shown beside the week's heading: "5 sessions · 4h 22m".
 struct WeekSummary: Equatable {
-    let workoutCount: Int
-    /// Nil when no session this week has a known duration.
+    let sessionCount: Int
+    /// Nil when no session in the week has a known duration.
     let totalDuration: TimeInterval?
-    let totalSets: Int
 
-    init(sessions: [WorkoutSession], now: Date = .now, calendar: Calendar = .current) {
-        let thisWeek = sessions.filter { calendar.isDate($0.sortDate, equalTo: now, toGranularity: .weekOfYear) }
-        workoutCount = thisWeek.count
-        let durations = thisWeek.compactMap(\.resolvedDuration)
+    init(sessions: [WorkoutSession]) {
+        sessionCount = sessions.count
+        let durations = sessions.compactMap(\.resolvedDuration)
         totalDuration = durations.isEmpty ? nil : durations.reduce(0, +)
-        totalSets = thisWeek.reduce(0) { $0 + $1.completedSetCount }
+    }
+
+    /// "5 sessions · 4h 22m", or just "1 session" when no duration is known.
+    var text: String {
+        let count = "\(sessionCount) \(sessionCount == 1 ? "session" : "sessions")"
+        guard let totalDuration else { return count }
+        return "\(count) · \(totalDuration.durationCompactFormatted)"
     }
 }

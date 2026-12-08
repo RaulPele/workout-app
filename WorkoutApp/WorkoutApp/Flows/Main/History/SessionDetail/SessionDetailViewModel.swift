@@ -20,36 +20,25 @@ final class SessionDetailViewModel {
         session.workoutTemplate.name
     }
 
-    /// "Tue, 10 Nov · 18:05 – 18:57"
+    /// "Sunday 6 December · 18:02–18:56"
     var dateText: String? {
         guard let start = session.startDate else { return nil }
-        let day = start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        let day = start.formatted(.dateTime.weekday(.wide).day().month(.wide))
         guard let end = session.endDate else {
             return "\(day) · \(start.formatted(date: .omitted, time: .shortened))"
         }
         return "\(day) · \((start..<max(start, end)).formatted(.interval.hour().minute()))"
     }
 
-    var durationText: String {
-        session.resolvedDuration?.durationFormatted ?? "–"
-    }
-
-    var setsText: String {
-        "\(session.completedSetCount)/\(session.plannedSetCount)"
-    }
-
-    var volumeText: String {
-        session.volume > 0 ? session.volume.kilogramsFormatted : "–"
-    }
-
-    /// A dash when HealthKit has no heart rate for this session, e.g. the watch couldn't save it.
-    var heartRateText: String {
-        Self.healthValueText(session.averageHeartRate)
-    }
-
-    /// A dash when HealthKit has no energy for this session, e.g. the watch couldn't save it.
-    var activeCaloriesText: String {
-        Self.healthValueText(session.activeCalories)
+    /// Duration, sets and volume, then the two HealthKit totals.
+    var stats: [SessionStat] {
+        [
+            SessionStat(label: "Duration", value: session.resolvedDuration?.clockFormatted),
+            SessionStat(label: "Sets", value: setsText),
+            SessionStat(label: "Volume", value: session.volume > 0 ? session.volume.volumeFormatted : nil),
+            SessionStat(label: "Avg heart rate", value: Self.healthValue(session.averageHeartRate).map { "\($0) bpm" }),
+            SessionStat(label: "Active calories", value: Self.healthValue(session.activeCalories).map { "\($0) kcal" })
+        ]
     }
 
     // MARK: - Initializers
@@ -57,10 +46,18 @@ final class SessionDetailViewModel {
         self.session = session
     }
 
-    // MARK: - Private Methods
+    // MARK: - Private
+    /// "18" when every planned set was logged, "17/18" when the session stopped short.
+    private var setsText: String {
+        let completed = session.completedSetCount
+        let planned = session.plannedSetCount
+        return completed < planned ? "\(completed)/\(planned)" : "\(completed)"
+    }
+
+    /// `nil` when HealthKit has nothing for this session, e.g. the watch couldn't save it.
     /// The `HKWorkout` extensions turn missing statistics into 0, so treat 0 like nil.
-    private static func healthValueText(_ value: Int?) -> String {
-        guard let value, value > 0 else { return "–" }
-        return "\(value)"
+    private static func healthValue(_ value: Int?) -> Int? {
+        guard let value, value > 0 else { return nil }
+        return value
     }
 }

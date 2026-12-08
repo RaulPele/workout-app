@@ -8,41 +8,23 @@
 import SwiftUI
 
 // MARK: - SessionDetailView
-/// What was done in one session: totals, then every exercise with its sets.
+/// What was done in one session: when, the totals, then every exercise with its sets.
 struct SessionDetailView: View {
 
     // MARK: - Properties
     let viewModel: SessionDetailViewModel
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: dynamicTypeSize.isAccessibilitySize ? 150 : 96), spacing: 10)]
-    }
-
     // MARK: - Body
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                if let dateText = viewModel.dateText {
-                    Text(dateText)
-                        .font(.subheadline)
-                        .foregroundStyle(.textSecondary)
-                }
+            VStack(alignment: .leading, spacing: 14) {
+                SessionDetailHeaderView(title: viewModel.title, dateText: viewModel.dateText)
 
-                LazyVGrid(columns: columns, spacing: 10) {
-                    StatTileView(value: viewModel.durationText, label: "duration", systemImage: "timer")
-                    StatTileView(value: viewModel.setsText, label: "sets", systemImage: "checkmark.circle")
-                    StatTileView(value: viewModel.volumeText, label: "volume", systemImage: "scalemass")
-                    StatTileView(value: viewModel.heartRateText, label: "avg bpm", systemImage: "heart")
-                    StatTileView(value: viewModel.activeCaloriesText, label: "active kcal", systemImage: "flame")
-                }
-
-                SectionHeaderView(title: "Exercises")
+                SessionStatsCardView(stats: viewModel.stats)
 
                 if viewModel.session.performedExercises.isEmpty {
                     Text("No sets were logged in this session.")
-                        .font(.subheadline)
+                        .appFont(.body)
                         .foregroundStyle(.textSecondary)
                         .cardStyle()
                 } else {
@@ -51,16 +33,28 @@ struct SessionDetailView: View {
                     }
                 }
             }
-            .padding()
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
         }
         .background(Color.appBackground)
+        // The header shows the name, so the bar doesn't; the title still names this screen in
+        // the back menu.
         .navigationTitle(viewModel.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: .title)
     }
 }
 
 // MARK: - Previews
-#Preview {
+#Preview("With health data") {
     NavigationStack {
-        SessionDetailView(viewModel: SessionDetailViewModel(session: .mocked1))
+        SessionDetailView(viewModel: SessionDetailViewModel(session: WorkoutSession.mockedHistory[0]))
+    }
+}
+
+#Preview("Without health data") {
+    NavigationStack {
+        SessionDetailView(viewModel: SessionDetailViewModel(session: .mockedWithoutHealthData))
     }
 }

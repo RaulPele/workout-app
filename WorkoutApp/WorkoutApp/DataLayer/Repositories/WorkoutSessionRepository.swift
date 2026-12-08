@@ -71,14 +71,19 @@ class WorkoutSessionAPIRepository: WorkoutSessionRepository {
 // MARK: - MockedWorkoutSessionRepository
 class MockedWorkoutSessionRepository: WorkoutSessionRepository {
 
+    private let sessions: [WorkoutSession]
     private let sessionsSubject = CurrentValueSubject<[WorkoutSession], Never>([])
 
     var entitiesPublisher: AnyPublisher<[WorkoutSession], Never> {
         sessionsSubject.eraseToAnyPublisher()
     }
 
+    init(sessions: [WorkoutSession] = WorkoutSession.mockedHistory) {
+        self.sessions = sessions
+    }
+
     func loadData() async throws {
-        sessionsSubject.send(WorkoutSession.mockedSet)
+        sessionsSubject.send(sessions)
     }
 
     func save(entity: WorkoutSession) async throws {

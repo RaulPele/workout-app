@@ -8,7 +8,8 @@
 import SwiftUI
 
 // MARK: - HistoryView
-/// The History tab: sessions logged on the watch, newest first, with this week's totals on top.
+/// The History tab: sessions logged on the watch, a card per week with its totals, newest first,
+/// under a custom header in place of the navigation bar, with a filter by workout.
 struct HistoryView: View {
 
     // MARK: - Properties
@@ -18,26 +19,39 @@ struct HistoryView: View {
     // MARK: - Body
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 10) {
-                if !viewModel.sessions.isEmpty {
-                    WeekSummaryCardView(summary: viewModel.weekSummary)
-                }
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("History")
+                        .appFont(.largeTitle)
+                        .foregroundStyle(.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.horizontal, 20)
 
-                ForEach(viewModel.sections) { section in
-                    SectionHeaderView(title: section.title)
-
-                    ForEach(section.sessions) { session in
-                        Button {
-                            viewModel.handleSessionTapped(session)
-                        } label: {
-                            SessionCardView(session: session)
-                        }
-                        .buttonStyle(.plain)
-                        .matchedTransitionSource(id: session.id, in: transitionNamespace)
+                    if viewModel.showsWorkoutFilter {
+                        FilterChipBarView(
+                            allTitle: "All workouts",
+                            options: viewModel.workoutNames,
+                            title: { $0 },
+                            selection: $viewModel.selectedWorkoutName,
+                            accessibilityLabel: "Filter by workout"
+                        )
                     }
                 }
+
+                // Each week's heading brings its own space above it.
+                LazyVStack(alignment: .leading, spacing: 4) {
+                    ForEach(viewModel.sections) { section in
+                        SessionWeekSectionView(
+                            section: section,
+                            transitionNamespace: transitionNamespace,
+                            onSelect: viewModel.handleSessionTapped
+                        )
+                    }
+                }
+                .padding(.horizontal, 20)
             }
-            .padding()
+            .padding(.top, 8)
+            .padding(.bottom, 16)
         }
         .background(Color.appBackground)
         .overlay {
@@ -59,7 +73,10 @@ struct HistoryView: View {
                 ProgressView()
             }
         }
+        .animation(.snappy, value: viewModel.selectedWorkoutName)
+        // The header replaces the bar; the title still names this screen in the back menu.
         .navigationTitle("History")
+        .toolbar(.hidden, for: .navigationBar)
         .refreshable {
             await viewModel.load()
         }

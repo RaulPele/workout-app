@@ -18,23 +18,13 @@ struct MuscleFilterBarView: View {
 
     // MARK: - Body
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ChipView(title: "All", isSelected: selection == nil, style: .filter, unselectedBackground: .surface) {
-                    selection = nil
-                }
-
-                ForEach(muscles, id: \.self) { muscle in
-                    ChipView(title: muscle.displayName, isSelected: selection == muscle, style: .filter, unselectedBackground: .surface) {
-                        selection = selection == muscle ? nil : muscle
-                    }
-                }
-            }
-        }
-        .contentMargins(.horizontal, 20, for: .scrollContent)
-        .scrollIndicators(.hidden)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Filter by muscle")
+        FilterChipBarView(
+            allTitle: "All",
+            options: muscles,
+            title: \.displayName,
+            selection: $selection,
+            accessibilityLabel: "Filter by muscle"
+        )
     }
 }
 

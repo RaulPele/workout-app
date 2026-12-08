@@ -16,6 +16,8 @@ final class HistoryViewModel {
 
     // MARK: - Properties
     var loadErrorMessage: String?
+    /// The workout the list is filtered to, by name; `nil` shows every session.
+    var selectedWorkoutName: String?
     private(set) var sessions: [WorkoutSession] = []
     private(set) var hasLoaded = false
 
@@ -24,12 +26,23 @@ final class HistoryViewModel {
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Computed Properties
+    /// Weeks of sessions, newest first, for the selected workout.
     var sections: [SessionSection] {
-        SessionSection.grouped(sessions)
+        guard let selectedWorkoutName else {
+            return SessionSection.grouped(sessions)
+        }
+        return SessionSection.grouped(sessions.filter { $0.workoutTemplate.name == selectedWorkoutName })
     }
 
-    var weekSummary: WeekSummary {
-        WeekSummary(sessions: sessions)
+    /// Names of the workouts done so far, for the filter chips, in alphabetical order.
+    var workoutNames: [String] {
+        Set(sessions.map(\.workoutTemplate.name))
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    /// The filter only helps once there's more than one workout to tell apart.
+    var showsWorkoutFilter: Bool {
+        workoutNames.count > 1
     }
 
     var isEmpty: Bool {
@@ -67,8 +80,16 @@ final class HistoryViewModel {
         workoutRepository.entitiesPublisher
             .receive(on: RunLoop.main)
             .sink { [weak self] sessions in
-                self?.sessions = sessions
+                self?.update(sessions)
             }
             .store(in: &cancellables)
+    }
+
+    private func update(_ sessions: [WorkoutSession]) {
+        self.sessions = sessions
+        // Drop a filter whose workout no longer has any sessions, so the list never goes blank.
+        if let selectedWorkoutName, !sessions.contains(where: { $0.workoutTemplate.name == selectedWorkoutName }) {
+            self.selectedWorkoutName = nil
+        }
     }
 }

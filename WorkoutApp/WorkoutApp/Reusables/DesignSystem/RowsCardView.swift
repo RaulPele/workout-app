@@ -1,5 +1,5 @@
 //
-//  ExerciseRowsCardView.swift
+//  RowsCardView.swift
 //  WorkoutApp
 //
 //  Created by Raul Pele on 08.12.2026.
@@ -7,23 +7,24 @@
 
 import SwiftUI
 
-// MARK: - ExerciseRowsCardView
-/// One card holding a stack of exercise rows, with a hairline between rows.
-struct ExerciseRowsCardView<Row: View>: View {
+// MARK: - RowsCardView
+/// One card holding a stack of rows, with a hairline between rows: the boards' grouped list.
+/// Rows bring their own padding and a `surface` fill so they lift cleanly into context menus.
+struct RowsCardView<Item: Identifiable, Row: View>: View {
 
     // MARK: - Properties
-    let definitions: [ExerciseDefinition]
-    @ViewBuilder let row: (ExerciseDefinition) -> Row
+    let items: [Item]
+    @ViewBuilder let row: (Item) -> Row
 
     // MARK: - Body
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: CardStyle.compactCornerRadius, style: .continuous)
 
         LazyVStack(spacing: 0) {
-            ForEach(definitions.enumerated(), id: \.element.id) { index, definition in
-                row(definition)
+            ForEach(items.enumerated(), id: \.element.id) { index, item in
+                row(item)
 
-                if index < definitions.count - 1 {
+                if index < items.count - 1 {
                     Rectangle()
                         .fill(Color.border)
                         .frame(height: 1)
