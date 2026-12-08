@@ -8,7 +8,14 @@
 import Combine
 import Foundation
 
-protocol WorkoutSessionRepository: Repository where T == WorkoutSession {}
+protocol WorkoutSessionRepository: Repository where T == WorkoutSession {
+
+    /// Saves many sessions at once and publishes once, e.g. a year of sample history.
+    func save(entities: [WorkoutSession]) async throws
+
+    /// Deletes the sessions with these IDs and republishes. IDs with nothing stored are skipped.
+    func delete(ids: Set<UUID>) async throws
+}
 
 // MARK: - SwiftDataConvertible
 extension WorkoutSession: SwiftDataConvertible {
@@ -66,12 +73,26 @@ class WorkoutSessionAPIRepository: WorkoutSessionRepository {
             throw error
         }
     }
+
+    func save(entities: [WorkoutSession]) async throws {
+        logger.debug("Saving \(entities.count) workout sessions")
+        try await localDataSource.save(entities: entities)
+        logger.info("Saved \(entities.count) workout sessions")
+        try await loadData()
+    }
+
+    func delete(ids: Set<UUID>) async throws {
+        let deletedCount = try await localDataSource.delete(ids: ids)
+        logger.info("Deleted \(deletedCount) workout sessions")
+        try await loadData()
+    }
 }
 
 // MARK: - MockedWorkoutSessionRepository
+/// Sessions in memory: the sample history by default (`WorkoutSession.mockedHistory`).
 class MockedWorkoutSessionRepository: WorkoutSessionRepository {
 
-    private let sessions: [WorkoutSession]
+    private var sessions: [WorkoutSession]
     private let sessionsSubject = CurrentValueSubject<[WorkoutSession], Never>([])
 
     var entitiesPublisher: AnyPublisher<[WorkoutSession], Never> {
@@ -87,6 +108,22 @@ class MockedWorkoutSessionRepository: WorkoutSessionRepository {
     }
 
     func save(entity: WorkoutSession) async throws {
+        try await save(entities: [entity])
+    }
+
+    func save(entities: [WorkoutSession]) async throws {
+        for entity in entities {
+            if let index = sessions.firstIndex(where: { $0.id == entity.id }) {
+                sessions[index] = entity
+            } else {
+                sessions.append(entity)
+            }
+        }
+        try await loadData()
+    }
+
+    func delete(ids: Set<UUID>) async throws {
+        sessions.removeAll { ids.contains($0.id) }
         try await loadData()
     }
 }
@@ -105,6 +142,14 @@ class MockedWorkoutSessionEmptyRepository: WorkoutSessionRepository {
     }
 
     func save(entity: WorkoutSession) async throws {
+        try await loadData()
+    }
+
+    func save(entities: [WorkoutSession]) async throws {
+        try await loadData()
+    }
+
+    func delete(ids: Set<UUID>) async throws {
         try await loadData()
     }
 }

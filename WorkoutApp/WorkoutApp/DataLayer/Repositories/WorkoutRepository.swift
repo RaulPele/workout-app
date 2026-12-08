@@ -117,7 +117,8 @@ class MockedWorkoutRepository: WorkoutRepository {
         workoutsSubject.eraseToAnyPublisher()
     }
 
-    init(templates: [Workout] = [.mockedWorkoutTemplate, .mockedWorkoutTemplate2()]) {
+    /// Push, Pull and Leg Day from the sample data by default.
+    init(templates: [Workout] = SampleHistory.preview.templates) {
         self.templates = templates
     }
 

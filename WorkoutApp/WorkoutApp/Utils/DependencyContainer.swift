@@ -19,6 +19,10 @@ protocol DependencyContainerProtocol {
     var exerciseDefinitionRepository: any ExerciseDefinitionRepositoryProtocol { get }
     var userExerciseLibraryRepository: any UserExerciseLibraryRepositoryProtocol { get }
     var authService: any AuthServiceProtocol { get }
+    /// Stats over `workoutRepository`'s sessions: totals, est. 1RM, PRs and more.
+    var workoutStatsService: any WorkoutStatsServiceProtocol { get }
+    /// Heart rate during a session, for Session detail's chart.
+    var heartRateProvider: any HeartRateProvider { get }
 }
 
 // MARK: - Live Implementation
@@ -32,10 +36,14 @@ struct DependencyContainer: DependencyContainerProtocol {
     let exerciseDefinitionRepository: any ExerciseDefinitionRepositoryProtocol
     let userExerciseLibraryRepository: any UserExerciseLibraryRepositoryProtocol
     let authService: any AuthServiceProtocol
+    let workoutStatsService: any WorkoutStatsServiceProtocol
+    let heartRateProvider: any HeartRateProvider
 
     static func live() -> DependencyContainer {
         let healthKitManager = HealthKitManager()
         let workoutRepository = WorkoutSessionAPIRepository()
+        // Before anything can load sessions: it skips the repository's empty placeholder.
+        let workoutStatsService = WorkoutStatsService(workoutRepository: workoutRepository)
         let exerciseRepository = ExerciseRepository()
         let workoutTemplateRepository = WorkoutLocalRepository()
         let watchCommunicator = WatchCommunicator(
@@ -46,6 +54,12 @@ struct DependencyContainer: DependencyContainerProtocol {
         let exerciseDefinitionRepository = ExerciseDefinitionRepository(apiClient: apiClient)
         let userExerciseLibraryRepository = UserExerciseLibraryRepository()
         let authService = FirebaseAuthService()
+        #if DEBUG
+        // Sample sessions from the developer screen aren't in Apple Health: they get a generated curve.
+        let heartRateProvider: any HeartRateProvider = SampleAwareHeartRateProvider(base: HealthKitHeartRateProvider())
+        #else
+        let heartRateProvider: any HeartRateProvider = HealthKitHeartRateProvider()
+        #endif
 
         return DependencyContainer(
             workoutRepository: workoutRepository,
@@ -55,7 +69,9 @@ struct DependencyContainer: DependencyContainerProtocol {
             workoutTemplateRepository: workoutTemplateRepository,
             exerciseDefinitionRepository: exerciseDefinitionRepository,
             userExerciseLibraryRepository: userExerciseLibraryRepository,
-            authService: authService
+            authService: authService,
+            workoutStatsService: workoutStatsService,
+            heartRateProvider: heartRateProvider
         )
     }
 }
@@ -82,6 +98,8 @@ struct MockedDependencyContainer: DependencyContainerProtocol {
     let exerciseDefinitionRepository: any ExerciseDefinitionRepositoryProtocol
     let userExerciseLibraryRepository: any UserExerciseLibraryRepositoryProtocol
     let authService: any AuthServiceProtocol
+    let workoutStatsService: any WorkoutStatsServiceProtocol
+    let heartRateProvider: any HeartRateProvider
 
     init() {
         let workoutTemplateRepository = MockedWorkoutRepository()
@@ -93,5 +111,7 @@ struct MockedDependencyContainer: DependencyContainerProtocol {
         self.exerciseDefinitionRepository = MockedExerciseDefinitionRepository()
         self.userExerciseLibraryRepository = MockedUserExerciseLibraryRepository()
         self.authService = MockAuthService()
+        self.workoutStatsService = MockedWorkoutStatsService()
+        self.heartRateProvider = MockedHeartRateProvider()
     }
 }

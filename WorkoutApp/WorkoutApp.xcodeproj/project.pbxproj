@@ -282,6 +282,9 @@
 		CE8CFCA2976E733C555C3A5A /* History */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = History; sourceTree = "<group>"; };
 		DB04C36CD66F345B85F57075 /* WorkoutTemplateDetail */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WorkoutTemplateDetail; sourceTree = "<group>"; };
 		6278AEE276A44114011030CD /* WorkoutTemplateEditor */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WorkoutTemplateEditor; sourceTree = "<group>"; };
+		5A7A3A000000000000000001 /* Stats */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Stats; sourceTree = "<group>"; };
+		5A7A3A000000000000000002 /* SampleData */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = SampleData; sourceTree = "<group>"; };
+		5A7A3A000000000000000003 /* Developer */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Developer; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -347,6 +350,7 @@
 				DE52AFD92F242D6400CE5FEA /* SwiftDataManager.swift */,
 				DE52AFC92F2164F200CE5FEA /* DataTransferObjects */,
 				DEE2FBF32A1A4AE30062437A /* Repositories */,
+				5A7A3A000000000000000002 /* SampleData */,
 			);
 			path = DataLayer;
 			sourceTree = "<group>";
@@ -358,6 +362,7 @@
 				F418E87916E22A04500FE3B7 /* Exercises */,
 				DEF951992A24E4A800D80381 /* WorkoutTemplates */,
 				DEA0AE000000000000000013 /* Profile */,
+				5A7A3A000000000000000003 /* Developer */,
 				DE10523D2A02D99B00399C2B /* MainCoordinator.swift */,
 			);
 			path = Main;
@@ -586,6 +591,7 @@
 			children = (
 				DEA0AE00000000000000000D /* Auth */,
 				DEE2FBE62A1787970062437A /* Managers */,
+				5A7A3A000000000000000001 /* Stats */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -726,6 +732,9 @@
 				82270A764CFAFBD0B7B5C94F /* Formatting */,
 				4BA3DFA9CE57D266231167E1 /* DesignSystem */,
 				DE52AFC92F2164F200CE5FEA /* DataTransferObjects */,
+				5A7A3A000000000000000001 /* Stats */,
+				5A7A3A000000000000000002 /* SampleData */,
+				5A7A3A000000000000000003 /* Developer */,
 			);
 			name = WorkoutApp;
 			packageProductDependencies = (
