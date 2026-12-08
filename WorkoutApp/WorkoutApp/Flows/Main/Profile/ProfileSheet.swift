@@ -16,8 +16,13 @@ struct ProfileSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     // MARK: - Initializers
-    init(authService: any AuthServiceProtocol) {
-        self._viewModel = State(wrappedValue: Profile.ContentView.ViewModel(authService: authService))
+    init(authService: any AuthServiceProtocol, workoutRepository: any WorkoutSessionRepository) {
+        self._viewModel = State(
+            wrappedValue: Profile.ContentView.ViewModel(
+                authService: authService,
+                workoutRepository: workoutRepository
+            )
+        )
     }
 
     // MARK: - Body

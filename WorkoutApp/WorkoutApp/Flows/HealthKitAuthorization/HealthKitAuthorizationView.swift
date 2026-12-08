@@ -8,27 +8,32 @@
 import SwiftUI
 
 struct HealthKitAuthorization {
-    
+
     struct ContentView: View {
-        
+
+        // MARK: - Properties
         let viewModel: ViewModel
         @Environment(\.scenePhase) private var scenePhase
-        
+
+        // MARK: - Initializers
         init(viewModel: ViewModel) {
             self.viewModel = viewModel
         }
-        
+
+        // MARK: - Body
         var body: some View {
-            VStack {
-                Spacer()
-                messageView
-                Spacer()
-                authorizationButtonView
-                    .padding(.bottom, 40)
+            IntroScreenLayout(
+                systemImage: "heart.fill",
+                title: "Allow access to Apple Health",
+                message: "\(Constants.appName) doesn't have permission to access your workout data. Please give permission in order to keep using the app."
+            ) {
+                Buttons.Filled(
+                    title: "Authorize",
+                    isLoading: viewModel.isLoading
+                ) {
+                    viewModel.authorize()
+                }
             }
-            .padding()
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-            .background(Color.appBackground)
             .onAppear {
                 viewModel.checkAuthorizationStatus()
             }
@@ -37,27 +42,6 @@ struct HealthKitAuthorization {
                     viewModel.checkAuthorizationStatus()
                 }
             }
-        }
-        
-        private var messageView: some View {
-            VStack(spacing: 20) {
-                Text("\(Constants.appName) doesn't have permission to access your workout data")
-                
-                Text("Please give permission in order to keep using the app.")
-            }
-            .foregroundStyle(Color.textPrimary)
-            .appFont(.title)
-            .multilineTextAlignment(.center)
-        }
-        
-        private var authorizationButtonView: some View {
-            Buttons.Filled(
-                title: "Authorize",
-                isLoading: viewModel.isLoading
-            ) {
-                viewModel.authorize()
-            }
-            .frame(maxWidth: 300)
         }
     }
 }

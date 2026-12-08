@@ -12,25 +12,12 @@ import SwiftUI
 struct SessionStatsCardView: View {
 
     // MARK: - Properties
-    let stats: [SessionStat]
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    private var columns: [GridItem] {
-        Array(
-            repeating: GridItem(.flexible(), spacing: 8, alignment: .topLeading),
-            count: dynamicTypeSize.isAccessibilitySize ? 2 : 3
-        )
-    }
+    let stats: [StatItem]
 
     // MARK: - Body
     var body: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
-            ForEach(stats) { stat in
-                SessionStatView(stat: stat)
-            }
-        }
-        .cardStyle(cornerRadius: CardStyle.compactCornerRadius, padding: CardStyle.rowPadding)
+        StatGridView(stats: stats)
+            .cardStyle(cornerRadius: CardStyle.compactCornerRadius, padding: CardStyle.rowPadding)
     }
 }
 

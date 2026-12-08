@@ -60,11 +60,6 @@
 		DE3D3DB82FA241AF002C8C4F /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = DE3D3DB72FA241AF002C8C4F /* FirebaseAuth */; };
 		DE3D3DBA2FA241AF002C8C4F /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = DE3D3DB92FA241AF002C8C4F /* FirebaseCrashlytics */; };
 		DE3D3DF82FAA81FC002C8C4F /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = DE3D3DF72FAA81FC002C8C4F /* GoogleService-Info.plist */; };
-		DE4D0A122A3864BA00A9DFC5 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE4D0A112A3864BA00A9DFC5 /* OnboardingView.swift */; };
-		DE4D0A142A3866A700A9DFC5 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE4D0A132A3866A700A9DFC5 /* WelcomeView.swift */; };
-		DE4D0A162A386E9200A9DFC5 /* StartASessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE4D0A152A386E9200A9DFC5 /* StartASessionView.swift */; };
-		DE4D0A182A38702700A9DFC5 /* SeeSessionDetailsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE4D0A172A38702700A9DFC5 /* SeeSessionDetailsView.swift */; };
-		DE4D0A1A2A38740000A9DFC5 /* BuildTemplatesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE4D0A192A38740000A9DFC5 /* BuildTemplatesView.swift */; };
 		DE5041FE2A21054200B7D498 /* Exercise.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE3D0A582A0FA32E00EF23CB /* Exercise.swift */; };
 		DE5041FF2A21054600B7D498 /* ExerciseSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEE2FBEB2A1A2B850062437A /* ExerciseSet.swift */; };
 		DE5042002A21055000B7D498 /* PerformedSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEE2FBF12A1A2BDF0062437A /* PerformedSet.swift */; };
@@ -135,6 +130,10 @@
 		C0DE5A1E0000000000000003 /* IconButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E0000000000000002 /* IconButtonStyle.swift */; };
 		C0DE5A1E0000000000000005 /* ProfileButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E0000000000000004 /* ProfileButton.swift */; };
 		C0DE5A1E0000000000000007 /* ProfileSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E0000000000000006 /* ProfileSheet.swift */; };
+		C0DE5A1E000000000000000B /* ProfileHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E000000000000000A /* ProfileHeader.swift */; };
+		C0DE5A1E000000000000000D /* ProfileHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E000000000000000C /* ProfileHeaderView.swift */; };
+		C0DE5A1E000000000000000F /* ProfileAvatarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E000000000000000E /* ProfileAvatarView.swift */; };
+		C0DE5A1E0000000000000011 /* ProfileAllTimeCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E0000000000000010 /* ProfileAllTimeCardView.swift */; };
 		C0DE5A1E0000000000000009 /* WorkoutTemplatesListHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E0000000000000008 /* WorkoutTemplatesListHeaderView.swift */; };
 /* End PBXBuildFile section */
 
@@ -205,11 +204,6 @@
 		DE3D0A562A0D79D300EF23CB /* SummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryView.swift; sourceTree = "<group>"; };
 		DE3D0A582A0FA32E00EF23CB /* Exercise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Exercise.swift; sourceTree = "<group>"; };
 		DE3D3DF72FAA81FC002C8C4F /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
-		DE4D0A112A3864BA00A9DFC5 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
-		DE4D0A132A3866A700A9DFC5 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
-		DE4D0A152A386E9200A9DFC5 /* StartASessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartASessionView.swift; sourceTree = "<group>"; };
-		DE4D0A172A38702700A9DFC5 /* SeeSessionDetailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeeSessionDetailsView.swift; sourceTree = "<group>"; };
-		DE4D0A192A38740000A9DFC5 /* BuildTemplatesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildTemplatesView.swift; sourceTree = "<group>"; };
 		DE52AFD92F242D6400CE5FEA /* SwiftDataManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftDataManager.swift; sourceTree = "<group>"; };
 		DE63022A2A2B32DC00BA5E54 /* AddExerciseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddExerciseView.swift; sourceTree = "<group>"; };
 		DE6D676A2A472B4000A78BBD /* HealthKitAuthorizationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitAuthorizationView.swift; sourceTree = "<group>"; };
@@ -273,6 +267,10 @@
 		C0DE5A1E0000000000000002 /* IconButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconButtonStyle.swift; sourceTree = "<group>"; };
 		C0DE5A1E0000000000000004 /* ProfileButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileButton.swift; sourceTree = "<group>"; };
 		C0DE5A1E0000000000000006 /* ProfileSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileSheet.swift; sourceTree = "<group>"; };
+		C0DE5A1E000000000000000A /* ProfileHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileHeader.swift; sourceTree = "<group>"; };
+		C0DE5A1E000000000000000C /* ProfileHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileHeaderView.swift; sourceTree = "<group>"; };
+		C0DE5A1E000000000000000E /* ProfileAvatarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileAvatarView.swift; sourceTree = "<group>"; };
+		C0DE5A1E0000000000000010 /* ProfileAllTimeCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileAllTimeCardView.swift; sourceTree = "<group>"; };
 		C0DE5A1E0000000000000008 /* WorkoutTemplatesListHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutTemplatesListHeaderView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -398,18 +396,6 @@
 			path = Views;
 			sourceTree = "<group>";
 		};
-		DE4D0A102A38649C00A9DFC5 /* Onboarding */ = {
-			isa = PBXGroup;
-			children = (
-				DE4D0A132A3866A700A9DFC5 /* WelcomeView.swift */,
-				DE4D0A112A3864BA00A9DFC5 /* OnboardingView.swift */,
-				DE4D0A152A386E9200A9DFC5 /* StartASessionView.swift */,
-				DE4D0A172A38702700A9DFC5 /* SeeSessionDetailsView.swift */,
-				DE4D0A192A38740000A9DFC5 /* BuildTemplatesView.swift */,
-			);
-			path = Onboarding;
-			sourceTree = "<group>";
-		};
 		DEA0AE00000000000000000D /* Auth */ = {
 			isa = PBXGroup;
 			children = (
@@ -437,6 +423,10 @@
 				C0DE5A1E0000000000000004 /* ProfileButton.swift */,
 				DEA0AE00000000000000000F /* ProfileView.swift */,
 				DEA0AE000000000000000011 /* ProfileViewModel.swift */,
+				C0DE5A1E000000000000000A /* ProfileHeader.swift */,
+				C0DE5A1E000000000000000C /* ProfileHeaderView.swift */,
+				C0DE5A1E000000000000000E /* ProfileAvatarView.swift */,
+				C0DE5A1E0000000000000010 /* ProfileAllTimeCardView.swift */,
 			);
 			path = Profile;
 			sourceTree = "<group>";
@@ -554,7 +544,6 @@
 			isa = PBXGroup;
 			children = (
 				DEA0AE00000000000000000E /* Authentication */,
-				DE4D0A102A38649C00A9DFC5 /* Onboarding */,
 				DEDFC2F42A0B823000E736E0 /* HealthKitAuthorization */,
 				DE10523C2A02D98700399C2B /* Main */,
 				DEA431C129D8822D00DFA6E4 /* RootCoordinator.swift */,
@@ -874,7 +863,6 @@
 				DEA431C629D8936200DFA6E4 /* RoundedButton.swift in Sources */,
 				DE012DF12A02CBD10071601B /* WorkoutSessionRepository.swift in Sources */,
 				DEF951A12A26187F00D80381 /* WorkoutTemplateCardView.swift in Sources */,
-				DE4D0A182A38702700A9DFC5 /* SeeSessionDetailsView.swift in Sources */,
 				DEC29D6729E1909C0039B2C8 /* RoundedTextField.swift in Sources */,
 				DEE2FBEC2A1A2B850062437A /* ExerciseSet.swift in Sources */,
 				DE012DEF2A02CB0D0071601B /* Repository.swift in Sources */,
@@ -888,14 +876,12 @@
 				DEF951AD2A27E12300D80381 /* EditView.swift in Sources */,
 				DEA6064D2A1DF8E50061BF9A /* WatchCommunicator.swift in Sources */,
 				377688F6144F4A13986670A1 /* WorkoutSessionInbox.swift in Sources */,
-				DE4D0A122A3864BA00A9DFC5 /* OnboardingView.swift in Sources */,
 				DEF9519D2A24E7FC00D80381 /* WorkoutTemplatesListViewModel.swift in Sources */,
 				DE1E5CDA2EFC3D0400EF4D55 /* NavigationManager.swift in Sources */,
 				DE1E5CDB2EFC3D0400EF4D55 /* NavigationRoutes.swift in Sources */,
 				DE52AFDA2F242D6400CE5FEA /* SwiftDataManager.swift in Sources */,
 				DE10523E2A02D99B00399C2B /* MainCoordinator.swift in Sources */,
 				DEDFC2FA2A0B83F300E736E0 /* Constants.swift in Sources */,
-				DE4D0A162A386E9200A9DFC5 /* StartASessionView.swift in Sources */,
 				DEDC056E2A3F69E5007E90B4 /* ExerciseRepository.swift in Sources */,
 				DE3D0A592A0FA32E00EF23CB /* Exercise.swift in Sources */,
 				4BABEACC69B447A08CA81F27 /* MuscleGroup.swift in Sources */,
@@ -927,10 +913,8 @@
 				DE1E5CD62EFB541100EF4D55 /* WorkoutAppApp.swift in Sources */,
 				DEE2FBEE2A1A2BA60062437A /* Workout.swift in Sources */,
 				DEDFC2F62A0B827800E736E0 /* HealthKitAuthorizationView.swift in Sources */,
-				DE4D0A1A2A38740000A9DFC5 /* BuildTemplatesView.swift in Sources */,
 				DE012DE52A014DD90071601B /* WorkoutSession.swift in Sources */,
 				DE1052472A0655B500399C2B /* NavigationBar.swift in Sources */,
-				DE4D0A142A3866A700A9DFC5 /* WelcomeView.swift in Sources */,
 				DEE2FBF22A1A2BDF0062437A /* PerformedSet.swift in Sources */,
 				DEA0AE000000000000000002 /* AuthState.swift in Sources */,
 				DEA0AE000000000000000004 /* AuthServiceProtocol.swift in Sources */,
@@ -940,6 +924,10 @@
 				DEA0AE00000000000000000C /* AuthenticationViewModel.swift in Sources */,
 				DEA0AE000000000000000010 /* ProfileView.swift in Sources */,
 				DEA0AE000000000000000012 /* ProfileViewModel.swift in Sources */,
+				C0DE5A1E000000000000000B /* ProfileHeader.swift in Sources */,
+				C0DE5A1E000000000000000D /* ProfileHeaderView.swift in Sources */,
+				C0DE5A1E000000000000000F /* ProfileAvatarView.swift in Sources */,
+				C0DE5A1E0000000000000011 /* ProfileAllTimeCardView.swift in Sources */,
 				DE2026051901000000000002 /* FeatureFlags.swift in Sources */,
 				DE2026051901000000000004 /* UserExerciseLibraryRepository.swift in Sources */,
 			);

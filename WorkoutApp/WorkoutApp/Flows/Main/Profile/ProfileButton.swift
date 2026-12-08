@@ -22,7 +22,10 @@ struct ProfileButton: View {
             isPresented = true
         }
         .sheet(isPresented: $isPresented) {
-            ProfileSheet(authService: dependencyContainer.authService)
+            ProfileSheet(
+                authService: dependencyContainer.authService,
+                workoutRepository: dependencyContainer.workoutRepository
+            )
         }
     }
 }

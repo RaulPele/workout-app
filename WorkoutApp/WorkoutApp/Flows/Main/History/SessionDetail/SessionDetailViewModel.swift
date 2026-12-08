@@ -31,13 +31,13 @@ final class SessionDetailViewModel {
     }
 
     /// Duration, sets and volume, then the two HealthKit totals.
-    var stats: [SessionStat] {
+    var stats: [StatItem] {
         [
-            SessionStat(label: "Duration", value: session.resolvedDuration?.clockFormatted),
-            SessionStat(label: "Sets", value: setsText),
-            SessionStat(label: "Volume", value: session.volume > 0 ? session.volume.volumeFormatted : nil),
-            SessionStat(label: "Avg heart rate", value: Self.healthValue(session.averageHeartRate).map { "\($0) bpm" }),
-            SessionStat(label: "Active calories", value: Self.healthValue(session.activeCalories).map { "\($0) kcal" })
+            StatItem(label: "Duration", value: session.resolvedDuration?.clockFormatted),
+            StatItem(label: "Sets", value: setsText),
+            StatItem(label: "Volume", value: session.volume > 0 ? session.volume.volumeFormatted : nil),
+            StatItem(label: "Avg heart rate", value: Self.healthValue(session.averageHeartRate).map { "\($0) bpm" }),
+            StatItem(label: "Active calories", value: Self.healthValue(session.activeCalories).map { "\($0) kcal" })
         ]
     }
 
