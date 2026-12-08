@@ -51,7 +51,7 @@ struct ExercisePickerView: View {
                             }
 
                             if !viewModel.filteredDefinitions.isEmpty {
-                                ExerciseRowsCardView(definitions: viewModel.filteredDefinitions) { definition in
+                                RowsCardView(items: viewModel.filteredDefinitions) { definition in
                                     Button {
                                         viewModel.toggle(definition)
                                     } label: {

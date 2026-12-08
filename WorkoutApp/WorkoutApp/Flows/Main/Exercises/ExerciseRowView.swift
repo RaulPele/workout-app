@@ -8,7 +8,7 @@
 import SwiftUI
 
 // MARK: - ExerciseRowView
-/// A library exercise as a row in an `ExerciseRowsCardView`: name, muscles and equipment, plus an
+/// A library exercise as a row in a `RowsCardView`: name, muscles and equipment, plus an
 /// optional trailing accessory.
 struct ExerciseRowView: View {
 
@@ -57,7 +57,7 @@ struct ExerciseRowView: View {
 
 // MARK: - Previews
 #Preview {
-    ExerciseRowsCardView(definitions: [.mockedBBBenchPress, .mockedPullUp, .mockedBBSquats]) { definition in
+    RowsCardView(items: [ExerciseDefinition.mockedBBBenchPress, .mockedPullUp, .mockedBBSquats]) { definition in
         switch definition.id {
         case ExerciseDefinition.mockedPullUp.id:
             ExerciseRowView(definition: definition, accessory: .selection(isSelected: true))

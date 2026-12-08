@@ -8,7 +8,7 @@
 import SwiftUI
 
 // MARK: - SetTableView
-/// Logged sets as a compact table: set number, weight × reps, rest.
+/// Logged sets as a compact table: set number, weight, reps and the rest that followed.
 struct SetTableView: View {
 
     // MARK: - Properties
@@ -16,39 +16,48 @@ struct SetTableView: View {
 
     // MARK: - Body
     var body: some View {
-        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
+        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
             GridRow {
                 Text("Set")
-                Text("Weight × reps")
+                    .appFont(.caption)
+                    .frame(minWidth: 24, alignment: .leading)
+                Text("Weight")
+                    .appFont(.caption)
+                    .frame(minWidth: 72, alignment: .leading)
+                Text("Reps")
+                    .appFont(.caption)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Text("Rest")
+                    .appFont(.caption)
                     .gridColumnAlignment(.trailing)
             }
-            .font(.caption)
             .foregroundStyle(.textSecondary)
 
+            // Offsets, not set ids: a set logged twice can share an id.
             ForEach(sets.enumerated(), id: \.offset) { index, performedSet in
                 GridRow {
                     Text("\(index + 1)")
-                        .foregroundStyle(Color.accent)
-                        .bold()
-
-                    Text(Self.loadText(for: performedSet))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                    Text(index == sets.count - 1 || performedSet.restTime <= 0 ? "–" : performedSet.restTime.restFormatted)
+                        .foregroundStyle(.textSecondary)
+                    Text(Self.weightText(for: performedSet))
+                    Text("\(performedSet.reps)")
+                    Text(Self.restText(for: performedSet, isLast: index == sets.count - 1))
                         .foregroundStyle(.textSecondary)
                 }
+                .foregroundStyle(.textPrimary)
             }
         }
-        .font(.subheadline.monospacedDigit())
+        .appFont(.body)
+        .monospacedDigit()
     }
 
     // MARK: - Formatting
-    /// "60 kg × 6", or just "12 reps" when no weight was logged.
-    static func loadText(for performedSet: PerformedSet) -> String {
-        guard performedSet.weight > 0 else {
-            return "\(performedSet.reps) reps"
-        }
-        return "\(performedSet.weight.kilogramsFormatted) × \(performedSet.reps)"
+    /// "77.5 kg", or a dash for a bodyweight set.
+    static func weightText(for performedSet: PerformedSet) -> String {
+        performedSet.weight > 0 ? performedSet.weight.kilogramsFormatted : "–"
+    }
+
+    /// The rest after a set, e.g. "2:00"; a dash after the last set or when none was timed.
+    static func restText(for performedSet: PerformedSet, isLast: Bool) -> String {
+        isLast || performedSet.restTime <= 0 ? "–" : performedSet.restTime.restFormatted
     }
 }

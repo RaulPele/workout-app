@@ -21,9 +21,7 @@ extension WorkoutSession {
 
     /// Total weight lifted (reps × weight) in kilograms.
     var volume: Double {
-        performedExercises
-            .flatMap(\.sets)
-            .reduce(0) { $0 + Double($1.reps) * $1.weight }
+        performedExercises.reduce(0) { $0 + $1.volume }
     }
 
     /// Stored duration, or the time between start and end when it's missing.
@@ -38,5 +36,13 @@ extension WorkoutSession {
     /// The date used to sort and group sessions.
     var sortDate: Date {
         endDate ?? startDate ?? .distantPast
+    }
+}
+
+extension PerformedExercise {
+
+    /// Weight lifted in this exercise (reps × weight) in kilograms.
+    var volume: Double {
+        sets.reduce(0) { $0 + Double($1.reps) * $1.weight }
     }
 }

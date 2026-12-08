@@ -27,7 +27,7 @@ struct ExerciseLibrarySectionView: View {
                 .foregroundStyle(.textSecondary)
                 .accessibilityAddTraits(.isHeader)
 
-            ExerciseRowsCardView(definitions: section.definitions) { definition in
+            RowsCardView(items: section.definitions) { definition in
                 ExerciseLibraryRowButton(
                     definition: definition,
                     onEdit: { onEdit(definition) },
