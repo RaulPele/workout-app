@@ -35,6 +35,11 @@ enum Profile {
                     ) {
                         isConfirmingSignOut = true
                     }
+
+                    #if DEBUG
+                    DeveloperProfileRow()
+                        .padding(.top, 10)
+                    #endif
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)

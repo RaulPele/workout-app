@@ -170,9 +170,63 @@ class SwiftDataDataSource<T: SwiftDataConvertible> where T: Identifiable, T.DTO.
         }
     }
 
+    /// Upserts every entity with one fetch and one save, for batches the per-entity `save` would
+    /// make slow (each call fetches everything).
+    func save(entities: [T]) async throws {
+        guard !entities.isEmpty else { return }
+
+        do {
+            let allDTOs: [T.DTO] = try await manager.fetchAll()
+            var existingByID: [T.ID: T.DTO] = [:]
+            for dto in allDTOs {
+                existingByID[dto.toDomain().id] = dto
+            }
+
+            var newDTOs: [T.DTO] = []
+            for entity in entities {
+                if let existing = existingByID[entity.id] {
+                    entity.update(existing)
+                } else {
+                    newDTOs.append(entity.dto)
+                }
+            }
+
+            if newDTOs.isEmpty {
+                try await manager.saveContext()
+            } else {
+                try await manager.saveAll(newDTOs)
+            }
+        } catch {
+            let entityType = String(describing: T.self)
+            logger.error("Failed to save \(entities.count) domain entities of type: \(entityType), error: \(error.localizedDescription)")
+            throw error
+        }
+    }
+
     func fetchAll() async throws -> [T] {
         let list: [T.DTO] = try await manager.fetchAll()
         return list.map { $0.toDomain() }
+    }
+
+    /// Deletes the entities with these IDs in one save; IDs with nothing stored are skipped.
+    /// Returns how many were deleted.
+    @discardableResult
+    func delete(ids: Set<T.ID>) async throws -> Int {
+        guard !ids.isEmpty else { return 0 }
+
+        do {
+            let allDTOs: [T.DTO] = try await manager.fetchAll()
+            let toDelete = allDTOs.filter { ids.contains($0.toDomain().id) }
+            guard !toDelete.isEmpty else { return 0 }
+
+            try await manager.deleteAll(toDelete)
+            logger.info("Deleted \(toDelete.count) entities of type: \(String(describing: T.self))")
+            return toDelete.count
+        } catch {
+            let entityType = String(describing: T.self)
+            logger.error("Failed to delete \(ids.count) entities of type: \(entityType), error: \(error.localizedDescription)")
+            throw error
+        }
     }
 
     func delete(entity: T) async throws {
