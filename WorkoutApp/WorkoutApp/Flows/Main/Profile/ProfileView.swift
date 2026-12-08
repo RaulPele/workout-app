@@ -17,20 +17,36 @@ enum Profile {
 
         // MARK: - Body
         var body: some View {
-            VStack(spacing: 24) {
-                headerView
-                Spacer()
-                signOutButton
-                    .padding(.bottom, 40)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    ProfileHeaderView(header: viewModel.header)
+                        .padding(.top, 2)
+
+                    ProfileAllTimeCardView(stats: viewModel.allTimeStats)
+                        .padding(.top, 4)
+
+                    Buttons.Filled(
+                        title: "Sign out",
+                        backgroundColor: .surface,
+                        foregroundColor: .danger,
+                        borderColor: .border,
+                        cornerRadius: CardStyle.compactCornerRadius,
+                        isLoading: viewModel.isLoading
+                    ) {
+                        isConfirmingSignOut = true
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 16)
             }
-            .padding(.horizontal, 32)
-            .padding(.top, 32)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.appBackground)
+            .task {
+                await viewModel.loadSessions()
+            }
             .alert(
-                "Sign out of WorkoutApp?",
-                isPresented: $isConfirmingSignOut,
-//                titleVisibility: .visible
+                "Sign out of \(Constants.appName)?",
+                isPresented: $isConfirmingSignOut
             ) {
                 Button("Sign out", role: .destructive) { viewModel.signOut() }
                 Button("Cancel", role: .cancel) {}
@@ -43,47 +59,7 @@ enum Profile {
             )
         }
 
-        // MARK: - Subviews
-        private var headerView: some View {
-            VStack(spacing: 8) {
-                Image(systemName: "person.crop.circle.fill")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 96, height: 96)
-                    .foregroundStyle(Color.accent)
-
-                Text(displayName)
-                    .font(.title2).bold()
-                    .foregroundStyle(Color.textPrimary)
-
-                if let email = viewModel.currentUser?.email, email != displayName {
-                    Text(email)
-                        .font(.subheadline)
-                        .foregroundStyle(Color.textSecondary)
-                }
-            }
-        }
-
-        private var signOutButton: some View {
-            Buttons.Filled(
-                title: "Sign out",
-                backgroundColor: .surface,
-                foregroundColor: .danger,
-                borderColor: .border,
-                isLoading: viewModel.isLoading
-            ) {
-                isConfirmingSignOut = true
-            }
-            .frame(maxWidth: 320)
-        }
-
         // MARK: - Helpers
-        private var displayName: String {
-            viewModel.currentUser?.displayName
-                ?? viewModel.currentUser?.email
-                ?? "Signed in"
-        }
-
         private var errorAlertBinding: Binding<Bool> {
             Binding(
                 get: { viewModel.errorMessage != nil },
@@ -93,6 +69,7 @@ enum Profile {
     }
 }
 
+// MARK: - Previews
 #Preview("Signed In") {
     Profile.ContentView(
         viewModel: .init(
@@ -100,19 +77,21 @@ enum Profile {
                 initialState: .signedIn(
                     AuthUser(uid: "u_1", email: "raul@example.com", displayName: "Raul Pele")
                 )
-            )
+            ),
+            workoutRepository: MockedWorkoutSessionRepository()
         )
     )
 }
 
-#Preview("Email only") {
+#Preview("Email only, no sessions") {
     Profile.ContentView(
         viewModel: .init(
             authService: MockAuthService(
                 initialState: .signedIn(
                     AuthUser(uid: "u_2", email: "raul@example.com", displayName: nil)
                 )
-            )
+            ),
+            workoutRepository: MockedWorkoutSessionRepository(sessions: [])
         )
     )
 }
@@ -123,7 +102,8 @@ enum Profile {
             initialState: .signedIn(
                 AuthUser(uid: "u_3", email: "raul@example.com", displayName: "Raul Pele")
             )
-        )
+        ),
+        workoutRepository: MockedWorkoutSessionRepository()
     )
     viewModel.isLoading = true
     return Profile.ContentView(viewModel: viewModel)
@@ -135,7 +115,8 @@ enum Profile {
             initialState: .signedIn(
                 AuthUser(uid: "u_4", email: "raul@example.com", displayName: "Raul Pele")
             )
-        )
+        ),
+        workoutRepository: MockedWorkoutSessionRepository()
     )
     viewModel.errorMessage = "Something went wrong. Please try again."
     return Profile.ContentView(viewModel: viewModel)

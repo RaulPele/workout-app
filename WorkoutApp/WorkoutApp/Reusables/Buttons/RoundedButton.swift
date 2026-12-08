@@ -19,6 +19,8 @@ struct Buttons {
         var backgroundColor: Color = .accent
         var foregroundColor: Color = .textOnAccent
         var borderColor: Color?
+        /// `nil` for a capsule, or the radius of a rounded rectangle.
+        var cornerRadius: CGFloat?
         var isLoading: Bool = false
         var onAction: () -> Void
 
@@ -34,7 +36,8 @@ struct Buttons {
                 ButtonStyles.Filled(
                     foregroundColor: foregroundColor,
                     backgroundColor: backgroundColor,
-                    borderColor: borderColor
+                    borderColor: borderColor,
+                    cornerRadius: cornerRadius
                 )
             )
             .disabled(isLoading)

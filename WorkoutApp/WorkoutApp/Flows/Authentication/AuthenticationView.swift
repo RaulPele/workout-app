@@ -17,53 +17,46 @@ enum Authentication {
 
         // MARK: - Body
         var body: some View {
-            VStack(spacing: 24) {
-                Spacer()
-                headerView
-                Spacer()
-                signInButton
-                    .padding(.bottom, 40)
+            IntroScreenLayout(
+                systemImage: "flame.fill",
+                title: "Welcome to \(Constants.appName)",
+                message: "Your training log for iPhone and Apple Watch.",
+                caption: "Your workouts are saved to Apple Health."
+            ) {
+                VStack(alignment: .leading, spacing: 14) {
+                    FeatureRowView(title: "Build your own workouts", systemImage: "dumbbell")
+                    FeatureRowView(title: "Train from your Apple Watch", systemImage: "applewatch")
+                    FeatureRowView(title: "Track every set and session", systemImage: "clock.arrow.circlepath")
+                }
+                .padding(.horizontal, 8)
+            } footer: {
+                SignInWithAppleButton(
+                    .signIn,
+                    onRequest: viewModel.handleAppleRequest,
+                    onCompletion: viewModel.handleAppleCompletion
+                )
+                // The app is dark-only, so Apple's white button style applies.
+                .signInWithAppleButtonStyle(.white)
+                .frame(height: 54)
+                .clipShape(.capsule)
+                .disabled(viewModel.isLoading)
+                .overlay {
+                    if viewModel.isLoading {
+                        // Covers the label with the button's own white, under a spinner in its
+                        // black ink.
+                        ProgressView()
+                            .tint(.black)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(.white, in: .capsule)
+                    }
+                }
             }
-            .padding(.horizontal, 32)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.appBackground)
             .alert(
                 "Sign-In Failed",
                 isPresented: errorAlertBinding,
                 actions: { Button("OK") { viewModel.errorMessage = nil } },
                 message: { Text(viewModel.errorMessage ?? "") }
             )
-        }
-
-        // MARK: - Subviews
-        private var headerView: some View {
-            VStack(spacing: 12) {
-                Text("WorkoutApp")
-                    .font(.largeTitle).bold()
-                    .foregroundStyle(Color.textPrimary)
-                Text("Sign in to continue")
-                    .font(.body)
-                    .foregroundStyle(Color.textSecondary)
-            }
-        }
-
-        private var signInButton: some View {
-            SignInWithAppleButton(
-                .signIn,
-                onRequest: viewModel.handleAppleRequest,
-                onCompletion: viewModel.handleAppleCompletion
-            )
-            // The app is dark-only, so Apple's white button style applies.
-            .signInWithAppleButtonStyle(.white)
-            .frame(height: 50)
-            .frame(maxWidth: 320)
-            .disabled(viewModel.isLoading)
-            .overlay {
-                if viewModel.isLoading {
-                    // Matches the black ink of Apple's white button.
-                    ProgressView().tint(.black)
-                }
-            }
         }
 
         // MARK: - Helpers
