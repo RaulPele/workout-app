@@ -59,4 +59,14 @@ extension Double {
         guard self >= 1000 else { return volumeFormatted }
         return "\((self / 1000).formatted(.number.precision(.fractionLength(0...1)))) t"
     }
+
+    /// A volume as VoiceOver should say it, matching `volumeCompactFormatted`: "29.3 tonnes",
+    /// "850 kilograms", "Nothing lifted".
+    var volumeSpokenFormatted: String {
+        guard self > 0 else { return "Nothing lifted" }
+        guard self >= 1000 else {
+            return "\(rounded().formatted(.number.precision(.fractionLength(0)))) kilograms"
+        }
+        return "\((self / 1000).formatted(.number.precision(.fractionLength(0...1)))) tonnes"
+    }
 }

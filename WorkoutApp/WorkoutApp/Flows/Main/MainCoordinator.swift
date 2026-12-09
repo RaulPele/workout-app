@@ -12,13 +12,23 @@ struct MainCoordinatorView: View {
 
     @Environment(\.dependencyContainer) private var dependencyContainer
 
-    @State private var selectedTab: TabBarItem = .workouts
+    @State private var selectedTab: TabBarItem = .home
+    @State private var homeNavigationManager = HomeNavigationManager()
     @State private var workoutTemplatesNavigationManager = WorkoutTemplatesNavigationManager()
     @State private var exercisesNavigationManager = ExercisesNavigationManager()
     @State private var progressNavigationManager = WorkoutSessionsNavigationManager()
 
     var body: some View {
         TabView(selection: $selectedTab) {
+            Tab(TabBarItem.home.title, systemImage: TabBarItem.home.systemImage, value: .home) {
+                NavigationStack(path: $homeNavigationManager.path) {
+                    HomeWrapper(
+                        statsService: dependencyContainer.workoutStatsService,
+                        workoutTemplateRepository: dependencyContainer.workoutTemplateRepository
+                    )
+                }
+            }
+
             Tab(TabBarItem.workouts.title, systemImage: TabBarItem.workouts.systemImage, value: .workouts) {
                 NavigationStack(path: $workoutTemplatesNavigationManager.path) {
                     WorkoutTemplatesListWrapper(
@@ -48,6 +58,23 @@ struct MainCoordinatorView: View {
             }
         }
         .tint(Color.accent)
+    }
+}
+
+// MARK: - HomeWrapper
+/// The Home tab's stack root. Nothing pushes from it yet.
+private struct HomeWrapper: View {
+    @State private var viewModel: HomeViewModel
+
+    init(statsService: any WorkoutStatsServiceProtocol, workoutTemplateRepository: any WorkoutRepository) {
+        self._viewModel = State(wrappedValue: HomeViewModel(
+            statsService: statsService,
+            workoutRepository: workoutTemplateRepository
+        ))
+    }
+
+    var body: some View {
+        HomeView(viewModel: viewModel)
     }
 }
 
@@ -180,12 +207,14 @@ private struct ExerciseLibraryWrapper: View {
 
 // MARK: - TabBarItem
 enum TabBarItem: String, CaseIterable, Hashable {
+    case home
     case workouts
     case exercises
     case progress
 
     var title: String {
         switch self {
+        case .home: "Home"
         case .workouts: "Workouts"
         case .exercises: "Exercises"
         case .progress: "Progress"
@@ -194,6 +223,7 @@ enum TabBarItem: String, CaseIterable, Hashable {
 
     var systemImage: String {
         switch self {
+        case .home: "house"
         case .workouts: "dumbbell"
         case .exercises: "figure.strengthtraining.traditional"
         case .progress: "chart.xyaxis.line"

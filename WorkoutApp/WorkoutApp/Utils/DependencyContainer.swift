@@ -101,9 +101,14 @@ struct MockedDependencyContainer: DependencyContainerProtocol {
     let workoutStatsService: any WorkoutStatsServiceProtocol
     let heartRateProvider: any HeartRateProvider
 
-    init() {
-        let workoutTemplateRepository = MockedWorkoutRepository()
-        self.workoutRepository = MockedWorkoutSessionRepository()
+    /// The sample history (12 weeks) and its Push, Pull and Leg Day workouts by default. Pass `[]`
+    /// for a user with no sessions or no workouts.
+    init(
+        sessions: [WorkoutSession] = SampleHistory.preview.sessions,
+        templates: [Workout] = SampleHistory.preview.templates
+    ) {
+        let workoutTemplateRepository = MockedWorkoutRepository(templates: templates)
+        self.workoutRepository = MockedWorkoutSessionRepository(sessions: sessions.reversed())
         self.workoutTemplateRepository = workoutTemplateRepository
         self.exerciseRepository = MockedExerciseRepository()
         self.healthKitManager = MockedHealthKitManager()
@@ -111,7 +116,7 @@ struct MockedDependencyContainer: DependencyContainerProtocol {
         self.exerciseDefinitionRepository = MockedExerciseDefinitionRepository()
         self.userExerciseLibraryRepository = MockedUserExerciseLibraryRepository()
         self.authService = MockAuthService()
-        self.workoutStatsService = MockedWorkoutStatsService()
+        self.workoutStatsService = MockedWorkoutStatsService(sessions: sessions)
         self.heartRateProvider = MockedHeartRateProvider()
     }
 }
