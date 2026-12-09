@@ -110,6 +110,49 @@ struct WorkoutStats: Sendable {
         )
     }
 
+    /// This month so far against last month up to the same day of the month. When last month is
+    /// shorter than today's day of the month, all of it counts. See `PeriodComparison`.
+    func monthComparison() -> PeriodComparison {
+        guard let month = calendar.dateInterval(of: .month, for: now),
+              let lastMonthStart = calendar.date(byAdding: .month, value: -1, to: month.start),
+              let lastMonth = calendar.dateInterval(of: .month, for: lastMonthStart),
+              let startOfTomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) else {
+            let empty = DateInterval(start: now, duration: 0)
+            return PeriodComparison(bucket: .month, current: .zero, previous: .zero, previousInterval: empty)
+        }
+
+        // Days of this month up to and including today: 9 on the 9th.
+        let elapsedDays = calendar.dateComponents([.day], from: month.start, to: startOfTomorrow).day ?? 0
+        let sameDayLastMonth = calendar.date(byAdding: .day, value: elapsedDays, to: lastMonth.start) ?? lastMonth.end
+        let lastMonthToDate = DateInterval(start: lastMonth.start, end: min(max(lastMonth.start, sameDayLastMonth), lastMonth.end))
+        let thisMonthToDate = DateInterval(start: month.start, end: min(max(month.start, startOfTomorrow), month.end))
+
+        return PeriodComparison(
+            bucket: .month,
+            current: totals(in: thisMonthToDate),
+            previous: totals(in: lastMonthToDate),
+            previousInterval: lastMonthToDate
+        )
+    }
+
+    /// The change line under Progress's volume chart: this week against last week for the week
+    /// ranges (as `weekComparison()`), this month against last month for the month ranges, each
+    /// up to the same point.
+    func volumeComparison(for range: StatsRange) -> PeriodComparison {
+        switch range.bucket {
+        case .week:
+            let week = weekComparison()
+            return PeriodComparison(
+                bucket: .week,
+                current: week.thisWeek,
+                previous: week.lastWeek,
+                previousInterval: week.lastWeekToDate
+            )
+        case .month:
+            return monthComparison()
+        }
+    }
+
     /// A bar per day of `interval`, first day first.
     func dailyTotals(in interval: DateInterval) -> [PeriodTotals] {
         var days: [PeriodTotals] = []

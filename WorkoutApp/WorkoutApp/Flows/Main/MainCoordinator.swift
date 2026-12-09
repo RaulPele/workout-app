@@ -15,7 +15,7 @@ struct MainCoordinatorView: View {
     @State private var selectedTab: TabBarItem = .workouts
     @State private var workoutTemplatesNavigationManager = WorkoutTemplatesNavigationManager()
     @State private var exercisesNavigationManager = ExercisesNavigationManager()
-    @State private var historyNavigationManager = WorkoutSessionsNavigationManager()
+    @State private var progressNavigationManager = WorkoutSessionsNavigationManager()
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -37,11 +37,12 @@ struct MainCoordinatorView: View {
                 }
             }
 
-            Tab(TabBarItem.history.title, systemImage: TabBarItem.history.systemImage, value: .history) {
-                NavigationStack(path: $historyNavigationManager.path) {
-                    HistoryWrapper(
+            Tab(TabBarItem.progress.title, systemImage: TabBarItem.progress.systemImage, value: .progress) {
+                NavigationStack(path: $progressNavigationManager.path) {
+                    ProgressWrapper(
+                        statsService: dependencyContainer.workoutStatsService,
                         workoutRepository: dependencyContainer.workoutRepository,
-                        navigationManager: historyNavigationManager
+                        navigationManager: progressNavigationManager
                     )
                 }
             }
@@ -50,12 +51,59 @@ struct MainCoordinatorView: View {
     }
 }
 
-// MARK: - HistoryWrapper
-private struct HistoryWrapper: View {
-    @State private var viewModel: HistoryViewModel
+// MARK: - ProgressWrapper
+/// The Progress tab's stack: Progress at the root, which pushes the Sessions list ("All sessions")
+/// and Exercise detail (the insight card). Sessions pushes Session detail. Every destination of
+/// this stack is registered here, on its root, once.
+private struct ProgressWrapper: View {
+    let workoutRepository: any WorkoutSessionRepository
+    let navigationManager: WorkoutSessionsNavigationManager
+    @State private var viewModel: ProgressOverviewViewModel
     @Namespace private var transitionNamespace
 
-    init(workoutRepository: any WorkoutSessionRepository, navigationManager: WorkoutSessionsNavigationManager) {
+    init(
+        statsService: any WorkoutStatsServiceProtocol,
+        workoutRepository: any WorkoutSessionRepository,
+        navigationManager: WorkoutSessionsNavigationManager
+    ) {
+        self.workoutRepository = workoutRepository
+        self.navigationManager = navigationManager
+        self._viewModel = State(wrappedValue: ProgressOverviewViewModel(
+            statsService: statsService,
+            navigationManager: navigationManager
+        ))
+    }
+
+    var body: some View {
+        ProgressOverviewView(viewModel: viewModel)
+            .navigationDestination(for: SessionListRoute.self) { _ in
+                SessionListWrapper(
+                    workoutRepository: workoutRepository,
+                    navigationManager: navigationManager,
+                    transitionNamespace: transitionNamespace
+                )
+            }
+            .navigationDestination(for: WorkoutRoute.self) { route in
+                SessionDetailView(viewModel: SessionDetailViewModel(session: route.workout))
+                    .navigationTransition(.zoom(sourceID: route.workout.id, in: transitionNamespace))
+            }
+            .exerciseDetailDestination()
+    }
+}
+
+// MARK: - SessionListWrapper
+/// The Sessions list (`HistoryView`), pushed from Progress. Its rows zoom into Session detail
+/// through the stack root's namespace.
+private struct SessionListWrapper: View {
+    let transitionNamespace: Namespace.ID
+    @State private var viewModel: HistoryViewModel
+
+    init(
+        workoutRepository: any WorkoutSessionRepository,
+        navigationManager: WorkoutSessionsNavigationManager,
+        transitionNamespace: Namespace.ID
+    ) {
+        self.transitionNamespace = transitionNamespace
         self._viewModel = State(wrappedValue: HistoryViewModel(
             workoutRepository: workoutRepository,
             navigationManager: navigationManager
@@ -64,10 +112,6 @@ private struct HistoryWrapper: View {
 
     var body: some View {
         HistoryView(viewModel: viewModel, transitionNamespace: transitionNamespace)
-            .navigationDestination(for: WorkoutRoute.self) { route in
-                SessionDetailView(viewModel: SessionDetailViewModel(session: route.workout))
-                    .navigationTransition(.zoom(sourceID: route.workout.id, in: transitionNamespace))
-            }
     }
 }
 
@@ -138,13 +182,13 @@ private struct ExerciseLibraryWrapper: View {
 enum TabBarItem: String, CaseIterable, Hashable {
     case workouts
     case exercises
-    case history
+    case progress
 
     var title: String {
         switch self {
         case .workouts: "Workouts"
         case .exercises: "Exercises"
-        case .history: "History"
+        case .progress: "Progress"
         }
     }
 
@@ -152,7 +196,7 @@ enum TabBarItem: String, CaseIterable, Hashable {
         switch self {
         case .workouts: "dumbbell"
         case .exercises: "figure.strengthtraining.traditional"
-        case .history: "clock.arrow.circlepath"
+        case .progress: "chart.xyaxis.line"
         }
     }
 }
