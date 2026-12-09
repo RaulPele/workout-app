@@ -8,8 +8,9 @@
 import SwiftUI
 
 // MARK: - HistoryView
-/// The History tab: sessions logged on the watch, a card per week with its totals, newest first,
-/// under a custom header in place of the navigation bar, with a filter by workout.
+/// The Sessions list, pushed from Progress's "All sessions": sessions logged on the watch, a card
+/// per week with its totals, newest first, under the screen's title, with a filter by workout.
+/// The system back button returns to Progress.
 struct HistoryView: View {
 
     // MARK: - Properties
@@ -21,7 +22,7 @@ struct HistoryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("History")
+                    Text("Sessions")
                         .appFont(.largeTitle)
                         .foregroundStyle(.textPrimary)
                         .accessibilityAddTraits(.isHeader)
@@ -57,7 +58,7 @@ struct HistoryView: View {
         .overlay {
             if viewModel.showsLoadError {
                 EmptyStateView(
-                    title: "Couldn't load your history",
+                    title: "Couldn't load your sessions",
                     message: viewModel.loadErrorMessage ?? "",
                     systemImage: "exclamationmark.triangle",
                     actionTitle: "Try Again",
@@ -74,9 +75,11 @@ struct HistoryView: View {
             }
         }
         .animation(.snappy, value: viewModel.selectedWorkoutName)
-        // The header replaces the bar; the title still names this screen in the back menu.
-        .navigationTitle("History")
-        .toolbar(.hidden, for: .navigationBar)
+        // The title is in the content, so the bar shows only the back button; the title still
+        // names this screen in the back menu.
+        .navigationTitle("Sessions")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: .title)
         .refreshable {
             await viewModel.load()
         }

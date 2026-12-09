@@ -36,7 +36,8 @@ class NavigationManager: NavigationManagerProtocol {
     }
 }
 
-/// Navigation manager for Workout Sessions tab
+/// Navigation manager for the Progress tab: Progress, the Sessions list, Session detail and
+/// Exercise detail
 @Observable
 class WorkoutSessionsNavigationManager: NavigationManager {}
 

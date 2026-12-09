@@ -25,6 +25,10 @@ struct WorkoutTemplateDetailRoute: Hashable {
     let workoutId: UUID
 }
 
+/// Navigation route for the Sessions list (every logged session, week by week), which the
+/// Progress tab pushes from "All sessions"
+struct SessionListRoute: Hashable {}
+
 /// Navigation route for the Exercise detail screen. Any `NavigationStack` can push it once its
 /// root view applies `.exerciseDetailDestination()`.
 struct ExerciseDetailRoute: Hashable {

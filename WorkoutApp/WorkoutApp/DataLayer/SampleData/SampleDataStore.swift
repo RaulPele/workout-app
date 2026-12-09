@@ -76,7 +76,7 @@ actor SampleDataStore {
 
     // MARK: - Private Methods
     private func readRecord() -> SampleDataRecord {
-        guard FileManager.default.fileExists(atPath: fileURL.path()) else { return SampleDataRecord() }
+        guard FileManager.default.fileExists(atPath: fileURL.path(percentEncoded: false)) else { return SampleDataRecord() }
         do {
             return try JSONDecoder().decode(SampleDataRecord.self, from: Data(contentsOf: fileURL))
         } catch {
