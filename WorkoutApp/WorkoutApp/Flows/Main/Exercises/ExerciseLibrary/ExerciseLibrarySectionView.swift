@@ -13,6 +13,7 @@ struct ExerciseLibrarySectionView: View {
 
     // MARK: - Properties
     let section: ExerciseSection
+    let onOpen: (ExerciseDefinition) -> Void
     let onEdit: (ExerciseDefinition) -> Void
     let onDelete: (ExerciseDefinition) -> Void
 
@@ -30,6 +31,7 @@ struct ExerciseLibrarySectionView: View {
             RowsCardView(items: section.definitions) { definition in
                 ExerciseLibraryRowButton(
                     definition: definition,
+                    onOpen: { onOpen(definition) },
                     onEdit: { onEdit(definition) },
                     onDelete: { onDelete(definition) }
                 )
@@ -42,6 +44,7 @@ struct ExerciseLibrarySectionView: View {
 #Preview {
     ExerciseLibrarySectionView(
         section: ExerciseSection(id: "chest", title: "Chest", definitions: [.mockedBBBenchPress, .mockedPullUp]),
+        onOpen: { _ in },
         onEdit: { _ in },
         onDelete: { _ in }
     )

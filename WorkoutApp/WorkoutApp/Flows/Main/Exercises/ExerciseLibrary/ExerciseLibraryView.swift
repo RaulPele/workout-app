@@ -36,7 +36,8 @@ struct ExerciseLibraryView: View {
                     ForEach(viewModel.sections) { section in
                         ExerciseLibrarySectionView(
                             section: section,
-                            onEdit: viewModel.handleExerciseTapped,
+                            onOpen: viewModel.handleExerciseTapped,
+                            onEdit: viewModel.handleEditTapped,
                             onDelete: viewModel.handleDeleteTapped
                         )
                     }

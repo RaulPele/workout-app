@@ -110,7 +110,13 @@ final class ExerciseLibraryViewModel {
         activeEditor = .create
     }
 
+    /// Opens the exercise's detail: its progress, with Edit in the toolbar.
     func handleExerciseTapped(_ definition: ExerciseDefinition) {
+        navigationManager?.push(ExerciseDetailRoute(definition: definition))
+    }
+
+    /// Edit from a row's context menu goes straight to the editor.
+    func handleEditTapped(_ definition: ExerciseDefinition) {
         activeEditor = .edit(definition)
     }
 
