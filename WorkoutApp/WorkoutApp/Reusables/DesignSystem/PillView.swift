@@ -17,6 +17,9 @@ struct PillView: View {
         case neutral
         /// Accent-tinted fill with accent text, for tags such as muscle groups.
         case accent
+        /// No fill, a hairline `border` and secondary text, for quiet facts such as an exercise's
+        /// muscles and equipment on Exercise detail.
+        case outline
     }
 
     // MARK: - Properties
@@ -44,6 +47,11 @@ struct PillView: View {
         .padding(.horizontal, 10)
         .frame(minHeight: 26)
         .background(background, in: .capsule)
+        .overlay {
+            if style == .outline {
+                Capsule().strokeBorder(Color.border, lineWidth: 1)
+            }
+        }
     }
 
     // MARK: - Private
@@ -51,12 +59,13 @@ struct PillView: View {
         switch style {
         case .neutral: .textPrimary
         case .accent: .textAccent
+        case .outline: .textSecondary
         }
     }
 
     private var iconColor: Color {
         switch style {
-        case .neutral: .textSecondary
+        case .neutral, .outline: .textSecondary
         case .accent: .textAccent
         }
     }
@@ -65,6 +74,7 @@ struct PillView: View {
         switch style {
         case .neutral: .surfaceRaised
         case .accent: Color.accent.opacity(0.14)
+        case .outline: .clear
         }
     }
 }
@@ -87,6 +97,7 @@ private extension Text {
         PillView(text: "3 × 10")
         PillView(text: "1:30 rest", systemImage: "timer")
         PillView(text: "Chest", style: .accent, isMonospaced: false)
+        PillView(text: "Barbell", style: .outline, isMonospaced: false)
     }
     .cardStyle()
     .padding()

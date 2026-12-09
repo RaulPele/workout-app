@@ -24,3 +24,9 @@ struct WorkoutRoute: Hashable {
 struct WorkoutTemplateDetailRoute: Hashable {
     let workoutId: UUID
 }
+
+/// Navigation route for the Exercise detail screen. Any `NavigationStack` can push it once its
+/// root view applies `.exerciseDetailDestination()`.
+struct ExerciseDetailRoute: Hashable {
+    let definition: ExerciseDefinition
+}

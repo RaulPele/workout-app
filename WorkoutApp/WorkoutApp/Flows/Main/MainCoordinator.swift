@@ -130,6 +130,7 @@ private struct ExerciseLibraryWrapper: View {
 
     var body: some View {
         ExerciseLibraryView(viewModel: viewModel)
+            .exerciseDetailDestination()
     }
 }
 
