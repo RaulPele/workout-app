@@ -286,6 +286,7 @@
 		5A7A3A000000000000000002 /* SampleData */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = SampleData; sourceTree = "<group>"; };
 		5A7A3A000000000000000003 /* Developer */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Developer; sourceTree = "<group>"; };
 		5A7A3A000000000000000004 /* Progress */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Progress; sourceTree = "<group>"; };
+		5A7A3A000000000000000005 /* Home */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Home; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -365,6 +366,7 @@
 				DEA0AE000000000000000013 /* Profile */,
 				5A7A3A000000000000000003 /* Developer */,
 				5A7A3A000000000000000004 /* Progress */,
+				5A7A3A000000000000000005 /* Home */,
 				DE10523D2A02D99B00399C2B /* MainCoordinator.swift */,
 			);
 			path = Main;
@@ -738,6 +740,7 @@
 				5A7A3A000000000000000002 /* SampleData */,
 				5A7A3A000000000000000003 /* Developer */,
 				5A7A3A000000000000000004 /* Progress */,
+				5A7A3A000000000000000005 /* Home */,
 			);
 			name = WorkoutApp;
 			packageProductDependencies = (

@@ -36,6 +36,10 @@ class NavigationManager: NavigationManagerProtocol {
     }
 }
 
+/// Navigation manager for the Home tab. Nothing pushes from Home yet.
+@Observable
+class HomeNavigationManager: NavigationManager {}
+
 /// Navigation manager for the Progress tab: Progress, the Sessions list, Session detail and
 /// Exercise detail
 @Observable

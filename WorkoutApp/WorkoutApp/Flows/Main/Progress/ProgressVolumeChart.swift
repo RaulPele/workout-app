@@ -23,7 +23,7 @@ struct ProgressVolumeChart: Equatable {
     /// "This week, 29.3 tonnes".
     let currentAccessibilityLabel: String
     /// `nil` when there's nothing to compare with.
-    let change: VolumeChange?
+    let change: StatChange?
 
     // MARK: - Computed Properties
     var bucket: StatsRange.Bucket {
@@ -60,7 +60,7 @@ struct ProgressVolumeChart: Equatable {
         self.bars = bars
         self.scale = VolumeChartScale(maxValue: bars.map(\.tonnes).max() ?? 0)
         self.currentValueText = currentVolume.volumeCompactFormatted
-        self.currentAccessibilityLabel = "\(currentName), \(VolumeChartBar.spokenVolume(currentVolume))"
-        self.change = VolumeChange(comparison: stats.volumeComparison(for: range))
+        self.currentAccessibilityLabel = "\(currentName), \(currentVolume.volumeSpokenFormatted)"
+        self.change = StatChange(comparison: stats.volumeComparison(for: range))
     }
 }

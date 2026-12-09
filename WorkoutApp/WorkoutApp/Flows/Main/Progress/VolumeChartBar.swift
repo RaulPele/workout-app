@@ -39,7 +39,7 @@ struct VolumeChartBar: Identifiable, Equatable {
         key = start.formatted(.iso8601)
         self.offsetFromCurrent = offsetFromCurrent
         tonnes = volume / 1000
-        accessibilityValue = Self.spokenVolume(volume)
+        accessibilityValue = volume.volumeSpokenFormatted
 
         switch bucket {
         case .week:
@@ -50,15 +50,5 @@ struct VolumeChartBar: Identifiable, Equatable {
             label = start.formatted(.dateTime.month(.abbreviated))
             accessibilityLabel = offsetFromCurrent == 0 ? "This month" : start.formatted(.dateTime.month(.wide).year())
         }
-    }
-
-    // MARK: - Public Methods
-    /// A volume as VoiceOver should say it: "29.3 tonnes", "850 kilograms".
-    static func spokenVolume(_ volume: Double) -> String {
-        guard volume > 0 else { return "Nothing lifted" }
-        guard volume >= 1000 else {
-            return "\(volume.rounded().formatted(.number.precision(.fractionLength(0)))) kilograms"
-        }
-        return "\((volume / 1000).formatted(.number.precision(.fractionLength(0...1)))) tonnes"
     }
 }

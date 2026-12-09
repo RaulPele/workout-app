@@ -38,7 +38,7 @@ struct ProgressVolumeCardView: View {
                     .accessibilityLabel(chart.currentAccessibilityLabel)
 
                 if let change = chart.change {
-                    VolumeChangeView(change: change)
+                    StatChangeView(change: change)
                 }
             }
 
