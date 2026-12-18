@@ -20,13 +20,7 @@ struct ExerciseLibrarySectionView: View {
     // MARK: - Body
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(section.title)
-                .appFont(.caption)
-                .fontWeight(.semibold)
-                .textCase(.uppercase)
-                .tracking(0.7)
-                .foregroundStyle(.textSecondary)
-                .accessibilityAddTraits(.isHeader)
+            ExerciseLibrarySectionHeaderView(title: section.title)
 
             RowsCardView(items: section.definitions) { definition in
                 ExerciseLibraryRowButton(

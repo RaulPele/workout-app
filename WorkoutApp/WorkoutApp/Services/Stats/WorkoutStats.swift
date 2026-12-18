@@ -294,6 +294,12 @@ struct WorkoutStats: Sendable {
         lastDoneByTemplateID[templateID]
     }
 
+    /// A workout's sessions, oldest first, matched on the template `id` they carry like
+    /// `lastDone(templateID:)`. Sessions without a date are left out, as everywhere else.
+    func sessions(ofTemplateID templateID: UUID) -> [WorkoutSession] {
+        sessions.filter { $0.hasDate && $0.workoutTemplate.id == templateID }
+    }
+
     // MARK: - Private Methods
     private func periodTotals(of component: Calendar.Component, count: Int) -> [PeriodTotals] {
         guard count > 0, let current = calendar.dateInterval(of: component, for: now) else { return [] }

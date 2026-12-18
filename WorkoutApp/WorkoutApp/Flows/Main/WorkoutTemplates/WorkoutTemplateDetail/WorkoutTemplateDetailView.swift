@@ -22,11 +22,20 @@ struct WorkoutTemplateDetailView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         WorkoutTemplateDetailHeaderView(workout: workout)
 
+                        if let volume = viewModel.volume {
+                            TemplateVolumeCardView(summary: volume)
+                                .padding(.top, 14)
+                        }
+
                         SectionHeaderView(title: "Exercises")
 
                         VStack(spacing: 10) {
                             ForEach(workout.exercises.enumerated(), id: \.element.id) { index, exercise in
-                                TemplateExerciseCardView(position: index + 1, exercise: exercise)
+                                TemplateExerciseCardView(
+                                    position: index + 1,
+                                    exercise: exercise,
+                                    lastSet: viewModel.lastSet(for: exercise)
+                                )
                             }
                         }
                         .padding(.top, 10)
@@ -91,14 +100,32 @@ struct WorkoutTemplateDetailView: View {
 }
 
 // MARK: - Previews
-#Preview {
-    let repository = MockedWorkoutRepository(templates: [.mockedWorkoutTemplate])
+#Preview("Sample history") {
+    // Pull Day: weighted lifts and a bodyweight exercise (Pullups).
+    let container = MockedDependencyContainer()
+    let pullDay = SampleHistory.preview.templates[1]
+    NavigationStack {
+        WorkoutTemplateDetailView(viewModel: WorkoutTemplateDetailViewModel(
+            workoutId: pullDay.id,
+            workoutRepository: container.workoutTemplateRepository,
+            statsService: container.workoutStatsService,
+            navigationManager: WorkoutTemplatesNavigationManager()
+        ))
+        .task { try? await container.workoutTemplateRepository.loadData() }
+    }
+    .environment(\.dependencyContainer, container)
+}
+
+#Preview("Never done") {
+    let container = MockedDependencyContainer(sessions: [], templates: [.mockedWorkoutTemplate])
     NavigationStack {
         WorkoutTemplateDetailView(viewModel: WorkoutTemplateDetailViewModel(
             workoutId: Workout.mockedWorkoutTemplate.id,
-            workoutRepository: repository,
+            workoutRepository: container.workoutTemplateRepository,
+            statsService: container.workoutStatsService,
             navigationManager: WorkoutTemplatesNavigationManager()
         ))
-        .task { try? await repository.loadData() }
+        .task { try? await container.workoutTemplateRepository.loadData() }
     }
+    .environment(\.dependencyContainer, container)
 }
