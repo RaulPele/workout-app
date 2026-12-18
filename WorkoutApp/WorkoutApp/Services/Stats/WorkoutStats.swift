@@ -208,6 +208,14 @@ struct WorkoutStats: Sendable {
         prSetIDsBySessionID[sessionID] ?? []
     }
 
+    /// One exercise in one session, as the engine saw it: its sets (merged when the workout lists
+    /// the exercise twice) and the earlier best they had to beat. Ask it `isPR(_:)` for each set
+    /// to badge them by position, which stays right when two sets share an id. `nil` when the
+    /// session has no date or the exercise no sets.
+    func record(of definition: ExerciseDefinition, inSessionWithID sessionID: UUID) -> ExerciseSessionRecord? {
+        history(for: definition)?.records.last { $0.sessionID == sessionID }
+    }
+
     /// The exercise with the largest est. 1RM gain in `interval`, among exercises with at least
     /// 3 sessions there that have an est. 1RM. `nil` when nothing improved.
     ///
@@ -307,9 +315,6 @@ private extension WorkoutStats {
     struct Index {
 
         // MARK: - Properties
-        /// Tolerance for "beats", so two equal estimates never count as a PR by rounding.
-        private static let tolerance = 1e-6
-
         private(set) var historiesByKey: [ExerciseKey: ExerciseHistory] = [:]
         private(set) var prSetIDsBySessionID: [UUID: Set<UUID>] = [:]
         private(set) var lastDoneByTemplateID: [UUID: Date] = [:]
@@ -325,24 +330,20 @@ private extension WorkoutStats {
 
                 for (key, definition, sets) in Self.setsByExercise(in: session) {
                     let previousBest = bestByKey[key]
-                    let prSetIDs: Set<UUID> = previousBest.map { best in
-                        Set(sets.filter { ($0.estimatedOneRepMax ?? 0) > best + Self.tolerance }.map(\.id))
-                    } ?? []
-
                     let record = ExerciseSessionRecord(
                         sessionID: session.id,
                         date: session.sortDate,
                         definition: definition,
                         sets: sets,
-                        prSetIDs: prSetIDs
+                        previousBestEstimatedOneRepMax: previousBest
                     )
                     recordsByKey[key, default: []].append(record)
 
                     if let sessionBest = record.estimatedOneRepMax {
                         bestByKey[key] = max(previousBest ?? sessionBest, sessionBest)
                     }
-                    if !prSetIDs.isEmpty {
-                        prSetIDsBySessionID[session.id, default: []].formUnion(prSetIDs)
+                    if record.isPR {
+                        prSetIDsBySessionID[session.id, default: []].formUnion(record.prSetIDs)
                     }
                 }
             }

@@ -9,33 +9,31 @@ import SwiftUI
 
 // MARK: - PerformedExerciseCardView
 /// One exercise from a session, always expanded: its name, sets and volume over the set table.
+/// The header opens the exercise's progress (Exercise detail).
 struct PerformedExerciseCardView: View {
 
     // MARK: - Properties
-    let performedExercise: PerformedExercise
-
-    /// "4 sets · 1,743 kg", or "3 of 4 sets · 1,232 kg" when it stopped short of the plan.
-    private var summary: String {
-        let logged = performedExercise.sets.count
-        let planned = performedExercise.exercise.numberOfSets
-        let sets = logged < planned
-            ? "\(logged) of \(planned) sets"
-            : "\(logged) \(logged == 1 ? "set" : "sets")"
-        let volume = performedExercise.volume
-        return volume > 0 ? "\(sets) · \(volume.volumeFormatted)" : sets
-    }
+    let item: SessionExerciseItem
+    let onOpen: () -> Void
 
     // MARK: - Body
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PerformedExerciseHeaderView(name: performedExercise.exercise.name, summary: summary)
+            Button(action: onOpen) {
+                PerformedExerciseHeaderView(name: item.name, summary: item.summary)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityHint("Shows your progress on this exercise")
 
-            if performedExercise.sets.isEmpty {
+            if item.sets.isEmpty {
                 Text("No sets logged.")
                     .appFont(.body)
                     .foregroundStyle(.textSecondary)
             } else {
-                SetTableView(sets: performedExercise.sets)
+                SetTableView(rows: item.sets)
             }
         }
         .cardStyle()
@@ -44,12 +42,23 @@ struct PerformedExerciseCardView: View {
 
 // MARK: - Previews
 #Preview {
-    VStack(spacing: 14) {
-        ForEach(WorkoutSession.mockedHistory[0].performedExercises) { performedExercise in
-            PerformedExerciseCardView(performedExercise: performedExercise)
+    let session = WorkoutSession.mockedHistory[0]
+    let stats = WorkoutStats(sessions: WorkoutSession.mockedHistory)
+
+    ScrollView {
+        VStack(spacing: 14) {
+            ForEach(session.performedExercises.enumerated(), id: \.offset) { index, performedExercise in
+                PerformedExerciseCardView(
+                    item: SessionExerciseItem(
+                        index: index,
+                        performedExercise: performedExercise,
+                        record: stats.record(of: performedExercise.exercise.definition, inSessionWithID: session.id)
+                    ),
+                    onOpen: {}
+                )
+            }
         }
+        .padding(20)
     }
-    .padding(20)
-    .frame(maxHeight: .infinity)
     .background(Color.appBackground)
 }

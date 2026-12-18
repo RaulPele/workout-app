@@ -5,10 +5,13 @@
 //  Created by Raul Pele on 11.11.2026.
 //
 
+import Combine
 import Foundation
 import Observation
 
 // MARK: - SessionDetailViewModel
+/// One session: its totals, its heart rate from Apple Health, and each exercise's sets with
+/// est. 1RMs and PR badges from the stats engine. Each exercise's header opens Exercise detail.
 @MainActor
 @Observable
 final class SessionDetailViewModel {
@@ -16,6 +19,16 @@ final class SessionDetailViewModel {
     // MARK: - Properties
     let session: WorkoutSession
 
+    /// Every exercise, in order, always expanded. PR badges appear once the stats arrive.
+    private(set) var exercises: [SessionExerciseItem]
+    private(set) var heartRate: SessionHeartRate = .loading
+
+    @ObservationIgnored private let statsService: any WorkoutStatsServiceProtocol
+    @ObservationIgnored private let heartRateProvider: any HeartRateProvider
+    @ObservationIgnored private weak var navigationManager: WorkoutSessionsNavigationManager?
+    @ObservationIgnored private var cancellables = Set<AnyCancellable>()
+
+    // MARK: - Computed Properties
     var title: String {
         session.workoutTemplate.name
     }
@@ -42,11 +55,69 @@ final class SessionDetailViewModel {
     }
 
     // MARK: - Initializers
-    init(session: WorkoutSession) {
+    init(
+        session: WorkoutSession,
+        statsService: any WorkoutStatsServiceProtocol,
+        heartRateProvider: any HeartRateProvider,
+        navigationManager: WorkoutSessionsNavigationManager? = nil
+    ) {
         self.session = session
+        self.statsService = statsService
+        self.heartRateProvider = heartRateProvider
+        self.navigationManager = navigationManager
+        self.exercises = Self.exercises(in: session, stats: nil)
+        subscribeToStats()
     }
 
-    // MARK: - Private
+    // MARK: - Public Methods
+    /// Reads the session's heart rate from Apple Health, once. Read-only, with the access the
+    /// app already has; nothing is asked for. No samples, or a failed read, hides the card.
+    func loadHeartRate() async {
+        guard heartRate == .loading else { return }
+        do {
+            let samples = try await heartRateProvider.heartRate(for: session)
+            heartRate = SessionHeartRateChart(samples: samples, session: session).map { .chart($0) } ?? .unavailable
+        } catch {
+            // Leaving the screen cancels the read; try again when it's back rather than give up.
+            guard !Task.isCancelled else { return }
+            heartRate = .unavailable
+        }
+    }
+
+    /// Opens the exercise's progress, in this stack.
+    func handleExerciseTapped(_ item: SessionExerciseItem) {
+        navigationManager?.push(ExerciseDetailRoute(definition: item.definition))
+    }
+
+    // MARK: - Private Methods
+    private func subscribeToStats() {
+        statsService.statsPublisher
+            .receive(on: RunLoop.main)
+            .sink { [weak self] stats in
+                self?.apply(stats)
+            }
+            .store(in: &cancellables)
+    }
+
+    private func apply(_ stats: WorkoutStats) {
+        let updated = Self.exercises(in: session, stats: stats)
+        if updated != exercises {
+            exercises = updated
+        }
+    }
+
+    /// The exercise cards. PRs are decided per set by position (`ExerciseSessionRecord.isPR`),
+    /// not by set id, so a badge can't land on another set that shares the PR set's id.
+    private static func exercises(in session: WorkoutSession, stats: WorkoutStats?) -> [SessionExerciseItem] {
+        session.performedExercises.enumerated().map { index, performedExercise in
+            SessionExerciseItem(
+                index: index,
+                performedExercise: performedExercise,
+                record: stats?.record(of: performedExercise.exercise.definition, inSessionWithID: session.id)
+            )
+        }
+    }
+
     /// "18" when every planned set was logged, "17/18" when the session stopped short.
     private var setsText: String {
         let completed = session.completedSetCount
@@ -59,5 +130,21 @@ final class SessionDetailViewModel {
     private static func healthValue(_ value: Int?) -> Int? {
         guard let value, value > 0 else { return nil }
         return value
+    }
+}
+
+// MARK: - Previews
+extension SessionDetailViewModel {
+
+    /// A view model over `container`'s stats and heart rate, for previews.
+    static func preview(
+        session: WorkoutSession,
+        container: any DependencyContainerProtocol = MockedDependencyContainer()
+    ) -> SessionDetailViewModel {
+        SessionDetailViewModel(
+            session: session,
+            statsService: container.workoutStatsService,
+            heartRateProvider: container.heartRateProvider
+        )
     }
 }

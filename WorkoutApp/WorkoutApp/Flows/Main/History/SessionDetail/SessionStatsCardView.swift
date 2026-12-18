@@ -24,8 +24,8 @@ struct SessionStatsCardView: View {
 // MARK: - Previews
 #Preview {
     VStack(spacing: 14) {
-        SessionStatsCardView(stats: SessionDetailViewModel(session: .mocked1).stats)
-        SessionStatsCardView(stats: SessionDetailViewModel(session: .mockedWithoutHealthData).stats)
+        SessionStatsCardView(stats: SessionDetailViewModel.preview(session: .mocked1).stats)
+        SessionStatsCardView(stats: SessionDetailViewModel.preview(session: .mockedWithoutHealthData).stats)
     }
     .padding(20)
     .frame(maxHeight: .infinity)

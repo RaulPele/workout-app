@@ -52,6 +52,7 @@ struct MainCoordinatorView: View {
                     ProgressWrapper(
                         statsService: dependencyContainer.workoutStatsService,
                         workoutRepository: dependencyContainer.workoutRepository,
+                        heartRateProvider: dependencyContainer.heartRateProvider,
                         navigationManager: progressNavigationManager
                     )
                 }
@@ -80,10 +81,12 @@ private struct HomeWrapper: View {
 
 // MARK: - ProgressWrapper
 /// The Progress tab's stack: Progress at the root, which pushes the Sessions list ("All sessions")
-/// and Exercise detail (the insight card). Sessions pushes Session detail. Every destination of
-/// this stack is registered here, on its root, once.
+/// and Exercise detail (the insight card). Sessions pushes Session detail, whose exercise headers
+/// push Exercise detail. Every destination of this stack is registered here, on its root, once.
 private struct ProgressWrapper: View {
+    let statsService: any WorkoutStatsServiceProtocol
     let workoutRepository: any WorkoutSessionRepository
+    let heartRateProvider: any HeartRateProvider
     let navigationManager: WorkoutSessionsNavigationManager
     @State private var viewModel: ProgressOverviewViewModel
     @Namespace private var transitionNamespace
@@ -91,9 +94,12 @@ private struct ProgressWrapper: View {
     init(
         statsService: any WorkoutStatsServiceProtocol,
         workoutRepository: any WorkoutSessionRepository,
+        heartRateProvider: any HeartRateProvider,
         navigationManager: WorkoutSessionsNavigationManager
     ) {
+        self.statsService = statsService
         self.workoutRepository = workoutRepository
+        self.heartRateProvider = heartRateProvider
         self.navigationManager = navigationManager
         self._viewModel = State(wrappedValue: ProgressOverviewViewModel(
             statsService: statsService,
@@ -111,8 +117,13 @@ private struct ProgressWrapper: View {
                 )
             }
             .navigationDestination(for: WorkoutRoute.self) { route in
-                SessionDetailView(viewModel: SessionDetailViewModel(session: route.workout))
-                    .navigationTransition(.zoom(sourceID: route.workout.id, in: transitionNamespace))
+                SessionDetailWrapper(
+                    session: route.workout,
+                    statsService: statsService,
+                    heartRateProvider: heartRateProvider,
+                    navigationManager: navigationManager
+                )
+                .navigationTransition(.zoom(sourceID: route.workout.id, in: transitionNamespace))
             }
             .exerciseDetailDestination()
     }
@@ -139,6 +150,31 @@ private struct SessionListWrapper: View {
 
     var body: some View {
         HistoryView(viewModel: viewModel, transitionNamespace: transitionNamespace)
+    }
+}
+
+// MARK: - SessionDetailWrapper
+/// Session detail, pushed from the Sessions list. It owns its view model, so the heart-rate read
+/// and the stats subscription survive re-renders of the destination.
+private struct SessionDetailWrapper: View {
+    @State private var viewModel: SessionDetailViewModel
+
+    init(
+        session: WorkoutSession,
+        statsService: any WorkoutStatsServiceProtocol,
+        heartRateProvider: any HeartRateProvider,
+        navigationManager: WorkoutSessionsNavigationManager
+    ) {
+        self._viewModel = State(wrappedValue: SessionDetailViewModel(
+            session: session,
+            statsService: statsService,
+            heartRateProvider: heartRateProvider,
+            navigationManager: navigationManager
+        ))
+    }
+
+    var body: some View {
+        SessionDetailView(viewModel: viewModel)
     }
 }
 
