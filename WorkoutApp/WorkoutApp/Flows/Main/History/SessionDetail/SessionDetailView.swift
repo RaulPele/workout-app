@@ -8,7 +8,8 @@
 import SwiftUI
 
 // MARK: - SessionDetailView
-/// What was done in one session: when, the totals, then every exercise with its sets.
+/// What was done in one session: when, the totals, the heart rate when Apple Health has it, then
+/// every exercise with its sets, est. 1RMs and PRs. An exercise's header opens its progress.
 struct SessionDetailView: View {
 
     // MARK: - Properties
@@ -22,14 +23,22 @@ struct SessionDetailView: View {
 
                 SessionStatsCardView(stats: viewModel.stats)
 
-                if viewModel.session.performedExercises.isEmpty {
+                // Nothing while it loads: the read usually finishes during the push, and a
+                // placeholder would leave a gap for every session without heart rate.
+                if case .chart(let chart) = viewModel.heartRate {
+                    SessionHeartRateCardView(chart: chart)
+                }
+
+                if viewModel.exercises.isEmpty {
                     Text("No sets were logged in this session.")
                         .appFont(.body)
                         .foregroundStyle(.textSecondary)
                         .cardStyle()
                 } else {
-                    ForEach(viewModel.session.performedExercises) { performedExercise in
-                        PerformedExerciseCardView(performedExercise: performedExercise)
+                    ForEach(viewModel.exercises) { item in
+                        PerformedExerciseCardView(item: item) {
+                            viewModel.handleExerciseTapped(item)
+                        }
                     }
                 }
             }
@@ -38,6 +47,9 @@ struct SessionDetailView: View {
             .padding(.bottom, 16)
         }
         .background(Color.appBackground)
+        .task {
+            await viewModel.loadHeartRate()
+        }
         // The header shows the name, so the bar doesn't; the title still names this screen in
         // the back menu.
         .navigationTitle(viewModel.title)
@@ -47,14 +59,25 @@ struct SessionDetailView: View {
 }
 
 // MARK: - Previews
-#Preview("With health data") {
+#Preview("With a PR") {
+    let stats = WorkoutStats(sessions: WorkoutSession.mockedHistory)
+    let session = WorkoutSession.mockedHistory.first { !stats.prSetIDs(inSessionWithID: $0.id).isEmpty } ?? .mocked1
     NavigationStack {
-        SessionDetailView(viewModel: SessionDetailViewModel(session: WorkoutSession.mockedHistory[0]))
+        SessionDetailView(viewModel: .preview(session: session))
     }
 }
 
-#Preview("Without health data") {
+#Preview("Without heart rate") {
     NavigationStack {
-        SessionDetailView(viewModel: SessionDetailViewModel(session: .mockedWithoutHealthData))
+        SessionDetailView(viewModel: .preview(session: .mockedWithoutHealthData))
+    }
+}
+
+#Preview("Bodyweight exercise") {
+    let session = WorkoutSession.mockedHistory.first { session in
+        session.performedExercises.contains { $0.sets.contains { $0.weight == 0 } }
+    } ?? .mocked1
+    NavigationStack {
+        SessionDetailView(viewModel: .preview(session: session))
     }
 }

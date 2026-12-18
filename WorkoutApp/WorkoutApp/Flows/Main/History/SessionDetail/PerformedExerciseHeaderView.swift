@@ -8,8 +8,8 @@
 import SwiftUI
 
 // MARK: - PerformedExerciseHeaderView
-/// An exercise card's title with its sets and volume: on the trailing side when they fit,
-/// below the name when they don't.
+/// An exercise card's title with its sets and volume and a chevron, since it opens the exercise's
+/// progress: the summary on the trailing side when it fits, below the name when it doesn't.
 struct PerformedExerciseHeaderView: View {
 
     // MARK: - Properties
@@ -30,13 +30,20 @@ struct PerformedExerciseHeaderView: View {
                     .appFont(.caption)
                     .monospacedDigit()
                     .foregroundStyle(.textSecondary)
+
+                ExerciseHeaderChevronView()
             }
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(name)
-                    .appFont(.title2)
-                    .foregroundStyle(.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(name)
+                        .appFont(.title2)
+                        .foregroundStyle(.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    ExerciseHeaderChevronView()
+                }
 
                 Text(summary)
                     .appFont(.caption)
@@ -45,7 +52,18 @@ struct PerformedExerciseHeaderView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
+}
+
+// MARK: - Previews
+#Preview {
+    VStack(spacing: 14) {
+        PerformedExerciseHeaderView(name: "Barbell Bench Press – Medium Grip", summary: "4 sets · 1,743 kg")
+            .cardStyle()
+        PerformedExerciseHeaderView(name: "Pullups", summary: "3 sets")
+            .cardStyle()
+    }
+    .padding(20)
+    .frame(maxHeight: .infinity)
+    .background(Color.appBackground)
 }
