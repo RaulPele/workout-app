@@ -40,8 +40,15 @@ final class ExerciseLibraryViewModel {
     var errorMessage: String?
     private(set) var definitions: [ExerciseDefinition] = []
     private(set) var hasLoaded = false
+    /// The exercises done most lately, newest first, from the stats engine.
+    private(set) var recentlyTrained: [RecentlyTrainedExercise] = []
+
+    /// How many rows "Recently trained" shows.
+    static let recentlyTrainedLimit = 3
 
     @ObservationIgnored private let libraryRepository: any UserExerciseLibraryRepositoryProtocol
+    @ObservationIgnored private let statsService: any WorkoutStatsServiceProtocol
+    @ObservationIgnored private var stats: WorkoutStats?
     @ObservationIgnored weak var navigationManager: ExercisesNavigationManager?
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
 
@@ -71,6 +78,16 @@ final class ExerciseLibraryViewModel {
         hasLoaded && definitions.isEmpty
     }
 
+    /// "Recently trained" is about recency, not matching, so it steps aside while searching or
+    /// filtering by muscle, and for an empty library, whose own empty state takes over.
+    var showsRecentlyTrained: Bool {
+        !recentlyTrained.isEmpty && !definitions.isEmpty && !isFiltering
+    }
+
+    private var isFiltering: Bool {
+        !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || selectedMuscle != nil
+    }
+
     /// Search and the muscle filter only show once there's something to search.
     var showsSearch: Bool {
         !definitions.isEmpty
@@ -89,14 +106,18 @@ final class ExerciseLibraryViewModel {
     // MARK: - Initializers
     init(
         libraryRepository: any UserExerciseLibraryRepositoryProtocol,
+        statsService: any WorkoutStatsServiceProtocol,
         navigationManager: ExercisesNavigationManager
     ) {
         self.libraryRepository = libraryRepository
+        self.statsService = statsService
         self.navigationManager = navigationManager
         subscribeToLibrary()
+        subscribeToStats()
     }
 
     // MARK: - Public Methods
+    /// Loads the library, and the sessions if no other tab has yet (local reads; nothing syncs).
     func load() async {
         do {
             try await libraryRepository.loadData()
@@ -104,6 +125,11 @@ final class ExerciseLibraryViewModel {
             errorMessage = "Your exercises couldn't be loaded. Pull to try again."
         }
         hasLoaded = true
+
+        if stats == nil {
+            // Without sessions there's just no "Recently trained", so a failure stays quiet.
+            try? await statsService.loadData()
+        }
     }
 
     func handleNewExerciseTapped() {
@@ -142,7 +168,36 @@ final class ExerciseLibraryViewModel {
             .receive(on: RunLoop.main)
             .sink { [weak self] definitions in
                 self?.definitions = definitions
+                self?.updateRecentlyTrained()
             }
             .store(in: &cancellables)
+    }
+
+    /// A finished session reorders "Recently trained" while the library is open.
+    private func subscribeToStats() {
+        statsService.statsPublisher
+            .receive(on: RunLoop.main)
+            .sink { [weak self] stats in
+                self?.stats = stats
+                self?.updateRecentlyTrained()
+            }
+            .store(in: &cancellables)
+    }
+
+    /// Each row shows and opens the library's own exercise when it has one with the same key, so
+    /// exercises keyed by name (legacy ones, or library ones with no muscles and no equipment)
+    /// open the exercise the user sees in the library.
+    private func updateRecentlyTrained() {
+        guard let stats else { return }
+        let libraryByKey = Dictionary(
+            definitions.map { (ExerciseKey($0), $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let updated = stats.exerciseHistories.prefix(Self.recentlyTrainedLimit).map { history in
+            RecentlyTrainedExercise(history: history, libraryDefinition: libraryByKey[history.key])
+        }
+        if updated != recentlyTrained {
+            recentlyTrained = updated
+        }
     }
 }

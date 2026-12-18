@@ -33,6 +33,15 @@ struct ExerciseLibraryView: View {
                 }
 
                 LazyVStack(alignment: .leading, spacing: 18) {
+                    if viewModel.showsRecentlyTrained {
+                        RecentlyTrainedSectionView(
+                            exercises: viewModel.recentlyTrained,
+                            onOpen: viewModel.handleExerciseTapped,
+                            onEdit: viewModel.handleEditTapped,
+                            onDelete: viewModel.handleDeleteTapped
+                        )
+                    }
+
                     ForEach(viewModel.sections) { section in
                         ExerciseLibrarySectionView(
                             section: section,
@@ -70,6 +79,7 @@ struct ExerciseLibraryView: View {
             }
         }
         .animation(.snappy, value: viewModel.selectedMuscle)
+        .animation(.snappy, value: viewModel.recentlyTrained)
         // The header replaces the bar; the title still names this screen in the back menu.
         .navigationTitle("Exercises")
         .toolbar(.hidden, for: .navigationBar)
@@ -100,20 +110,40 @@ struct ExerciseLibraryView: View {
 }
 
 // MARK: - Previews
-#Preview("Populated") {
+#Preview("Sample history") {
+    // The sample exercises in the library, with 12 weeks of sessions.
+    let container = MockedDependencyContainer()
+    NavigationStack {
+        ExerciseLibraryView(viewModel: ExerciseLibraryViewModel(
+            libraryRepository: MockedUserExerciseLibraryRepository(seed: SampleHistory.exerciseDefinitions),
+            statsService: container.workoutStatsService,
+            navigationManager: ExercisesNavigationManager()
+        ))
+        .exerciseDetailDestination()
+    }
+    .environment(\.dependencyContainer, container)
+}
+
+#Preview("No sessions") {
+    let container = MockedDependencyContainer(sessions: [])
     NavigationStack {
         ExerciseLibraryView(viewModel: ExerciseLibraryViewModel(
             libraryRepository: MockedUserExerciseLibraryRepository(seed: [.mockedBBBenchPress, .mockedBBSquats, .mockedPullUp]),
+            statsService: container.workoutStatsService,
             navigationManager: ExercisesNavigationManager()
         ))
     }
+    .environment(\.dependencyContainer, container)
 }
 
 #Preview("Empty") {
+    let container = MockedDependencyContainer(sessions: [])
     NavigationStack {
         ExerciseLibraryView(viewModel: ExerciseLibraryViewModel(
             libraryRepository: MockedUserExerciseLibraryRepository(),
+            statsService: container.workoutStatsService,
             navigationManager: ExercisesNavigationManager()
         ))
     }
+    .environment(\.dependencyContainer, container)
 }

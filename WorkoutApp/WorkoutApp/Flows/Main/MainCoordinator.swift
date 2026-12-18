@@ -33,6 +33,7 @@ struct MainCoordinatorView: View {
                 NavigationStack(path: $workoutTemplatesNavigationManager.path) {
                     WorkoutTemplatesListWrapper(
                         workoutTemplateRepository: dependencyContainer.workoutTemplateRepository,
+                        statsService: dependencyContainer.workoutStatsService,
                         navigationManager: workoutTemplatesNavigationManager
                     )
                 }
@@ -42,6 +43,7 @@ struct MainCoordinatorView: View {
                 NavigationStack(path: $exercisesNavigationManager.path) {
                     ExerciseLibraryWrapper(
                         libraryRepository: dependencyContainer.userExerciseLibraryRepository,
+                        statsService: dependencyContainer.workoutStatsService,
                         navigationManager: exercisesNavigationManager
                     )
                 }
@@ -181,15 +183,22 @@ private struct SessionDetailWrapper: View {
 // MARK: - WorkoutTemplatesListWrapper
 private struct WorkoutTemplatesListWrapper: View {
     let workoutTemplateRepository: any WorkoutRepository
+    let statsService: any WorkoutStatsServiceProtocol
     let navigationManager: WorkoutTemplatesNavigationManager
     @State private var viewModel: WorkoutTemplatesList.ViewModel
     @Namespace private var transitionNamespace
 
-    init(workoutTemplateRepository: any WorkoutRepository, navigationManager: WorkoutTemplatesNavigationManager) {
+    init(
+        workoutTemplateRepository: any WorkoutRepository,
+        statsService: any WorkoutStatsServiceProtocol,
+        navigationManager: WorkoutTemplatesNavigationManager
+    ) {
         self.workoutTemplateRepository = workoutTemplateRepository
+        self.statsService = statsService
         self.navigationManager = navigationManager
         self._viewModel = State(wrappedValue: WorkoutTemplatesList.ViewModel(
             workoutTemplateRepository: workoutTemplateRepository,
+            statsService: statsService,
             navigationManager: navigationManager
         ))
     }
@@ -200,6 +209,7 @@ private struct WorkoutTemplatesListWrapper: View {
                 WorkoutTemplateDetailWrapper(
                     route: route,
                     workoutTemplateRepository: workoutTemplateRepository,
+                    statsService: statsService,
                     navigationManager: navigationManager
                 )
                 .navigationTransition(.zoom(sourceID: route.workoutId, in: transitionNamespace))
@@ -211,10 +221,16 @@ private struct WorkoutTemplatesListWrapper: View {
 private struct WorkoutTemplateDetailWrapper: View {
     @State private var viewModel: WorkoutTemplateDetailViewModel
 
-    init(route: WorkoutTemplateDetailRoute, workoutTemplateRepository: any WorkoutRepository, navigationManager: WorkoutTemplatesNavigationManager) {
+    init(
+        route: WorkoutTemplateDetailRoute,
+        workoutTemplateRepository: any WorkoutRepository,
+        statsService: any WorkoutStatsServiceProtocol,
+        navigationManager: WorkoutTemplatesNavigationManager
+    ) {
         self._viewModel = State(wrappedValue: WorkoutTemplateDetailViewModel(
             workoutId: route.workoutId,
             workoutRepository: workoutTemplateRepository,
+            statsService: statsService,
             navigationManager: navigationManager
         ))
     }
@@ -228,9 +244,14 @@ private struct WorkoutTemplateDetailWrapper: View {
 private struct ExerciseLibraryWrapper: View {
     @State private var viewModel: ExerciseLibraryViewModel
 
-    init(libraryRepository: any UserExerciseLibraryRepositoryProtocol, navigationManager: ExercisesNavigationManager) {
+    init(
+        libraryRepository: any UserExerciseLibraryRepositoryProtocol,
+        statsService: any WorkoutStatsServiceProtocol,
+        navigationManager: ExercisesNavigationManager
+    ) {
         self._viewModel = State(initialValue: ExerciseLibraryViewModel(
             libraryRepository: libraryRepository,
+            statsService: statsService,
             navigationManager: navigationManager
         ))
     }

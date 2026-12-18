@@ -17,6 +17,8 @@ struct WorkoutTemplatesList {
         @Bindable var viewModel: ViewModel
         let transitionNamespace: Namespace.ID
 
+        @Environment(\.scenePhase) private var scenePhase
+
         // MARK: - Body
         var body: some View {
             ScrollView {
@@ -31,7 +33,7 @@ struct WorkoutTemplatesList {
                             Button {
                                 viewModel.handleTemplateTapped(workout)
                             } label: {
-                                WorkoutTemplateCardView(workout: workout)
+                                WorkoutTemplateCardView(workout: workout, lastDone: viewModel.lastDoneLabels[workout.id])
                             }
                             .buttonStyle(.plain)
                             .matchedTransitionSource(id: workout.id, in: transitionNamespace)
@@ -91,6 +93,12 @@ struct WorkoutTemplatesList {
             } message: {
                 Text(viewModel.errorMessage ?? "")
             }
+            // "Today" moves on when the app comes back the next day.
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    viewModel.refreshNow()
+                }
+            }
             .task {
                 await viewModel.load()
             }
@@ -99,16 +107,39 @@ struct WorkoutTemplatesList {
 }
 
 // MARK: - Previews
-#Preview {
+#Preview("Sample history") {
     @Previewable @Namespace var namespace
+    // The sample Push, Pull and Leg Day have sessions; the extra workout was never done.
+    let container = MockedDependencyContainer(
+        templates: SampleHistory.preview.templates + [.mockedWorkoutTemplate]
+    )
 
     NavigationStack {
         WorkoutTemplatesList.ContentView(
             viewModel: .init(
-                workoutTemplateRepository: MockedWorkoutRepository(),
+                workoutTemplateRepository: container.workoutTemplateRepository,
+                statsService: container.workoutStatsService,
                 navigationManager: WorkoutTemplatesNavigationManager()
             ),
             transitionNamespace: namespace
         )
     }
+    .environment(\.dependencyContainer, container)
+}
+
+#Preview("No sessions yet") {
+    @Previewable @Namespace var namespace
+    let container = MockedDependencyContainer(sessions: [])
+
+    NavigationStack {
+        WorkoutTemplatesList.ContentView(
+            viewModel: .init(
+                workoutTemplateRepository: container.workoutTemplateRepository,
+                statsService: container.workoutStatsService,
+                navigationManager: WorkoutTemplatesNavigationManager()
+            ),
+            transitionNamespace: namespace
+        )
+    }
+    .environment(\.dependencyContainer, container)
 }
