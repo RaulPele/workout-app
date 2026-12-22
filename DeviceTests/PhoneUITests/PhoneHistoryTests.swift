@@ -56,6 +56,28 @@ final class PhoneHistoryTests: XCTestCase {
         phone.goBack()
     }
 
+    /// A workout discarded on the watch must not reach Sessions. Watches the list for `OBSERVE_SECONDS`
+    /// (default 60), longer than a session usually takes to arrive.
+    @MainActor
+    func testDiscardedWorkoutStaysOutOfSessions() throws {
+        guard let template = RunParameter.value("TEMPLATE"), let start = RunParameter.date("WORKOUT_START") else {
+            throw DeviceTestFailure(message: "TEMPLATE or WORKOUT_START wasn't passed in; run this through run-device-tests.sh")
+        }
+        let observeFor = TimeInterval(RunParameter.int("OBSERVE_SECONDS") ?? 60)
+        let phone = PhoneApp(test: self)
+
+        try phone.openSessions()
+        var row: XCUIElement?
+        let appeared = waitUntil(timeout: observeFor, pollEvery: 5) {
+            row = phone.sessionRow(template: template, sets: nil, startTimes: Self.rowStartTimes(around: start))
+            if row == nil { phone.pullToRefresh() }
+            return row != nil
+        }
+        attachScreenshot("Sessions after discarding")
+        RunReport.note("discarded_session_on_iphone", appeared ? "appeared: \(row?.label ?? "")" : "none after \(Int(observeFor)) s")
+        XCTAssertFalse(appeared, "The discarded workout showed up in Sessions: \(row?.label ?? "")")
+    }
+
     /// The row shows the start time in the short time style. The watch test notes when it tapped
     /// Start, and HealthKit's start is a little later, so allow the next couple of minutes too.
     private static func rowStartTimes(around start: Date) -> [String] {

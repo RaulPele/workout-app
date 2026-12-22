@@ -12,6 +12,11 @@ import WatchKit
 final class ExerciseTrackingViewModel {
 
     // MARK: - Properties
+    static let repsRange = 1.0...999.0
+    static let repsStep = 1.0
+    static let weightRange = 0.0...999.0
+    static let weightStep = 0.5
+
     var currentReps: Double = 0
     var currentWeight: Double = 0
     var showingLogSheet = false
@@ -36,8 +41,22 @@ final class ExerciseTrackingViewModel {
         exercise?.numberOfSets ?? 0
     }
 
+    var targetReps: Int {
+        exercise?.setData.reps ?? 0
+    }
+
     var restStartDate: Date? {
         progress?.restStartDate
+    }
+
+    var restDuration: TimeInterval {
+        exercise?.restBetweenSets ?? 0
+    }
+
+    /// What comes after the rest, such as "Next: set 3 · 6 reps". A rest is always between two sets of
+    /// the same exercise.
+    var nextSetSummary: String {
+        "Next: set \(currentSet) · \(targetReps) \(targetReps == 1 ? "rep" : "reps")"
     }
 
     var canSwap: Bool {
@@ -65,10 +84,18 @@ final class ExerciseTrackingViewModel {
         showingLogSheet = true
     }
 
+    func openSwapSheet() {
+        guard canSwap else { return }
+        showingSwapSheet = true
+    }
+
     /// Queues the set and closes the sheet. The set is logged in `logSheetDidDismiss()`
     /// so the summary sheet, shown after the final set, never presents mid-dismissal.
     func saveSet() {
-        pendingSet = (Int(currentReps), currentWeight)
+        pendingSet = (
+            reps: Int(currentReps.rounded(toMultipleOf: Self.repsStep)),
+            weight: currentWeight.rounded(toMultipleOf: Self.weightStep)
+        )
         showingLogSheet = false
     }
 

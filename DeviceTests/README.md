@@ -40,7 +40,7 @@ DeviceTests/run-device-tests.sh <suite> --app <checkout of the branch to test>
 | Suite | Branch it was written for | What it checks |
 |---|---|---|
 | `smoke` | any | Devices, signing and both test runners work |
-| `watch-redesign` | `worktree-refactor+watch-app` | Ending from Controls keeps logged sets, and the summary opens on End. Rest countdown freezes while paused and ends by itself. A crash (SIGKILL) mid-workout keeps the logged sets. |
+| `watch-redesign` | `worktree-refactor+watch-app` | Ending from Controls keeps logged sets, and the summary opens on End. A workout with no sets or under 2 minutes asks first, and Discard sends nothing to the iPhone; a longer one doesn't ask. Rest countdown freezes while paused and ends by itself. A crash (SIGKILL) mid-workout keeps the logged sets. |
 | `sessions-without-healthkit` | `fix/sessions-without-healthkit` | A watch session shows in the iPhone's Sessions list without waiting for a Health match. The detail always shows the heart rate and calories. |
 | `sync-reliability` | `fix/watch-sync-reliability` | The watch's template list survives the iPhone app starting. A workout sent while the iPhone app isn't running goes through the inbox into Sessions. |
 

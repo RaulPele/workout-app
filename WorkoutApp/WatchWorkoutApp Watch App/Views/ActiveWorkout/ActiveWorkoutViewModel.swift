@@ -10,7 +10,9 @@ final class ActiveWorkoutViewModel {
 
     // MARK: - Properties
     let template: Workout
+    let controls: ControlsViewModel
     let exerciseTracking: ExerciseTrackingViewModel
+    let metrics: MetricsViewModel
     private let workoutManager: WorkoutManager
 
     // MARK: - Computed Properties
@@ -27,7 +29,9 @@ final class ActiveWorkoutViewModel {
     init(template: Workout, workoutManager: WorkoutManager) {
         self.template = template
         self.workoutManager = workoutManager
+        self.controls = ControlsViewModel(workoutManager: workoutManager)
         self.exerciseTracking = ExerciseTrackingViewModel(workoutManager: workoutManager)
+        self.metrics = MetricsViewModel(workoutManager: workoutManager)
     }
 
     // MARK: - Public Methods
