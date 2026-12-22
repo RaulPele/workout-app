@@ -30,7 +30,11 @@ struct ProgressOverviewView: View {
                         StatsRangePickerView(selection: $viewModel.selectedRange)
 
                         if content.hasSessionsInRange {
-                            ProgressInsightCardView(insight: content.insight, onOpen: viewModel.handleInsightTapped)
+                            ProgressInsightCardView(
+                                insight: content.insight,
+                                dragon: viewModel.dragon,
+                                onOpen: viewModel.handleInsightTapped
+                            )
 
                             ProgressVolumeCardView(chart: content.volumeChart, subtitle: content.range.lastPeriodTitle)
 
@@ -94,6 +98,7 @@ struct ProgressOverviewView: View {
     NavigationStack {
         ProgressOverviewView(viewModel: ProgressOverviewViewModel(
             statsService: MockedWorkoutStatsService(),
+            dragonRepository: MockedDragonStateRepository(),
             navigationManager: nil
         ))
     }
@@ -103,6 +108,7 @@ struct ProgressOverviewView: View {
     NavigationStack {
         ProgressOverviewView(viewModel: ProgressOverviewViewModel(
             statsService: MockedWorkoutStatsService(sessions: SampleHistory(weeks: 52).sessions),
+            dragonRepository: MockedDragonStateRepository(),
             navigationManager: nil
         ))
     }
@@ -113,6 +119,7 @@ struct ProgressOverviewView: View {
     NavigationStack {
         ProgressOverviewView(viewModel: ProgressOverviewViewModel(
             statsService: MockedWorkoutStatsService(sessions: SampleHistory(weeks: 8, now: monthsAgo).sessions),
+            dragonRepository: MockedDragonStateRepository(),
             navigationManager: nil
         ))
     }
@@ -122,6 +129,7 @@ struct ProgressOverviewView: View {
     NavigationStack {
         ProgressOverviewView(viewModel: ProgressOverviewViewModel(
             statsService: MockedWorkoutStatsService(sessions: SampleHistory(weeks: 1).sessions),
+            dragonRepository: MockedDragonStateRepository(),
             navigationManager: nil
         ))
     }
@@ -131,6 +139,7 @@ struct ProgressOverviewView: View {
     NavigationStack {
         ProgressOverviewView(viewModel: ProgressOverviewViewModel(
             statsService: MockedWorkoutStatsService(sessions: []),
+            dragonRepository: MockedDragonStateRepository(),
             navigationManager: nil
         ))
     }

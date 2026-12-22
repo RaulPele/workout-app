@@ -15,6 +15,11 @@ extension StreakHeat {
         (0, .heatEmbers), (33, .heatWarm), (66, .heatGold), (85, .heatWhiteHot), (100, .heatBlue)
     ]
 
+    /// The whole scale, from embers to blue.
+    static var gradient: Gradient {
+        Gradient(stops: colorStops.map { Gradient.Stop(color: $0.color, location: Double($0.heat) / 100) })
+    }
+
     /// The scale's colour at this heat, blended between the two stops around it. For shapes only:
     /// near embers it's too dark for text.
     var color: Color {

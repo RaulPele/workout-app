@@ -36,7 +36,7 @@ class NavigationManager: NavigationManagerProtocol {
     }
 }
 
-/// Navigation manager for the Home tab. Nothing pushes from Home yet.
+/// Navigation manager for the Home tab: Home and the dragon's screen
 @Observable
 class HomeNavigationManager: NavigationManager {}
 

@@ -36,6 +36,17 @@ enum HeatBand: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// How the flame looks: "Burning gold".
+    var flameText: String {
+        switch self {
+        case .embers: "Down to embers"
+        case .warm: "Glowing warm"
+        case .gold: "Burning gold"
+        case .whiteHot: "Burning white-hot"
+        case .blue: "Blue flame"
+        }
+    }
+
     // MARK: - Initializers
     /// The band `heat` (0–100) falls in.
     init(heat: Int) {

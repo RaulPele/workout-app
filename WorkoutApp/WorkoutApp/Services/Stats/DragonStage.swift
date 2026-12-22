@@ -33,6 +33,12 @@ enum DragonStage: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// The stage whose body is drawn for this one. The champion has no art yet, so he keeps the
+    /// young dragon's.
+    var drawn: DragonStage {
+        self == .champion ? .young : self
+    }
+
     // MARK: - Initializers
     init(workoutCount: Int) {
         self = Self.allCases.last { $0.requiredWorkouts <= workoutCount } ?? .egg

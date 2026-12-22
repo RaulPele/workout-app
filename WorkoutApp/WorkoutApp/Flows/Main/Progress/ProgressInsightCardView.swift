@@ -8,13 +8,17 @@
 import SwiftUI
 
 // MARK: - ProgressInsightCardView
-/// The fastest-improving lift for the range, which opens that exercise's detail. When no lift
-/// qualifies (3 sessions in the range and a higher est. 1RM), a neutral line says what it takes.
+/// The dragon with the fastest-improving lift for the range, which opens that exercise's detail. He
+/// flexes about it each time the card appears. When no lift qualifies (3 sessions in the range and
+/// a higher est. 1RM), a neutral line says what it takes.
 struct ProgressInsightCardView: View {
 
     // MARK: - Properties
     let insight: ProgressInsight?
+    let dragon: Dragon?
     let onOpen: () -> Void
+
+    @State private var reaction: DragonReaction?
 
     // MARK: - Body
     var body: some View {
@@ -23,11 +27,15 @@ struct ProgressInsightCardView: View {
                 ProgressInsightRowView(
                     title: insight.title,
                     subtitle: insight.subtitle,
-                    systemImage: "chart.line.uptrend.xyaxis",
+                    dragon: dragon,
+                    reaction: reaction,
                     showsChevron: true
                 )
             }
             .buttonStyle(.plain)
+            .onAppear {
+                reaction = DragonReaction(move: .flex)
+            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(insight.accessibilityLabel)
             .accessibilityHint("Opens the exercise's progress")
@@ -36,8 +44,7 @@ struct ProgressInsightCardView: View {
             ProgressInsightRowView(
                 title: "No lift is trending up yet",
                 subtitle: "Your fastest-improving lift shows here once a lift with 3 sessions in this range gets stronger.",
-                systemImage: "chart.line.flattrend.xyaxis",
-                isMuted: true
+                dragon: dragon
             )
             .accessibilityElement(children: .combine)
         }

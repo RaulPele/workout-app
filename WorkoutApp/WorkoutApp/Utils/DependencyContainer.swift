@@ -23,6 +23,8 @@ protocol DependencyContainerProtocol {
     var workoutStatsService: any WorkoutStatsServiceProtocol { get }
     /// Heart rate during a session, for Session detail's chart.
     var heartRateProvider: any HeartRateProvider { get }
+    /// What the dragon wears.
+    var dragonStateRepository: any DragonStateRepositoryProtocol { get }
 }
 
 // MARK: - Live Implementation
@@ -38,6 +40,7 @@ struct DependencyContainer: DependencyContainerProtocol {
     let authService: any AuthServiceProtocol
     let workoutStatsService: any WorkoutStatsServiceProtocol
     let heartRateProvider: any HeartRateProvider
+    let dragonStateRepository: any DragonStateRepositoryProtocol
 
     static func live() -> DependencyContainer {
         let healthKitManager = HealthKitManager()
@@ -71,7 +74,8 @@ struct DependencyContainer: DependencyContainerProtocol {
             userExerciseLibraryRepository: userExerciseLibraryRepository,
             authService: authService,
             workoutStatsService: workoutStatsService,
-            heartRateProvider: heartRateProvider
+            heartRateProvider: heartRateProvider,
+            dragonStateRepository: DragonStateRepository()
         )
     }
 }
@@ -100,6 +104,7 @@ struct MockedDependencyContainer: DependencyContainerProtocol {
     let authService: any AuthServiceProtocol
     let workoutStatsService: any WorkoutStatsServiceProtocol
     let heartRateProvider: any HeartRateProvider
+    let dragonStateRepository: any DragonStateRepositoryProtocol
 
     /// The sample history (12 weeks) and its Push, Pull and Leg Day workouts by default. Pass `[]`
     /// for a user with no sessions or no workouts.
@@ -118,5 +123,6 @@ struct MockedDependencyContainer: DependencyContainerProtocol {
         self.authService = MockAuthService()
         self.workoutStatsService = MockedWorkoutStatsService(sessions: sessions)
         self.heartRateProvider = MockedHeartRateProvider()
+        self.dragonStateRepository = MockedDragonStateRepository()
     }
 }

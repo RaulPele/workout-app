@@ -305,11 +305,17 @@ struct WorkoutStats: Sendable {
     // MARK: - Streak
     /// The current and longest streak, and the last day to train. See `TrainingStreak`.
     func trainingStreak() -> TrainingStreak {
-        TrainingStreak(
-            trainingDates: sessions.lazy.filter { $0.hasDate && $0.hasLoggedSets }.map(\.sortDate),
-            now: now,
-            calendar: calendar
-        )
+        TrainingStreak(trainingDates: trainingDates, now: now, calendar: calendar)
+    }
+
+    /// The starts of the days with a workout that counts for the streak.
+    func trainingDays(in interval: DateInterval) -> Set<Date> {
+        Set(trainingDates.map { calendar.startOfDay(for: $0) }.filter { interval.contains($0) && $0 < interval.end })
+    }
+
+    /// A moment in each workout that counts for the streak.
+    private var trainingDates: [Date] {
+        sessions.filter { $0.hasDate && $0.hasLoggedSets }.map(\.sortDate)
     }
 
     /// How hot the streak burns. See `StreakHeat`.
@@ -340,6 +346,11 @@ struct WorkoutStats: Sendable {
             tracker.add(session)
         }
         return tracker.progress(now: now)
+    }
+
+    /// What the unlocked achievements gave the dragon to wear.
+    func unlockedRewards() -> Set<AchievementReward> {
+        Set(achievements().filter(\.isUnlocked).compactMap(\.achievement.reward))
     }
 
     // MARK: - Private Methods

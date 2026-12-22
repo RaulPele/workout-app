@@ -13,7 +13,7 @@ import Foundation
 /// It climbs with the streak's length (`anchors`, straight lines in between) and tops out at 30
 /// days. The first two rest days don't cool it. The third takes off 10 and the last day to train
 /// 20, but a streak that's still alive never drops below 15. Without one, 8 is left.
-struct StreakHeat: Equatable, Sendable {
+struct StreakHeat: Hashable, Sendable {
 
     // MARK: - Properties
     /// 0–100.
@@ -33,6 +33,11 @@ struct StreakHeat: Equatable, Sendable {
     static let withoutStreak = 8
 
     // MARK: - Initializers
+    /// A heat of its own, for a dragon that isn't about a streak, such as sign-in's egg.
+    init(value: Int) {
+        self.value = min(100, max(0, value))
+    }
+
     init(streak: TrainingStreak) {
         guard let current = streak.current else {
             value = Self.withoutStreak

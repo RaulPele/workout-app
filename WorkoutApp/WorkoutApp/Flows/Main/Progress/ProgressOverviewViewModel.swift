@@ -27,11 +27,15 @@ final class ProgressOverviewViewModel {
     }
     /// `nil` until the first stats arrive.
     private(set) var content: ProgressContent?
+    /// The dragon on the insight card. `nil` until the first stats arrive.
+    private(set) var dragon: Dragon?
     private(set) var loadErrorMessage: String?
 
     @ObservationIgnored private let statsService: any WorkoutStatsServiceProtocol
+    @ObservationIgnored private let dragonRepository: any DragonStateRepositoryProtocol
     @ObservationIgnored weak var navigationManager: WorkoutSessionsNavigationManager?
     @ObservationIgnored private var stats: WorkoutStats?
+    @ObservationIgnored private var dragonState = DragonState()
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Computed Properties
@@ -40,9 +44,15 @@ final class ProgressOverviewViewModel {
     }
 
     // MARK: - Initializers
-    init(statsService: any WorkoutStatsServiceProtocol, navigationManager: WorkoutSessionsNavigationManager?) {
+    init(
+        statsService: any WorkoutStatsServiceProtocol,
+        dragonRepository: any DragonStateRepositoryProtocol,
+        navigationManager: WorkoutSessionsNavigationManager?
+    ) {
         self.statsService = statsService
+        self.dragonRepository = dragonRepository
         self.navigationManager = navigationManager
+        subscribeToDragon()
         subscribeToStats()
     }
 
@@ -54,6 +64,8 @@ final class ProgressOverviewViewModel {
             apply(stats.updating(now: .now))
             return
         }
+        // First, so he never shows up in the wrong clothes. Without it he wears his own.
+        try? await dragonRepository.loadData()
         await reload()
     }
 
@@ -77,6 +89,16 @@ final class ProgressOverviewViewModel {
     }
 
     // MARK: - Private Methods
+    private func subscribeToDragon() {
+        dragonRepository.statePublisher
+            .receive(on: RunLoop.main)
+            .sink { [weak self] state in
+                self?.dragonState = state
+                self?.updateDragon()
+            }
+            .store(in: &cancellables)
+    }
+
     private func subscribeToStats() {
         statsService.statsPublisher
             .receive(on: RunLoop.main)
@@ -89,6 +111,15 @@ final class ProgressOverviewViewModel {
     private func apply(_ stats: WorkoutStats) {
         self.stats = stats
         updateContent()
+        updateDragon()
+    }
+
+    private func updateDragon() {
+        guard let stats else { return }
+        let updated = Dragon(stats: stats, state: dragonState)
+        if updated != dragon {
+            dragon = updated
+        }
     }
 
     private func updateContent() {

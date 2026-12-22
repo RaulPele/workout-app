@@ -59,8 +59,8 @@ struct HomeView: View {
                     )
                     .frame(minHeight: viewportHeight * 0.7)
 
-                case .week(let summary, let streak, let offersNewWorkout):
-                    HomeStreakCardView(summary: streak)
+                case .week(let summary, let streak, let dragon, let offersNewWorkout):
+                    HomeStreakCardView(summary: streak, dragon: dragon, onOpen: viewModel.handleDragonTapped)
 
                     HomeWeekCardView(summary: summary, pointsToWatch: !offersNewWorkout)
 
@@ -102,58 +102,39 @@ struct HomeView: View {
 }
 
 // MARK: - Previews
-#Preview("This week") {
-    let container = MockedDependencyContainer()
-    NavigationStack {
-        HomeView(viewModel: HomeViewModel(
-            statsService: container.workoutStatsService,
-            workoutRepository: container.workoutTemplateRepository
-        ))
+private struct HomePreview: View {
+    let container: MockedDependencyContainer
+
+    var body: some View {
+        NavigationStack {
+            HomeView(viewModel: HomeViewModel(
+                statsService: container.workoutStatsService,
+                workoutRepository: container.workoutTemplateRepository,
+                dragonRepository: container.dragonStateRepository,
+                navigationManager: nil
+            ))
+        }
+        .environment(\.dependencyContainer, container)
     }
-    .environment(\.dependencyContainer, container)
+}
+
+#Preview("This week") {
+    HomePreview(container: MockedDependencyContainer())
 }
 
 #Preview("Nothing this week") {
     let lastWeek = Calendar.current.date(byAdding: .weekOfYear, value: -1, to: .now) ?? .now
-    let container = MockedDependencyContainer(sessions: SampleHistory(weeks: 4, now: lastWeek).sessions)
-    NavigationStack {
-        HomeView(viewModel: HomeViewModel(
-            statsService: container.workoutStatsService,
-            workoutRepository: container.workoutTemplateRepository
-        ))
-    }
-    .environment(\.dependencyContainer, container)
+    HomePreview(container: MockedDependencyContainer(sessions: SampleHistory(weeks: 4, now: lastWeek).sessions))
 }
 
 #Preview("No workouts, with history") {
-    let container = MockedDependencyContainer(templates: [])
-    NavigationStack {
-        HomeView(viewModel: HomeViewModel(
-            statsService: container.workoutStatsService,
-            workoutRepository: container.workoutTemplateRepository
-        ))
-    }
-    .environment(\.dependencyContainer, container)
+    HomePreview(container: MockedDependencyContainer(templates: []))
 }
 
 #Preview("No sessions yet") {
-    let container = MockedDependencyContainer(sessions: [])
-    NavigationStack {
-        HomeView(viewModel: HomeViewModel(
-            statsService: container.workoutStatsService,
-            workoutRepository: container.workoutTemplateRepository
-        ))
-    }
-    .environment(\.dependencyContainer, container)
+    HomePreview(container: MockedDependencyContainer(sessions: []))
 }
 
 #Preview("Empty") {
-    let container = MockedDependencyContainer(sessions: [], templates: [])
-    NavigationStack {
-        HomeView(viewModel: HomeViewModel(
-            statsService: container.workoutStatsService,
-            workoutRepository: container.workoutTemplateRepository
-        ))
-    }
-    .environment(\.dependencyContainer, container)
+    HomePreview(container: MockedDependencyContainer(sessions: [], templates: []))
 }

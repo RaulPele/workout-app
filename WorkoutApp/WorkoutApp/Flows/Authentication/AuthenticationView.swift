@@ -18,11 +18,12 @@ enum Authentication {
         // MARK: - Body
         var body: some View {
             IntroScreenLayout(
-                systemImage: "flame.fill",
-                title: "Welcome to \(Constants.appName)",
-                message: "Your training log for iPhone and Apple Watch.",
+                title: "Meet your training partner",
+                message: "Finish your first workout and he hatches. Keep training and he grows with you.",
                 caption: "Your workouts are saved to Apple Health."
             ) {
+                AuthenticationEggView()
+            } content: {
                 VStack(alignment: .leading, spacing: 14) {
                     FeatureRowView(title: "Build your own workouts", systemImage: "dumbbell")
                     FeatureRowView(title: "Train from your Apple Watch", systemImage: "applewatch")
@@ -69,6 +70,27 @@ enum Authentication {
     }
 }
 
+// MARK: - AuthenticationEggView
+/// The dragon before the first workout: an egg, wearing nothing yet, with his eyes in the crack.
+private struct AuthenticationEggView: View {
+    private let dragon = Dragon(
+        stage: .egg,
+        heat: StreakHeat(value: 50),
+        outfit: DragonOutfit(headwear: .none, neckwear: .none)
+    )
+
+    var body: some View {
+        DragonView(dragon: dragon, size: 300, isPokable: true)
+            // The egg is shorter than a grown dragon: this takes back the room above him.
+            .padding(.top, -70)
+            .background {
+                DragonGlowView(heat: dragon.heat, opacity: 0.18)
+                    .frame(width: 470, height: 420)
+            }
+    }
+}
+
+// MARK: - Previews
 #Preview("Idle") {
     Authentication.ContentView(viewModel: .init(authService: MockAuthService()))
 }

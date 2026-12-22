@@ -12,7 +12,8 @@ import Observation
 // MARK: - HomeViewModel
 /// The Home tab: the date and a greeting, the streak, and this week's workouts, time and volume
 /// against the same days last week, live from the stats engine. With no sessions yet it points to
-/// the Watch, or offers a first workout when there are none to start.
+/// the Watch, or offers a first workout when there are none to start. The streak card pushes the
+/// dragon's screen in the tab's own stack.
 @MainActor
 @Observable
 final class HomeViewModel {
@@ -27,8 +28,11 @@ final class HomeViewModel {
 
     @ObservationIgnored private let statsService: any WorkoutStatsServiceProtocol
     @ObservationIgnored private let workoutRepository: any WorkoutRepository
+    @ObservationIgnored private let dragonRepository: any DragonStateRepositoryProtocol
+    @ObservationIgnored weak var navigationManager: HomeNavigationManager?
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private var stats: WorkoutStats?
+    @ObservationIgnored private var dragonState = DragonState()
     /// `nil` until the workouts have loaded.
     @ObservationIgnored private var workoutCount: Int?
     @ObservationIgnored private var workoutsFailedToLoad = false
@@ -50,12 +54,17 @@ final class HomeViewModel {
     init(
         statsService: any WorkoutStatsServiceProtocol,
         workoutRepository: any WorkoutRepository,
+        dragonRepository: any DragonStateRepositoryProtocol,
+        navigationManager: HomeNavigationManager?,
         calendar: Calendar = .current
     ) {
         self.statsService = statsService
         self.workoutRepository = workoutRepository
+        self.dragonRepository = dragonRepository
+        self.navigationManager = navigationManager
         self.calendar = calendar
         self.now = .now
+        subscribeToDragon()
         subscribeToStats()
         subscribeToWorkouts()
     }
@@ -66,6 +75,8 @@ final class HomeViewModel {
     func load() async {
         refreshNow()
         if stats == nil {
+            // First, so he never shows up in the wrong clothes. Without it he wears his own.
+            try? await dragonRepository.loadData()
             await reloadStats()
         }
         if workoutCount == nil {
@@ -107,6 +118,10 @@ final class HomeViewModel {
         isCreatingWorkout = true
     }
 
+    func handleDragonTapped() {
+        navigationManager?.push(DragonRoute())
+    }
+
     // MARK: - Private Methods
     private func reloadStats() async {
         do {
@@ -126,6 +141,16 @@ final class HomeViewModel {
             workoutsFailedToLoad = true
         }
         updateContent()
+    }
+
+    private func subscribeToDragon() {
+        dragonRepository.statePublisher
+            .receive(on: RunLoop.main)
+            .sink { [weak self] state in
+                self?.dragonState = state
+                self?.updateContent()
+            }
+            .store(in: &cancellables)
     }
 
     private func subscribeToStats() {
@@ -170,6 +195,7 @@ final class HomeViewModel {
     private func updateContent() {
         let updated = HomeContent(
             stats: stats,
+            dragonState: dragonState,
             workoutCount: workoutCount,
             workoutsFailedToLoad: workoutsFailedToLoad,
             loadErrorMessage: loadErrorMessage
