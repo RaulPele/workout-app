@@ -284,7 +284,9 @@
 		5A7A3A000000000000000008 /* Exceptions for "Formatting" folder in "WatchWorkoutApp Watch App" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"TimeInterval+Formatting.swift",
 				"Workout+Summary.swift",
+				"WorkoutSession+Summary.swift",
 			);
 			target = DEAF7F362A0D353200682ACD /* WatchWorkoutApp Watch App */;
 		};

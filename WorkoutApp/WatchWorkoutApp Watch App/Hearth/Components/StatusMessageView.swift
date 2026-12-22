@@ -9,11 +9,12 @@ import SwiftUI
 
 // MARK: - StatusMessageView
 /// A screen that only has something to say: an icon, a title, a short message and, below them, any
-/// buttons. Centered when it fits; it scrolls when it doesn't, so nothing is ever cut off.
+/// buttons. Centered when it fits. On a small screen or at a large text size the icon goes first, as it
+/// only repeats the title; if that isn't enough the screen scrolls, so nothing is ever cut off.
 struct StatusMessageView<Actions: View>: View {
 
     // MARK: - Properties
-    let systemImage: String
+    var systemImage: String?
     let title: String
     let message: String
     /// Identifies the title and message, which VoiceOver reads as one element.
@@ -22,33 +23,74 @@ struct StatusMessageView<Actions: View>: View {
 
     // MARK: - Body
     var body: some View {
-        ScrollView {
-            VStack {
-                VStack(spacing: 4) {
+        let content = StatusMessageContent(
+            systemImage: systemImage,
+            title: title,
+            message: message,
+            accessibilityID: accessibilityID,
+            actions: actions
+        )
+
+        ViewThatFits(in: .vertical) {
+            content
+
+            // A few points too tall: reach into the bottom margin, as a scroll view does.
+            content
+                .padding(.bottom, -10)
+
+            ScrollView {
+                content.withoutIcon
+            }
+            .defaultScrollAnchor(.center, for: .alignment)
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - StatusMessageContent
+private struct StatusMessageContent<Actions: View>: View {
+
+    // MARK: - Properties
+    var systemImage: String?
+    let title: String
+    let message: String
+    let accessibilityID: String
+    let actions: Actions
+
+    var withoutIcon: Self {
+        var content = self
+        content.systemImage = nil
+        return content
+    }
+
+    // MARK: - Body
+    var body: some View {
+        VStack {
+            VStack(spacing: 4) {
+                if let systemImage {
                     Image(systemName: systemImage)
                         .font(.title2)
                         .foregroundStyle(.accent)
                         .accessibilityHidden(true)
-
-                    Text(title)
-                        .appFont(.title)
-                        .foregroundStyle(.textPrimary)
-
-                    Text(message)
-                        .appFont(.caption)
-                        .foregroundStyle(.textSecondary)
                 }
-                .multilineTextAlignment(.center)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier(accessibilityID)
 
-                actions
+                Text(title)
+                    .appFont(.title)
+                    .foregroundStyle(.textPrimary)
+
+                Text(message)
+                    .appFont(.caption)
+                    .foregroundStyle(.textSecondary)
             }
-            .frame(maxWidth: .infinity)
-            .scenePadding(.horizontal)
+            .multilineTextAlignment(.center)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(accessibilityID)
+
+            actions
         }
-        .defaultScrollAnchor(.center, for: .alignment)
-        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxWidth: .infinity)
+        .scenePadding(.horizontal)
     }
 }
 

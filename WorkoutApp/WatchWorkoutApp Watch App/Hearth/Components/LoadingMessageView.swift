@@ -1,5 +1,5 @@
 //
-//  WorkoutsLoadingView.swift
+//  LoadingMessageView.swift
 //  WatchWorkoutApp Watch App
 //
 //  Created by Raul Pele on 19.12.2026.
@@ -7,9 +7,13 @@
 
 import SwiftUI
 
-// MARK: - WorkoutsLoadingView
-/// Shown while the Watch waits for the workouts from the iPhone.
-struct WorkoutsLoadingView: View {
+// MARK: - LoadingMessageView
+/// A screen that is waiting for something: a spinner over what it's waiting for.
+struct LoadingMessageView: View {
+
+    // MARK: - Properties
+    let message: String
+    let accessibilityID: String
 
     // MARK: - Body
     var body: some View {
@@ -18,7 +22,7 @@ struct WorkoutsLoadingView: View {
             ActivityIndicator(color: .accent)
                 .fixedSize()
 
-            Text("Loading workouts")
+            Text(message)
                 .appFont(.caption)
                 .foregroundStyle(.textSecondary)
                 .multilineTextAlignment(.center)
@@ -26,12 +30,12 @@ struct WorkoutsLoadingView: View {
         .scenePadding(.horizontal)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Loading workouts")
-        .accessibilityIdentifier(WatchAccessibilityID.Workouts.loading)
+        .accessibilityLabel(message)
+        .accessibilityIdentifier(accessibilityID)
     }
 }
 
 // MARK: - Previews
 #Preview {
-    WorkoutsLoadingView()
+    LoadingMessageView(message: "Loading workouts", accessibilityID: "preview")
 }

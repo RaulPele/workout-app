@@ -27,7 +27,7 @@ struct WorkoutsListView: View {
                 }
                 .scrollTargetBehavior(.viewAligned)
             } else if workoutManager.isLoading {
-                WorkoutsLoadingView()
+                LoadingMessageView(message: "Loading workouts", accessibilityID: WatchAccessibilityID.Workouts.loading)
             } else if workoutManager.loadError != nil {
                 StatusMessageView(
                     systemImage: "iphone.slash",
@@ -55,28 +55,23 @@ struct WorkoutsListView: View {
         .task {
             await workoutManager.loadWorkoutTemplates()
         }
-        .alert(
-            "Unfinished Workout",
-            isPresented: interruptedWorkoutBinding,
-            presenting: workoutManager.interruptedProgress
-        ) { interrupted in
-            Button("Resume") {
-                workoutManager.resumeInterruptedWorkout(interrupted)
-            }
-            Button("Discard", role: .destructive) {
-                workoutManager.discardInterruptedWorkout()
-            }
-        } message: { interrupted in
-            Text("\(interrupted.template.name) has \(interrupted.loggedSetCount) logged sets from before the app closed.")
+        .sheet(item: interruptedWorkoutBinding) { interrupted in
+            UnfinishedWorkoutView(
+                progress: interrupted,
+                onResume: { workoutManager.resumeInterruptedWorkout(interrupted) },
+                onDiscard: workoutManager.discardInterruptedWorkout
+            )
         }
     }
 
     // MARK: - Private Properties
-    private var interruptedWorkoutBinding: Binding<Bool> {
+    /// Closing the sheet any other way than with its buttons keeps the sets, so they're offered again
+    /// next launch.
+    private var interruptedWorkoutBinding: Binding<WorkoutProgress?> {
         Binding(
-            get: { workoutManager.interruptedProgress != nil },
-            set: { isPresented in
-                if !isPresented {
+            get: { workoutManager.interruptedProgress },
+            set: { interrupted in
+                if interrupted == nil {
                     workoutManager.dismissInterruptedWorkoutPrompt()
                 }
             }
