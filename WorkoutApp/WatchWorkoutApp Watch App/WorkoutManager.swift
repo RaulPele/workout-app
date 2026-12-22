@@ -80,10 +80,6 @@ class WorkoutManager: NSObject {
         builder?.startDate
     }
 
-    var isSessionPaused: Bool {
-        session?.state == .paused
-    }
-
     func elapsedTime(at date: Date) -> TimeInterval {
         builder?.elapsedTime(at: date) ?? 0
     }
@@ -147,6 +143,19 @@ class WorkoutManager: NSObject {
         } else {
             Task { await finalize(endDate: .now) }
         }
+    }
+
+    /// Ends the running workout without saving it: nothing goes to Apple Health or the phone, and the
+    /// logged sets are deleted. Skips the summary.
+    func discardActiveWorkout() {
+        guard lifecycle.isInProgress else { return }
+        let discardedSession = session
+        let discardedBuilder = builder
+
+        // Detaches the session first, so its `.ended` callback can't reach `finalize`, which saves.
+        resetWorkout()
+        discardedBuilder?.discardWorkout()
+        discardedSession?.end()
     }
 
     /// Closes the summary once saving has finished or failed, and resets for the next workout.
@@ -254,12 +263,13 @@ class WorkoutManager: NSObject {
 
         do {
             try await newBuilder.beginCollection(at: startDate)
-            guard lifecycle == .starting else { return }
+            guard lifecycle == .starting, session === newSession else { return } // discarded while starting
             lifecycle = .active
             WKInterfaceDevice.current().play(.start)
         } catch {
             logger.error("Error in builder's beginCollection method: \(error.localizedDescription)")
-            guard lifecycle == .starting else { return } // ended while starting; the end path owns it
+            // Ended or discarded while starting; that path owns it.
+            guard lifecycle == .starting, session === newSession else { return }
             detachSession()
             newSession.end()
             lifecycle = .failedToStart(message: Self.startFailureMessage)

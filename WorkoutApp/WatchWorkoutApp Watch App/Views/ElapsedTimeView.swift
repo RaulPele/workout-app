@@ -7,63 +7,62 @@
 
 import SwiftUI
 
+// MARK: - ElapsedTimeView
+/// How long the workout has run, such as "07:12". Minutes keep counting past an hour. Hundredths come
+/// after it in smaller digits, so the rest stays put when they go away in Always On.
 struct ElapsedTimeView: View {
 
-    var elapsedTime: TimeInterval = 0
-    var showSubseconds: Bool = true
+    // MARK: - Properties
+    let elapsedTime: TimeInterval
+    let style: AppTextStyle
+    var showsHundredths = false
 
-    @State private var timeFormatter: ElapsedTimeFormatter
-
-    init(elapsedTime: TimeInterval = 0, showSubseconds: Bool = true) {
-        self.elapsedTime = elapsedTime
-        self.showSubseconds = showSubseconds
-        _timeFormatter = State(wrappedValue: ElapsedTimeFormatter(showSubseconds: showSubseconds))
+    private var minutesAndSeconds: String {
+        text(fractionalDigits: 0)
     }
 
+    /// The decimal separator and two digits.
+    private var hundredths: Substring {
+        text(fractionalDigits: 2).dropFirst(minutesAndSeconds.count)
+    }
+
+    // MARK: - Body
     var body: some View {
-        Text(NSNumber(value: elapsedTime), formatter: timeFormatter)
-            .fontWeight(.semibold)
-            .onChange(of: showSubseconds) { _, newValue in
-                timeFormatter.showSubseconds = newValue
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(minutesAndSeconds)
+                .appFont(style)
+
+            if showsHundredths {
+                Text(hundredths)
+                    .appFont(.stat)
             }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Elapsed time")
+        .accessibilityValue(elapsedTime.spokenDuration)
+        .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    // MARK: - Private Methods
+    private func text(fractionalDigits: Int) -> String {
+        Duration.seconds(elapsedTime).formatted(
+            .time(
+                pattern: .minuteSecond(
+                    padMinuteToLength: 2,
+                    fractionalSecondsLength: fractionalDigits,
+                    roundFractionalSeconds: .down
+                )
+            )
+        )
     }
 }
 
-class ElapsedTimeFormatter: Formatter {
-
-    let componentsFormatter: DateComponentsFormatter = {
-        let formatter = DateComponentsFormatter()
-        formatter.allowedUnits = [.minute, .second]
-        formatter.zeroFormattingBehavior = .pad
-        return formatter
-    }()
-
-    var showSubseconds = true
-
-    init(showSubseconds: Bool = true) {
-        super.init()
-        self.showSubseconds = showSubseconds
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func string(for value: Any?) -> String? {
-        guard let time = value as? TimeInterval else {
-            return nil
-        }
-
-        guard let formattedString = componentsFormatter.string(from: time) else {
-            return nil
-        }
-
-        if showSubseconds {
-            let hundredths = Int((time.truncatingRemainder(dividingBy: 1)) * 100)
-            let decimalSeparator = Locale.current.decimalSeparator ?? "."
-            return String(format: "%@%@%0.2d", formattedString, decimalSeparator, hundredths)
-        }
-
-        return formattedString
+// MARK: - Previews
+#Preview {
+    VStack {
+        ElapsedTimeView(elapsedTime: 432.48, style: .display, showsHundredths: true)
+        ElapsedTimeView(elapsedTime: 4032, style: .stat)
     }
 }

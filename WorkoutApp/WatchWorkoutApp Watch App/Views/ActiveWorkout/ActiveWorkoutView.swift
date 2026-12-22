@@ -28,6 +28,8 @@ struct ActiveWorkoutView: View {
 
     // MARK: - Body
     var body: some View {
+        @Bindable var controls = viewModel.controls
+
         // A ZStack, not a Group, so `.task` belongs to the container and doesn't
         // re-run (and retry) when the error view replaces the pages.
         ZStack {
@@ -40,10 +42,10 @@ struct ActiveWorkoutView: View {
             } else {
                 TabView(selection: $horizontalSelection) {
                     Tab(value: HorizontalTab.controls) {
-                        ControlsView()
+                        ControlsView(viewModel: viewModel.controls)
                     }
                     Tab(value: HorizontalTab.content) {
-                        SessionContentView(viewModel: viewModel.exerciseTracking)
+                        SessionContentView(viewModel: viewModel)
                     }
                     Tab(value: HorizontalTab.nowPlaying) {
                         NowPlayingView()
@@ -54,12 +56,21 @@ struct ActiveWorkoutView: View {
         }
         .navigationBarBackButtonHidden(true)
         .layoutPriority(1)
+        // Here, not on the Controls page, which can leave the screen while the question is up.
+        .sheet(item: $controls.endQuestion, onDismiss: controls.endQuestionDidDismiss) { question in
+            EndWorkoutQuestionView(question: question, onAnswer: controls.answerEndQuestion)
+        }
         .task {
             await viewModel.start()
         }
         .onChange(of: viewModel.isRunning) { _, _ in
             withAnimation {
                 horizontalSelection = .content
+            }
+        }
+        .onChange(of: controls.isInProgress) { _, isInProgress in
+            if !isInProgress {
+                controls.endQuestion = nil // the system ended the workout; make way for the summary
             }
         }
         .onChange(of: isLuminanceReduced) { _, reduced in
@@ -76,7 +87,7 @@ struct ActiveWorkoutView: View {
 private struct SessionContentView: View {
 
     // MARK: - Properties
-    let viewModel: ExerciseTrackingViewModel
+    let viewModel: ActiveWorkoutViewModel
     @State private var verticalSelection: VerticalTab = .exercise
 
     private enum VerticalTab {
@@ -86,17 +97,14 @@ private struct SessionContentView: View {
 
     // MARK: - Body
     var body: some View {
-        VStack(spacing: 0) {
-            TabView(selection: $verticalSelection) {
-                Tab(value: VerticalTab.exercise) {
-                    ExerciseTrackingView(viewModel: viewModel)
-                }
-                Tab(value: VerticalTab.metrics) {
-                    MetricsPageView()
-                }
+        TabView(selection: $verticalSelection) {
+            Tab(value: VerticalTab.exercise) {
+                ExerciseTrackingView(viewModel: viewModel.exerciseTracking)
             }
-            .tabViewStyle(.verticalPage)
-//            .layoutPriority(1)
+            Tab(value: VerticalTab.metrics) {
+                MetricsPageView(viewModel: viewModel.metrics)
+            }
         }
+        .tabViewStyle(.verticalPage)
     }
 }

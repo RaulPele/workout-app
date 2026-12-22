@@ -86,6 +86,11 @@ struct WorkoutProgress: Codable, Hashable {
         exercisesToSave.reduce(0) { $0 + $1.sets.count }
     }
 
+    /// Every set in the workout, logged or not.
+    var totalSetCount: Int {
+        template.totalSets
+    }
+
     // MARK: - Public Methods
     /// Logs a set for the current exercise, then starts a rest, moves to the next
     /// exercise, or completes the workout. Returns `nil` if no set can be logged.

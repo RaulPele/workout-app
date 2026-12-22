@@ -33,7 +33,12 @@ struct WorkoutsFlowCoordinator: View {
         if templateID == nil {
             navigationManager.popToRoot()
         } else if navigationManager.path.isEmpty, let template = workoutManager.progress?.template {
-            navigationManager.push(WatchWorkoutSessionRoute(workoutTemplate: template))
+            // Pushed with its animation, the workout's pages get no safe area and sit under the clock.
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                navigationManager.push(WatchWorkoutSessionRoute(workoutTemplate: template))
+            }
         }
     }
 }

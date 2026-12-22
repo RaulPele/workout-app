@@ -94,10 +94,16 @@ struct RedesignedWatchApp {
 
     var isResting: Bool { app.screen().has(id: ID.Rest.countdown) }
 
-    /// Seconds left on the rest countdown, if it's showing.
+    /// Seconds left on the rest countdown, if it's showing. The ring's value is what VoiceOver says:
+    /// "1 minute, 24 seconds left of 2 minutes".
     func restRemaining() -> Int? {
-        guard let numbers = app.screen().first(id: ID.Rest.countdown)?.numbers, numbers.count == 2 else { return nil }
-        return numbers[0] * 60 + numbers[1]
+        guard let ring = app.screen().first(id: ID.Rest.countdown),
+              let end = ring.value.firstRange(of: " left") else { return nil }
+        let parts = ring.value[..<end.lowerBound].matches(of: /(\d+) (minute|second)/)
+        guard !parts.isEmpty else { return nil }
+        return parts.reduce(0) { total, part in
+            total + (Int(part.1) ?? 0) * (part.2 == "minute" ? 60 : 1)
+        }
     }
 
     func skipRest() throws {
@@ -165,8 +171,17 @@ struct RedesignedWatchApp {
         templateRowCount(screen) > 0 && !isBlocking(screen)
     }
 
+    /// Whether Log set stops short of the bottom edge. It touches the edge when watchOS gives the page no
+    /// safe area, which also puts the exercise under the clock.
+    func isLaidOutInSafeArea() -> Bool {
+        guard let button = app.buttonOnScreen(id: ID.ActiveSet.log) else { return false }
+        return button.frame.maxY + 4 < app.screenFrame.maxY
+    }
+
     func isActiveWorkout(_ screen: [ScreenElement]) -> Bool {
-        screen.hasAny(ids: [ID.ActiveSet.setCaption, ID.Rest.countdown, ID.Controls.pause, ID.Controls.resume])
+        screen.hasAny(ids: [
+            ID.ActiveSet.setCaption, ID.Rest.countdown, ID.Controls.pause, ID.Controls.resume, ID.Controls.endQuestion
+        ])
     }
 
     /// The set count can sit below the fold, so the saved state is also recognised by the total time.

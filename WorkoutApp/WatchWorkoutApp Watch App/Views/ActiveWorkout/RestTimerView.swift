@@ -13,63 +13,41 @@ struct RestTimerView: View {
     // MARK: - Body
     var body: some View {
         TimelineView(.periodic(from: viewModel.restStartDate ?? .now, by: 1.0)) { context in
-            let remaining = viewModel.restRemaining(at: context.date)
-            let progress = viewModel.restProgress(at: context.date)
+            // What comes next is the first thing to go when large text leaves no room for it.
+            FittingScrollView(variants: [true, false]) { showsNextSet in
+                VStack {
+                    RestRingView(
+                        remaining: viewModel.restRemaining(at: context.date),
+                        duration: viewModel.restDuration,
+                        progress: viewModel.restProgress(at: context.date)
+                    )
+                    .frame(maxHeight: .infinity)
 
-            VStack(spacing: 16) {
-                VStack(spacing: 4) {
-                    Text("Rest")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                    if showsNextSet {
+                        Text(viewModel.nextSetSummary)
+                            .appFont(.caption)
+                            .foregroundStyle(.textSecondary)
+                            .multilineTextAlignment(.center)
+                    }
 
-                    Text(formatTime(remaining))
-                        .font(.system(.largeTitle, design: .rounded))
-                        .fontWeight(.bold)
-                        .monospacedDigit()
-                        .accessibilityIdentifier(WatchAccessibilityID.Rest.countdown)
+                    Button("Skip", action: viewModel.skipRest)
+                        .buttonStyle(.secondaryAction)
+                        .dimmedInAlwaysOn()
+                        .accessibilityLabel("Skip rest")
+                        .accessibilityIdentifier(WatchAccessibilityID.Rest.skip)
                 }
-                .frame(maxHeight: .infinity)
-
-                skipButton(progress: progress)
+                .frame(maxWidth: .infinity)
+                .scenePadding(.horizontal)
             }
         }
     }
-
-    // MARK: - Private Views
-    @ViewBuilder
-    private func skipButton(progress: Double) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-
-        Button {
-            viewModel.skipRest()
-        } label: {
-            Text("Skip")
-                .font(.body)
-                .fontWeight(.semibold)
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .frame(height: 44)
-                .background {
-                    ZStack(alignment: .leading) {
-                        Color.white.opacity(0.15)
-
-                        GeometryReader { geo in
-                            Color.accentMuted
-                                .frame(width: geo.size.width * CGFloat(min(progress, 1.0)))
-                                .animation(.linear(duration: 1), value: progress)
-                        }
-                    }
-                }
-                .clipShape(shape)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(WatchAccessibilityID.Rest.skip)
-    }
-
-    // MARK: - Private Methods
-    private func formatTime(_ interval: TimeInterval) -> String {
-        let minutes = Int(interval) / 60
-        let seconds = Int(interval) % 60
-        return String(format: "%d:%02d", minutes, seconds)
-    }
 }
+
+// MARK: - Previews
+#if DEBUG
+#Preview {
+    var progress = WorkoutProgress(template: .mockedWorkoutTemplate, startDate: .now)
+    _ = progress.logSet(reps: 12, weight: 60, at: .now)
+    return RestTimerView(viewModel: ExerciseTrackingViewModel(workoutManager: .preview(progress: progress)))
+}
+#endif
