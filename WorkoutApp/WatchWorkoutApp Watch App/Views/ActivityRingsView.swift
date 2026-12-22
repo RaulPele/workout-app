@@ -5,33 +5,20 @@
 //  Created by Raul Pele on 11.05.2023.
 //
 
-import Foundation
 import HealthKit
 import SwiftUI
 
+/// Apple's Activity rings for one day, empty until `summary` is set. VoiceOver doesn't see this view, so
+/// describe the rings next to it.
 struct ActivityRingsView: WKInterfaceObjectRepresentable {
 
-    let healthStore: HKHealthStore
+    let summary: HKActivitySummary?
 
-    func makeWKInterfaceObject(context: Context) -> some WKInterfaceObject {
-        let activityRingsObject = WKInterfaceActivityRing()
-
-        let calendar = Calendar.current
-        var components = calendar.dateComponents([.era, .year, .month, .day], from: Date())
-        components.calendar = calendar
-
-        let predicate = HKQuery.predicateForActivitySummary(with: components)
-        let query = HKActivitySummaryQuery(predicate: predicate) { query, summaries, error in
-            Task { @MainActor in
-                activityRingsObject.setActivitySummary(summaries?.first, animated: true)
-            }
-        }
-
-        healthStore.execute(query)
-
-        return activityRingsObject
+    func makeWKInterfaceObject(context: Context) -> WKInterfaceActivityRing {
+        WKInterfaceActivityRing()
     }
 
-    func updateWKInterfaceObject(_ wkInterfaceObject: WKInterfaceObjectType, context: Context) {
+    func updateWKInterfaceObject(_ activityRing: WKInterfaceActivityRing, context: Context) {
+        activityRing.setActivitySummary(summary, animated: true)
     }
 }

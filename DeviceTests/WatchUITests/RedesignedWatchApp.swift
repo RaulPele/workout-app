@@ -151,16 +151,13 @@ struct RedesignedWatchApp {
     }
 
     // MARK: - Unfinished workout
-    /// The message of the prompt that offers a workout from before the app closed, if it's showing.
-    /// SwiftUI drops identifiers inside an alert, so while the prompt is one, its wording identifies it.
+    /// The message of the screen that offers a workout from before the app closed, if it's showing.
     func unfinishedPrompt(_ screen: [ScreenElement]) -> ScreenElement? {
-        screen.first(id: ID.UnfinishedWorkout.message) ?? screen.first { $0.label.contains("logged sets") }
+        screen.first(id: ID.UnfinishedWorkout.message)
     }
 
     func resumeUnfinishedWorkout() throws {
-        let identified = app.buttons[ID.UnfinishedWorkout.resume]
-        let button = identified.exists ? identified : app.buttons["Resume"]
-        try test.require(button, "Resume in the unfinished workout prompt", in: app).tap()
+        try test.require(app.buttons[ID.UnfinishedWorkout.resume], "Resume on the unfinished workout screen", in: app).tap()
     }
 
     // MARK: - Screen checks

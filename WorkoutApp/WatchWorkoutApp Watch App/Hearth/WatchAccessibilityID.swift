@@ -32,8 +32,6 @@ enum WatchAccessibilityID {
     }
 
     // MARK: - Unfinished Workout
-    /// Not in use yet: the prompt is still a system alert, and SwiftUI drops identifiers inside one.
-    /// The tests look for these first and fall back to the alert's wording.
     enum UnfinishedWorkout {
         /// Its label has to keep the number of logged sets.
         static let message = "unfinishedWorkout.message"
@@ -84,6 +82,10 @@ enum WatchAccessibilityID {
         static let totalTime = "summary.totalTime"
         /// The first number in its label or value has to be the count.
         static let setsLogged = "summary.setsLogged"
+        static let volume = "summary.volume"
+        static let activeEnergy = "summary.activeEnergy"
+        static let averageHeartRate = "summary.averageHeartRate"
+        static let activity = "summary.activity"
         static let done = "summary.done"
     }
 }

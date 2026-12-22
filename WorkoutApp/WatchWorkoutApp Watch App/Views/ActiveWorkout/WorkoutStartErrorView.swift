@@ -15,31 +15,46 @@ struct WorkoutStartErrorView: View {
 
     // MARK: - Body
     var body: some View {
-        ScrollView {
-            VStack(spacing: 8) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.title2)
-                    .foregroundStyle(.yellow)
-
-                Text("Couldn't Start Workout")
-                    .font(.headline)
-                    .multilineTextAlignment(.center)
-                    .accessibilityIdentifier(WatchAccessibilityID.StartError.message)
-
-                Text(message)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-
-                Button("Try Again", action: onRetry)
-                    .tint(Color.accent)
-                    .accessibilityIdentifier(WatchAccessibilityID.StartError.retry)
-
-                Button("Back", role: .cancel, action: onCancel)
-                    .accessibilityIdentifier(WatchAccessibilityID.StartError.back)
+        StatusMessageView(
+            systemImage: "exclamationmark.triangle.fill",
+            title: "Couldn't start",
+            message: message,
+            accessibilityID: WatchAccessibilityID.StartError.message
+        ) {
+            // Side by side, so both show without scrolling at 40 mm; stacked if they ever don't fit.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    StartErrorBackButton(action: onCancel)
+                    StartErrorRetryButton(action: onRetry)
+                }
+                VStack {
+                    StartErrorRetryButton(action: onRetry)
+                    StartErrorBackButton(action: onCancel)
+                }
             }
-            .scenePadding()
         }
+    }
+}
+
+// MARK: - StartErrorRetryButton
+private struct StartErrorRetryButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button("Retry", action: action)
+            .buttonStyle(.primaryAction)
+            .accessibilityIdentifier(WatchAccessibilityID.StartError.retry)
+    }
+}
+
+// MARK: - StartErrorBackButton
+private struct StartErrorBackButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button("Back", role: .cancel, action: action)
+            .buttonStyle(.secondaryAction)
+            .accessibilityIdentifier(WatchAccessibilityID.StartError.back)
     }
 }
 
