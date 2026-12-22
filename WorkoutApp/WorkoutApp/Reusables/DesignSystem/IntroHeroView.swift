@@ -34,6 +34,7 @@ struct IntroHeroView: View {
                     .frame(width: 470, height: 420)
                     .allowsHitTesting(false)
             }
+            .padding(.bottom, 26)
             .accessibilityHidden(true)
     }
 }

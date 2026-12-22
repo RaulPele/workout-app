@@ -9,11 +9,11 @@ import Foundation
 
 // MARK: - HomeStreakSummary
 /// What Home's streak card says: the streak, how hot it burns and what keeps it lit, or that the
-/// fire burned down. From `WorkoutStats.trainingStreak()` and `streakHeat()`.
+/// dragon dozed off. From `WorkoutStats.trainingStreak()` and `streakHeat()`.
 struct HomeStreakSummary: Equatable {
 
     // MARK: - Properties
-    /// "12-day streak", "The fire burned down".
+    /// "12-day streak", "Your dragon dozed off".
     let title: String
     /// "Burning gold. Train by Thursday to keep it lit."
     let message: String
@@ -47,26 +47,20 @@ struct HomeStreakSummary: Equatable {
             message = "\(Self.flameText(for: heat.band)) \(Self.nextStepText(for: streak, calendar: calendar))"
         } else if let days = streak.daysWithoutTraining {
             isLit = false
-            title = "The fire burned down"
-            message = "\(days.formatted()) days without a workout. One workout lights it again."
+            title = "Your dragon dozed off"
+            message = "\(days.formatted()) days without a workout. One workout wakes him up."
         } else {
             // Sessions, but none with a logged set.
             isLit = false
-            title = "The fire isn't lit yet"
-            message = "A workout with at least one logged set lights it."
+            title = "Your dragon hasn't hatched"
+            message = "A workout with at least one logged set hatches him."
         }
     }
 
     // MARK: - Private Methods
-    /// A streak only gets down to embers by cooling: a new one starts out warm.
+    /// "Burning gold."
     private static func flameText(for band: HeatBand) -> String {
-        switch band {
-        case .embers: "Down to embers."
-        case .warm: "Glowing warm."
-        case .gold: "Burning gold."
-        case .whiteHot: "Burning white-hot."
-        case .blue: "Blue flame. This is as hot as it gets."
-        }
+        band == .blue ? "\(band.flameText). This is as hot as it gets." : "\(band.flameText)."
     }
 
     private static func nextStepText(for streak: TrainingStreak, calendar: Calendar) -> String {

@@ -20,14 +20,21 @@ enum HomeContent: Equatable {
     case noSessions
     /// At least one session ever: the streak card and the "This week" card. `offersNewWorkout`
     /// when there are no workouts left to start on the Watch.
-    case week(HomeWeekSummary, streak: HomeStreakSummary, offersNewWorkout: Bool)
+    case week(HomeWeekSummary, streak: HomeStreakSummary, dragon: Dragon, offersNewWorkout: Bool)
 
     // MARK: - Initializers
     /// - Parameters:
     ///   - stats: `nil` until the first stats arrive.
+    ///   - dragonState: what the dragon wears.
     ///   - workoutCount: `nil` until the workouts have loaded, or when they couldn't be.
     ///   - workoutsFailedToLoad: the workouts couldn't be loaded, so their count is unknown.
-    init(stats: WorkoutStats?, workoutCount: Int?, workoutsFailedToLoad: Bool, loadErrorMessage: String?) {
+    init(
+        stats: WorkoutStats?,
+        dragonState: DragonState,
+        workoutCount: Int?,
+        workoutsFailedToLoad: Bool,
+        loadErrorMessage: String?
+    ) {
         guard let stats else {
             self = loadErrorMessage.map { .loadError(message: $0) } ?? .loading
             return
@@ -45,6 +52,7 @@ enum HomeContent: Equatable {
             self = .week(
                 HomeWeekSummary(comparison: stats.weekComparison(), now: stats.now, calendar: stats.calendar),
                 streak: HomeStreakSummary(streak: streak, heat: StreakHeat(streak: streak), calendar: stats.calendar),
+                dragon: Dragon(stats: stats, state: dragonState),
                 offersNewWorkout: workoutCount == 0
             )
         }

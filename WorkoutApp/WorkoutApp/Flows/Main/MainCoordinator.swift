@@ -24,7 +24,9 @@ struct MainCoordinatorView: View {
                 NavigationStack(path: $homeNavigationManager.path) {
                     HomeWrapper(
                         statsService: dependencyContainer.workoutStatsService,
-                        workoutTemplateRepository: dependencyContainer.workoutTemplateRepository
+                        workoutTemplateRepository: dependencyContainer.workoutTemplateRepository,
+                        dragonRepository: dependencyContainer.dragonStateRepository,
+                        navigationManager: homeNavigationManager
                     )
                 }
             }
@@ -55,6 +57,7 @@ struct MainCoordinatorView: View {
                         statsService: dependencyContainer.workoutStatsService,
                         workoutRepository: dependencyContainer.workoutRepository,
                         heartRateProvider: dependencyContainer.heartRateProvider,
+                        dragonRepository: dependencyContainer.dragonStateRepository,
                         navigationManager: progressNavigationManager
                     )
                 }
@@ -65,19 +68,50 @@ struct MainCoordinatorView: View {
 }
 
 // MARK: - HomeWrapper
-/// The Home tab's stack root. Nothing pushes from it yet.
+/// The Home tab's stack: Home at the root, which pushes the dragon's screen (the streak card).
 private struct HomeWrapper: View {
+    let statsService: any WorkoutStatsServiceProtocol
+    let dragonRepository: any DragonStateRepositoryProtocol
     @State private var viewModel: HomeViewModel
 
-    init(statsService: any WorkoutStatsServiceProtocol, workoutTemplateRepository: any WorkoutRepository) {
+    init(
+        statsService: any WorkoutStatsServiceProtocol,
+        workoutTemplateRepository: any WorkoutRepository,
+        dragonRepository: any DragonStateRepositoryProtocol,
+        navigationManager: HomeNavigationManager
+    ) {
+        self.statsService = statsService
+        self.dragonRepository = dragonRepository
         self._viewModel = State(wrappedValue: HomeViewModel(
             statsService: statsService,
-            workoutRepository: workoutTemplateRepository
+            workoutRepository: workoutTemplateRepository,
+            dragonRepository: dragonRepository,
+            navigationManager: navigationManager
         ))
     }
 
     var body: some View {
         HomeView(viewModel: viewModel)
+            .navigationDestination(for: DragonRoute.self) { _ in
+                YourDragonWrapper(statsService: statsService, dragonRepository: dragonRepository)
+            }
+    }
+}
+
+// MARK: - YourDragonWrapper
+/// The dragon's screen, pushed from Home.
+private struct YourDragonWrapper: View {
+    @State private var viewModel: YourDragonViewModel
+
+    init(statsService: any WorkoutStatsServiceProtocol, dragonRepository: any DragonStateRepositoryProtocol) {
+        self._viewModel = State(wrappedValue: YourDragonViewModel(
+            statsService: statsService,
+            dragonRepository: dragonRepository
+        ))
+    }
+
+    var body: some View {
+        YourDragonView(viewModel: viewModel)
     }
 }
 
@@ -97,6 +131,7 @@ private struct ProgressWrapper: View {
         statsService: any WorkoutStatsServiceProtocol,
         workoutRepository: any WorkoutSessionRepository,
         heartRateProvider: any HeartRateProvider,
+        dragonRepository: any DragonStateRepositoryProtocol,
         navigationManager: WorkoutSessionsNavigationManager
     ) {
         self.statsService = statsService
@@ -105,6 +140,7 @@ private struct ProgressWrapper: View {
         self.navigationManager = navigationManager
         self._viewModel = State(wrappedValue: ProgressOverviewViewModel(
             statsService: statsService,
+            dragonRepository: dragonRepository,
             navigationManager: navigationManager
         ))
     }

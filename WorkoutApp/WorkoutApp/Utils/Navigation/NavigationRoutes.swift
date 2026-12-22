@@ -25,6 +25,9 @@ struct WorkoutTemplateDetailRoute: Hashable {
     let workoutId: UUID
 }
 
+/// Navigation route for the "Your dragon" screen, which Home pushes from its streak card
+struct DragonRoute: Hashable {}
+
 /// Navigation route for the Sessions list (every logged session, week by week), which the
 /// Progress tab pushes from "All sessions"
 struct SessionListRoute: Hashable {}

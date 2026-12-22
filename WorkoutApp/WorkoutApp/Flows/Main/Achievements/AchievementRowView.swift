@@ -68,17 +68,9 @@ struct AchievementRowView: View {
 private struct AchievementProgressView: View {
     let item: AchievementItem
 
-    @ScaledMetric(relativeTo: .caption) private var barHeight: CGFloat = 6
-
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Capsule()
-                .fill(Color.track)
-                .overlay {
-                    AchievementBarFill(fraction: item.fraction)
-                        .fill(Color.accent)
-                }
-                .frame(height: min(barHeight, 12))
+            ProgressBarView(fraction: item.fraction, height: 6)
 
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
@@ -109,18 +101,6 @@ private struct AchievementProgressView: View {
             Text(rewardText)
                 .foregroundStyle(.textAccent)
         }
-    }
-}
-
-// MARK: - AchievementBarFill
-/// The filled part of the bar. Nothing at zero, and never shorter than it's high above that.
-private struct AchievementBarFill: Shape {
-    var fraction: Double
-
-    func path(in rect: CGRect) -> Path {
-        guard fraction > 0 else { return Path() }
-        let width = max(rect.height, rect.width * fraction)
-        return Capsule().path(in: CGRect(x: rect.minX, y: rect.minY, width: width, height: rect.height))
     }
 }
 

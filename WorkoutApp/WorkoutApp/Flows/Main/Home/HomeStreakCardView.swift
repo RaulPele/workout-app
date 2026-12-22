@@ -8,12 +8,14 @@
 import SwiftUI
 
 // MARK: - HomeStreakCardView
-/// The streak card above "This week": a flame, the streak and what keeps it lit, and how hot it
-/// burns. At accessibility text sizes the flame goes above the text.
+/// The streak card above "This week": the dragon, the streak and what keeps it lit, and how hot
+/// his heart burns. Opens his own screen. At accessibility text sizes he goes above the text.
 struct HomeStreakCardView: View {
 
     // MARK: - Properties
     let summary: HomeStreakSummary
+    let dragon: Dragon
+    let onOpen: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -21,35 +23,53 @@ struct HomeStreakCardView: View {
     var body: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 10))
 
-        layout {
-            HomeStreakFlameView(isLit: summary.isLit)
+        Button(action: onOpen) {
+            layout {
+                DragonView(dragon: dragon, size: 118)
+                    .background {
+                        DragonGlowView(heat: dragon.heat, opacity: 0.22)
+                            .frame(width: 200, height: 180)
+                    }
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text(summary.title)
-                    .appFont(.stat)
-                    .foregroundStyle(summary.isLit ? Color.accent : Color.textPrimary)
-                    .contentTransition(.numericText())
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(summary.title)
+                        .appFont(.stat)
+                        .foregroundStyle(summary.isLit ? Color.accent : Color.textPrimary)
+                        .contentTransition(.numericText())
 
-                Text(summary.message)
-                    .appFont(.body)
-                    .foregroundStyle(.textSecondary)
+                    Text(summary.message)
+                        .appFont(.body)
+                        .foregroundStyle(.textSecondary)
 
-                HeatBarView(heat: summary.heat)
-                    .padding(.top, 2)
+                    ProgressBarView(fraction: Double(summary.heat.value) / 100, color: summary.heat.color)
+                        .animation(.snappy, value: summary.heat)
+                        .padding(.top, 2)
 
-                HeatCaptionView(heatText: summary.heatText)
+                    HeatCaptionView(heatText: summary.heatText)
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardStyle(
+                padding: EdgeInsets(
+                    top: 12,
+                    leading: dynamicTypeSize.isAccessibilitySize ? 16 : 8,
+                    bottom: 12,
+                    trailing: 16
+                )
+            )
+            // His glow is larger than his place on the card.
+            .clipShape(.rect(cornerRadius: CardStyle.cornerRadius, style: .continuous))
         }
-        .cardStyle()
-        // The flame's glow is larger than its place on the card.
-        .clipShape(.rect(cornerRadius: CardStyle.cornerRadius, style: .continuous))
+        .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(summary.accessibilityLabel)
+        .accessibilityLabel("\(summary.accessibilityLabel) \(dragon.accessibilityLabel).")
         .accessibilityValue(summary.accessibilityValue)
+        .accessibilityHint("Opens your dragon")
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -78,14 +98,15 @@ private struct HeatCaptionView: View {
     }
 }
 
-// MARK: - Preview Data
-extension HomeStreakSummary {
+// MARK: - Previews
+/// The card on Tuesday 22 December 2026, for a streak of `length` days whose latest workout was
+/// `daysAgo` days before.
+private struct HomeStreakCardPreview: View {
+    var stats: WorkoutStats
 
-    /// The card on Tuesday 22 December 2026, for a streak of `length` days whose latest workout
-    /// was `daysAgo` days before.
-    static func preview(length: Int, lastWorkoutDaysAgo daysAgo: Int) -> HomeStreakSummary {
+    init(length: Int, lastWorkoutDaysAgo daysAgo: Int) {
         let now = Date(timeIntervalSince1970: 1_797_951_600)
-        let stats = WorkoutStats(
+        stats = WorkoutStats(
             sessions: SampleHistory.streakSessions(
                 from: SampleHistory.templates(),
                 length: length,
@@ -94,61 +115,52 @@ extension HomeStreakSummary {
             ),
             now: now
         )
-        return HomeStreakSummary(streak: stats.trainingStreak(), heat: stats.streakHeat(), calendar: stats.calendar)
+    }
+
+    init(stats: WorkoutStats) {
+        self.stats = stats
+    }
+
+    var body: some View {
+        HomeStreakCardView(
+            summary: HomeStreakSummary(
+                streak: stats.trainingStreak(),
+                heat: stats.streakHeat(),
+                calendar: stats.calendar
+            ),
+            dragon: Dragon(stats: stats, state: DragonState()),
+            onOpen: {}
+        )
+        .padding(20)
+        .frame(maxHeight: .infinity)
+        .background(Color.appBackground)
     }
 }
 
-// MARK: - Previews
 #Preview("Trained today") {
-    HomeStreakCardView(summary: .preview(length: 12, lastWorkoutDaysAgo: 0))
-        .padding(20)
-        .frame(maxHeight: .infinity)
-        .background(Color.appBackground)
+    HomeStreakCardPreview(length: 12, lastWorkoutDaysAgo: 0)
 }
 
 #Preview("Rest day") {
-    HomeStreakCardView(summary: .preview(length: 12, lastWorkoutDaysAgo: 2))
-        .padding(20)
-        .frame(maxHeight: .infinity)
-        .background(Color.appBackground)
+    HomeStreakCardPreview(length: 12, lastWorkoutDaysAgo: 2)
 }
 
 #Preview("Last day") {
-    HomeStreakCardView(summary: .preview(length: 12, lastWorkoutDaysAgo: 4))
-        .padding(20)
-        .frame(maxHeight: .infinity)
-        .background(Color.appBackground)
+    HomeStreakCardPreview(length: 12, lastWorkoutDaysAgo: 4)
 }
 
 #Preview("Blue") {
-    HomeStreakCardView(summary: .preview(length: 30, lastWorkoutDaysAgo: 1))
-        .padding(20)
-        .frame(maxHeight: .infinity)
-        .background(Color.appBackground)
+    HomeStreakCardPreview(length: 30, lastWorkoutDaysAgo: 1)
 }
 
 #Preview("First day") {
-    HomeStreakCardView(summary: .preview(length: 1, lastWorkoutDaysAgo: 0))
-        .padding(20)
-        .frame(maxHeight: .infinity)
-        .background(Color.appBackground)
+    HomeStreakCardPreview(length: 1, lastWorkoutDaysAgo: 0)
 }
 
 #Preview("Ended") {
-    HomeStreakCardView(summary: .preview(length: 12, lastWorkoutDaysAgo: 5))
-        .padding(20)
-        .frame(maxHeight: .infinity)
-        .background(Color.appBackground)
+    HomeStreakCardPreview(length: 12, lastWorkoutDaysAgo: 5)
 }
 
 #Preview("No logged sets yet") {
-    let stats = WorkoutStats.empty
-    HomeStreakCardView(summary: HomeStreakSummary(
-        streak: stats.trainingStreak(),
-        heat: stats.streakHeat(),
-        calendar: stats.calendar
-    ))
-    .padding(20)
-    .frame(maxHeight: .infinity)
-    .background(Color.appBackground)
+    HomeStreakCardPreview(stats: .empty)
 }

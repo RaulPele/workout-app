@@ -1,0 +1,176 @@
+//
+//  DragonView.swift
+//  WorkoutApp
+//
+//  Created by Raul Pele on 22.12.2026.
+//
+
+import SwiftUI
+
+// MARK: - DragonView
+/// The dragon, alive: he breathes, blinks and flickers, and sleeps when his heart is down to
+/// embers. `size` is the square he stands in at his tallest. The room above him for jumps and
+/// sparks reaches past it, so clip him only where he can't jump.
+///
+/// He stops while nobody can see him. With Reduce Motion he holds still and doesn't react.
+struct DragonView: View {
+
+    // MARK: - Properties
+    let dragon: Dragon
+    let size: CGFloat
+    /// Played once for each new value, or when he first appears with one.
+    var reaction: DragonReaction?
+    /// Whether a tap pokes him.
+    var isPokable = false
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+
+    @State private var animation = DragonAnimation()
+    @State private var isOnScreen = false
+    @State private var isScrolledIntoView = true
+    /// The look he holds still in, with Reduce Motion.
+    @State private var heldDragon: Dragon?
+
+    // MARK: - Computed Properties
+    private var isVisible: Bool {
+        isOnScreen && isScrolledIntoView && scenePhase != .background
+    }
+
+    private var isHoldingStill: Bool {
+        reduceMotion && heldDragon == dragon
+    }
+
+    /// With Reduce Motion he shows up once he's still.
+    private var isReady: Bool {
+        animation.rive != nil && (!reduceMotion || heldDragon != nil)
+    }
+
+    // MARK: - Body
+    var body: some View {
+        Color.clear
+            .frame(width: size, height: size)
+            .overlay(alignment: .bottom) {
+                if animation.didFail {
+                    DragonStillView(stage: dragon.stage, clothing: dragon.outfit.mainClothing)
+                } else {
+                    let side = size * DragonArtboard.side / DragonArtboard.standingSide
+                    DragonCanvasView(animation: animation, isPaused: !isVisible || isHoldingStill)
+                        .frame(width: side, height: side)
+                        .mask { DragonGroundFadeView(height: side * DragonArtboard.groundFade / DragonArtboard.side) }
+                        .offset(y: side * DragonArtboard.ground / DragonArtboard.side)
+                        .opacity(isReady ? 1 : 0)
+                        .animation(.easeOut(duration: 0.2), value: isReady)
+                }
+            }
+            .allowsHitTesting(isPokable && !reduceMotion)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(dragon.accessibilityLabel)
+            .accessibilityAddTraits(.isImage)
+            .onAppear { isOnScreen = true }
+            .onDisappear { isOnScreen = false }
+            .onScrollVisibilityChange(threshold: 0.05) { isScrolledIntoView = $0 }
+            .task {
+                await animation.load(dragon)
+            }
+            .task(id: animation.rive != nil) {
+                await greet()
+            }
+            .task(id: HoldRequest(dragon: dragon, canMove: animation.rive != nil && isVisible && reduceMotion)) {
+                await holdStill()
+            }
+            .onChange(of: dragon) { _, dragon in
+                animation.update(to: dragon)
+            }
+            .onChange(of: reaction) { _, reaction in
+                if let reaction, !reduceMotion {
+                    animation.play(reaction)
+                }
+            }
+    }
+
+    // MARK: - Private Methods
+    /// Catches up with whatever changed while he was loading, and plays the reaction he came with
+    /// once he's had a moment to settle.
+    private func greet() async {
+        guard animation.rive != nil else { return }
+        animation.update(to: dragon)
+        guard let reaction, !reduceMotion else { return }
+        try? await Task.sleep(for: .seconds(0.4))
+        if !Task.isCancelled {
+            animation.play(reaction)
+        }
+    }
+
+    /// With Reduce Motion, lets a new look blend in and then stops him there.
+    private func holdStill() async {
+        guard reduceMotion, animation.rive != nil, isVisible, heldDragon != dragon else { return }
+        try? await Task.sleep(for: .seconds(0.6))
+        if !Task.isCancelled {
+            heldDragon = dragon
+        }
+    }
+}
+
+// MARK: - DragonArtboard
+/// The Rive artboard's measures: a 640-point square, with him standing near the bottom.
+private enum DragonArtboard {
+    static let side: CGFloat = 640
+    /// The square around the young dragon, the tallest. Smaller stages take up less of it, so he
+    /// grows from one to the next.
+    static let standingSide: CGFloat = 465
+    /// Under his feet.
+    static let ground: CGFloat = 10
+    /// The bottom strip his shadow fades out over.
+    static let groundFade: CGFloat = 18
+}
+
+// MARK: - DragonGroundFadeView
+/// Fades out the artboard's bottom edge, which would cut his shadow off in a straight line.
+private struct DragonGroundFadeView: View {
+    let height: CGFloat
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Color.black
+            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                .frame(height: height)
+        }
+    }
+}
+
+// MARK: - HoldRequest
+/// When he has to be stopped again: for a new look, or once he can be seen.
+private struct HoldRequest: Equatable {
+    let dragon: Dragon
+    let canMove: Bool
+}
+
+// MARK: - DragonOutfit
+private extension DragonOutfit {
+    /// What a still image shows of it: his headwear first.
+    var mainClothing: DragonClothing? {
+        DragonClothing.allCases.first { wears($0) }
+    }
+}
+
+// MARK: - Previews
+#Preview("Stages") {
+    VStack(spacing: 40) {
+        ForEach([DragonStage.egg, .hatchling, .young]) { stage in
+            DragonView(dragon: Dragon(stage: stage, heat: StreakHeat(value: 66)), size: 160, isPokable: true)
+        }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(Color.appBackground)
+}
+
+#Preview("Heat") {
+    LazyVGrid(columns: [GridItem(), GridItem()], spacing: 40) {
+        ForEach([8, 25, 50, 66, 85, 100], id: \.self) { heat in
+            DragonView(dragon: Dragon(stage: .young, heat: StreakHeat(value: heat)), size: 150)
+        }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(Color.appBackground)
+}

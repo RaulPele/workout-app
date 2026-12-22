@@ -8,30 +8,24 @@
 import SwiftUI
 
 // MARK: - ProgressInsightRowView
-/// The insight card's content: an accent icon where the dragon will go (phase 5), a line of
-/// text and a caption, and a chevron when it opens something.
+/// The insight card's content: the dragon, a line of text and a caption, and a chevron when it
+/// opens something.
 struct ProgressInsightRowView: View {
 
     // MARK: - Properties
     let title: String
     let subtitle: String
-    let systemImage: String
-    /// The dimmer look for the neutral line, when no lift stands out.
-    var isMuted = false
+    let dragon: Dragon?
+    var reaction: DragonReaction?
     var showsChevron = false
-
-    @ScaledMetric(relativeTo: .title) private var iconSize: CGFloat = 52
 
     // MARK: - Body
     var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: systemImage)
-                .font(.title3)
-                .fontWeight(.semibold)
-                .foregroundStyle(isMuted ? Color.textSecondary : Color.accent)
-                .frame(width: min(iconSize, 88), height: min(iconSize, 88))
-                .background(isMuted ? Color.surfaceRaised : Color.accent.opacity(0.14), in: .circle)
-                .accessibilityHidden(true)
+        HStack(spacing: 12) {
+            if let dragon {
+                DragonView(dragon: dragon, size: 80, reaction: reaction)
+                    .accessibilityHidden(true)
+            }
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -55,24 +49,24 @@ struct ProgressInsightRowView: View {
                     .accessibilityHidden(true)
             }
         }
-        .cardStyle(padding: EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 16))
+        .cardStyle(padding: EdgeInsets(top: 10, leading: 8, bottom: 10, trailing: 16))
     }
 }
 
 // MARK: - Previews
 #Preview {
+    let dragon = Dragon(stage: .hatchling, heat: StreakHeat(value: 66))
     VStack(spacing: 14) {
         ProgressInsightRowView(
             title: "Barbell Squat is up 9 kg in 8 weeks.",
             subtitle: "Your fastest-improving lift",
-            systemImage: "chart.line.uptrend.xyaxis",
+            dragon: dragon,
             showsChevron: true
         )
         ProgressInsightRowView(
             title: "No lift is trending up yet",
             subtitle: "Your fastest-improving lift shows here once a lift with 3 sessions in this range gets stronger.",
-            systemImage: "chart.line.flattrend.xyaxis",
-            isMuted: true
+            dragon: dragon
         )
     }
     .padding(20)

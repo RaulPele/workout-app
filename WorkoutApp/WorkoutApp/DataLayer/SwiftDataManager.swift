@@ -38,6 +38,7 @@ actor SwiftDataManager {
             WorkoutSessionDTO.self,
             ExerciseDefinitionDTO.self,
             UserExerciseDefinitionDTO.self,
+            DragonStateDTO.self,
         ])
         
         
