@@ -76,7 +76,7 @@ struct DeveloperView: View {
 
                 DeveloperActionCardView(
                     title: "Finish a workout now",
-                    message: "Saves a session ending now through the inbox a watch session takes, so it lands at the top of History.",
+                    message: "Saves a session ending now through the inbox a watch session takes, so Workout complete shows it once this screen is closed.",
                     buttonTitle: "Finish \(viewModel.selectedTemplate?.name ?? "workout")",
                     isDisabled: viewModel.isWorking || viewModel.selectedTemplate == nil
                 ) {
@@ -131,9 +131,11 @@ struct DeveloperView: View {
                 templateRepository: MockedWorkoutRepository(),
                 libraryRepository: MockedUserExerciseLibraryRepository(),
                 statsService: MockedWorkoutStatsService(),
+                dragonRepository: MockedDragonStateRepository(),
                 sampleStore: SampleDataStore(fileURL: .temporaryDirectory.appending(path: "preview-sample-data.json")),
                 sessionInbox: WorkoutSessionInbox(
                     repository: MockedWorkoutSessionRepository(),
+                    dragonRepository: MockedDragonStateRepository(),
                     directory: .temporaryDirectory.appending(path: "PreviewInbox", directoryHint: .isDirectory)
                 )
             )

@@ -47,7 +47,7 @@ final class SessionDetailViewModel {
     var stats: [StatItem] {
         [
             StatItem(label: "Duration", value: session.resolvedDuration?.clockFormatted),
-            StatItem(label: "Sets", value: setsText),
+            StatItem(label: "Sets", value: session.setsText),
             StatItem(label: "Volume", value: session.volume > 0 ? session.volume.volumeFormatted : nil),
             StatItem(label: "Avg heart rate", value: Self.healthValue(session.averageHeartRate).map { "\($0) bpm" }),
             StatItem(label: "Active calories", value: Self.healthValue(session.activeCalories).map { "\($0) kcal" })
@@ -116,13 +116,6 @@ final class SessionDetailViewModel {
                 record: stats?.record(of: performedExercise.exercise.definition, inSessionWithID: session.id)
             )
         }
-    }
-
-    /// "18" when every planned set was logged, "17/18" when the session stopped short.
-    private var setsText: String {
-        let completed = session.completedSetCount
-        let planned = session.plannedSetCount
-        return completed < planned ? "\(completed)/\(planned)" : "\(completed)"
     }
 
     /// `nil` when HealthKit has nothing for this session, e.g. the watch couldn't save it.

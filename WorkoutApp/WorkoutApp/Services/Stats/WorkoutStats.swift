@@ -332,6 +332,11 @@ struct WorkoutStats: Sendable {
         DragonStage(workoutCount: loggedWorkoutCount)
     }
 
+    /// The stage without these sessions.
+    func dragonStage(without sessionIDs: Set<UUID>) -> DragonStage {
+        DragonStage(workoutCount: sessions.count { $0.hasLoggedSets && !sessionIDs.contains($0.id) })
+    }
+
     // MARK: - Achievements
     /// Every achievement with its progress and, once earned, the workout that unlocked it, in
     /// `Achievement`'s order. The rules are in `AchievementTracker`.
@@ -442,11 +447,5 @@ private extension WorkoutSession {
     /// Sessions without any date can't be placed on a calendar or in a history.
     var hasDate: Bool {
         startDate != nil || endDate != nil
-    }
-
-    /// A session saved with nothing logged doesn't count towards the streak, the dragon or the
-    /// achievements.
-    var hasLoggedSets: Bool {
-        performedExercises.contains { !$0.sets.isEmpty }
     }
 }

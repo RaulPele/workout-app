@@ -8,8 +8,8 @@
 import Foundation
 
 // MARK: - DragonState
-/// The one thing about the dragon that's saved: what the user dressed him in. His stage and heat
-/// come from the sessions.
+/// What's saved about the dragon: what the user dressed him in, and which workouts he still has to
+/// celebrate. His stage and heat come from the sessions.
 struct DragonState: Identifiable, Equatable, Sendable {
 
     // MARK: - Properties
@@ -19,4 +19,6 @@ struct DragonState: Identifiable, Equatable, Sendable {
     var id: UUID { Self.recordID }
 
     var outfit = DragonOutfit()
+    /// The sessions that came in from the Watch and that Workout complete hasn't shown yet.
+    var unseenSessionIDs: Set<UUID> = []
 }

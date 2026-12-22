@@ -18,7 +18,6 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
 
     // MARK: - Properties
     private let workoutRepository: any WorkoutRepository
-    private let workoutSessionRepository: any WorkoutSessionRepository
     private let sessionInbox: WorkoutSessionInbox
 
     private let session = WCSession.default
@@ -33,10 +32,13 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
 
     // MARK: - Initializers
     init(workoutRepository: any WorkoutRepository,
-         workoutSessionRepository: any WorkoutSessionRepository) {
+         workoutSessionRepository: any WorkoutSessionRepository,
+         dragonStateRepository: any DragonStateRepositoryProtocol) {
         self.workoutRepository = workoutRepository
-        self.workoutSessionRepository = workoutSessionRepository
-        self.sessionInbox = WorkoutSessionInbox(repository: workoutSessionRepository)
+        self.sessionInbox = WorkoutSessionInbox(
+            repository: workoutSessionRepository,
+            dragonRepository: dragonStateRepository
+        )
         super.init()
         subscribeToWorkoutsPublisher()
         configure()
@@ -98,7 +100,7 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
     /// Last resort when a session can't be written to the inbox: save it straight away.
     private func saveDirectly(_ workoutSession: WorkoutSession) async {
         do {
-            try await workoutSessionRepository.save(entity: workoutSession)
+            try await sessionInbox.saveDirectly(workoutSession)
             logger.info("Saved workout session \(workoutSession.id) directly")
         } catch {
             logger.error("Failed to save workout session \(workoutSession.id): \(error.localizedDescription)")

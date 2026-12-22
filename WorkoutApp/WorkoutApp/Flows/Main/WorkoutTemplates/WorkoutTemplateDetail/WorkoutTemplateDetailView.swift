@@ -96,6 +96,9 @@ struct WorkoutTemplateDetailView: View {
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
+        .holdsWorkoutComplete(
+            while: viewModel.isEditorPresented || viewModel.isConfirmingDeletion || viewModel.errorMessage != nil
+        )
     }
 }
 

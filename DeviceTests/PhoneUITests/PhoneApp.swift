@@ -26,6 +26,7 @@ struct PhoneApp {
         // An earlier run can have left a session open in this tab; tapping its tab again goes back.
         let allSessions = app.buttons["All sessions"]
         let atRoot = test.waitUntil(timeout: Timeout.ui, pollEvery: 2) {
+            closeWorkoutComplete()
             if allSessions.exists, allSessions.isHittable { return true }
             progressTab.tap()
             return false
@@ -33,6 +34,16 @@ struct PhoneApp {
         guard atRoot else { throw test.failure("The Progress tab never showed All sessions", app: app) }
         allSessions.tap()
         try test.require(app.staticTexts["Sessions"], "the Sessions screen", in: app)
+    }
+
+    /// Closes Workout complete, which covers the app after a workout arrives from the watch. Returns
+    /// whether it was there.
+    @discardableResult
+    func closeWorkoutComplete() -> Bool {
+        guard app.buttons["See the full session"].exists else { return false }
+        test.attachScreenshot("Workout complete")
+        app.buttons["Done"].tap()
+        return true
     }
 
     /// The row for a session: matches the template name, optionally the set count, and when start times
@@ -63,6 +74,8 @@ struct PhoneApp {
         let labels = ["Duration", "Sets", "Volume", "Avg heart rate", "Active calories"]
         var stats: [(label: String, value: String)] = []
         let opened = test.waitUntil(timeout: Timeout.ui) {
+            // It comes up just after the row does, so it can have swallowed the tap.
+            if closeWorkoutComplete(), row.isHittable { row.tap() }
             let screen = app.screen(onScreenOnly: false)
             stats = labels.compactMap { label in
                 screen.first { $0.label == label && !$0.value.isEmpty }.map { (label, $0.value) }

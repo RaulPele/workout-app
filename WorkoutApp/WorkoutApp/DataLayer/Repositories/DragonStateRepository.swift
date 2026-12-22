@@ -10,7 +10,12 @@ import Foundation
 
 // MARK: - Protocol
 /// The dragon's one saved record. `entitiesPublisher` is empty until something was saved.
-protocol DragonStateRepositoryProtocol: Repository where T == DragonState {}
+protocol DragonStateRepositoryProtocol: Repository where T == DragonState {
+    /// Changes part of the saved state. Changes wait for one another, so a new outfit and a
+    /// workout that arrives at the same moment can't overwrite each other.
+    @MainActor
+    func update(_ change: @escaping (inout DragonState) -> Void) async throws
+}
 
 extension DragonStateRepositoryProtocol {
     /// The saved state, or a new dragon's.
@@ -28,6 +33,7 @@ class DragonStateRepository: DragonStateRepositoryProtocol {
     // MARK: - Properties
     private let localDataSource = SwiftDataDataSource<DragonState>()
     private let statesSubject = CurrentValueSubject<[DragonState], Never>([])
+    @MainActor private var latestUpdate: Task<Void, Error>?
 
     var entitiesPublisher: AnyPublisher<[DragonState], Never> {
         statesSubject.eraseToAnyPublisher()
@@ -42,6 +48,20 @@ class DragonStateRepository: DragonStateRepositoryProtocol {
     func save(entity: DragonState) async throws {
         try await localDataSource.save(entity: entity)
         try await loadData()
+    }
+
+    // MARK: - DragonStateRepositoryProtocol
+    @MainActor
+    func update(_ change: @escaping (inout DragonState) -> Void) async throws {
+        let previousUpdate = latestUpdate
+        let update = Task {
+            _ = await previousUpdate?.result
+            var state = try await localDataSource.fetchAll().first ?? DragonState()
+            change(&state)
+            try await save(entity: state)
+        }
+        latestUpdate = update
+        try await update.value
     }
 }
 
@@ -74,5 +94,12 @@ class MockedDragonStateRepository: DragonStateRepositoryProtocol {
 
     func save(entity: DragonState) async throws {
         statesSubject.send([entity])
+    }
+
+    @MainActor
+    func update(_ change: @escaping (inout DragonState) -> Void) async throws {
+        var state = statesSubject.value.first ?? DragonState()
+        change(&state)
+        statesSubject.send([state])
     }
 }

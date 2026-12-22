@@ -9,6 +9,12 @@ import Foundation
 
 extension WorkoutSession {
 
+    /// A session saved with nothing logged doesn't count towards the streak, the dragon or the
+    /// achievements, and there's nothing in it to celebrate.
+    var hasLoggedSets: Bool {
+        performedExercises.contains { !$0.sets.isEmpty }
+    }
+
     /// Number of sets actually logged.
     var completedSetCount: Int {
         performedExercises.reduce(0) { $0 + $1.sets.count }
@@ -17,6 +23,11 @@ extension WorkoutSession {
     /// Number of sets the template asked for.
     var plannedSetCount: Int {
         workoutTemplate.totalSets
+    }
+
+    /// "18" when every planned set was logged, "17/18" when the session stopped short.
+    var setsText: String {
+        completedSetCount < plannedSetCount ? "\(completedSetCount)/\(plannedSetCount)" : "\(completedSetCount)"
     }
 
     /// Total weight lifted (reps × weight) in kilograms.

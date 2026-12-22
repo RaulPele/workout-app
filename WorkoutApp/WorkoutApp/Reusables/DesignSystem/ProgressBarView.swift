@@ -16,6 +16,8 @@ struct ProgressBarView: View {
     /// 0–1.
     let fraction: Double
     var color: Color = .accent
+    /// Behind the fill. Clear, to lay one bar over another.
+    var track: Color = .track
     var height: CGFloat = 8
 
     @ScaledMetric(relativeTo: .caption) private var scale: CGFloat = 1
@@ -23,7 +25,7 @@ struct ProgressBarView: View {
     // MARK: - Body
     var body: some View {
         Capsule()
-            .fill(Color.track)
+            .fill(track)
             .overlay {
                 ProgressBarFill(fraction: fraction)
                     .fill(color)

@@ -27,9 +27,8 @@ struct StatTileView: View {
 
             Text(value)
                 .appFont(.stat)
-                .lineLimit(2)
+                .lineLimit(1)
                 .minimumScaleFactor(0.5)
-                .multilineTextAlignment(.center)
                 .foregroundStyle(.textPrimary)
 
             Text(label)
@@ -38,15 +37,17 @@ struct StatTileView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
-        .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
         .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.surface, in: .rect(cornerRadius: 20, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .strokeBorder(Color.border, lineWidth: 1)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
     }
 }
 

@@ -62,11 +62,10 @@ final class YourDragonViewModel {
     func handleWardrobeTapped(_ item: WardrobeItem) async {
         guard let content, !item.isLocked else { return }
 
-        var updated = state
-        updated.outfit = content.dragon.outfit.toggling(item.clothing)
+        let outfit = content.dragon.outfit.toggling(item.clothing)
         do {
-            try await dragonRepository.save(entity: updated)
-            if updated.outfit.wears(item.clothing) {
+            try await dragonRepository.update { $0.outfit = outfit }
+            if outfit.wears(item.clothing) {
                 reaction = DragonReaction(move: .flex)
             }
         } catch {

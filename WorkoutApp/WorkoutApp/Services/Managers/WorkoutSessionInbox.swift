@@ -14,10 +14,13 @@ import Foundation
 /// delegate method returns, and the watch keeps no copy. Each session is written to disk
 /// before that method returns and is only removed once the repository has saved it, so a
 /// failed save is retried on the next `drain()` instead of losing the workout.
+///
+/// It also notes each one down for Workout complete to show.
 actor WorkoutSessionInbox {
 
     // MARK: - Properties
     private let repository: any WorkoutSessionRepository
+    private let dragonRepository: any DragonStateRepositoryProtocol
     private let directory: URL
     private let decoder = JSONDecoder()
     private let logger = CustomLogger(
@@ -31,9 +34,11 @@ actor WorkoutSessionInbox {
     // MARK: - Initializers
     init(
         repository: any WorkoutSessionRepository,
+        dragonRepository: any DragonStateRepositoryProtocol,
         directory: URL = .applicationSupportDirectory.appending(path: "PendingWorkoutSessions", directoryHint: .isDirectory)
     ) {
         self.repository = repository
+        self.dragonRepository = dragonRepository
         self.directory = directory
     }
 
@@ -61,7 +66,9 @@ actor WorkoutSessionInbox {
 
         repeat {
             needsAnotherPass = false
-            for pending in pendingSessions() {
+            let pendingSessions = pendingSessions()
+            await markUnseen(pendingSessions.map(\.session.id))
+            for pending in pendingSessions {
                 do {
                     try await repository.save(entity: pending.session)
                     try FileManager.default.removeItem(at: pending.url)
@@ -73,7 +80,24 @@ actor WorkoutSessionInbox {
         } while needsAnotherPass
     }
 
+    /// Saves a session that couldn't be written to disk.
+    func saveDirectly(_ session: WorkoutSession) async throws {
+        await markUnseen([session.id])
+        try await repository.save(entity: session)
+    }
+
     // MARK: - Private Methods
+    /// All of them before the first is saved, so the ones that arrive together are shown together.
+    /// The workouts matter more: they're saved whether or not this works.
+    private func markUnseen(_ ids: [UUID]) async {
+        guard !ids.isEmpty else { return }
+        do {
+            try await dragonRepository.update { $0.unseenSessionIDs.formUnion(ids) }
+        } catch {
+            logger.error("Failed to note \(ids.count) sessions for Workout complete: \(error.localizedDescription)")
+        }
+    }
+
     private nonisolated func fileURL(for id: UUID) -> URL {
         directory.appending(path: "\(id.uuidString).json")
     }

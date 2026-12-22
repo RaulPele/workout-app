@@ -52,6 +52,7 @@ final class DeveloperViewModel {
         templateRepository: any WorkoutRepository,
         libraryRepository: any UserExerciseLibraryRepositoryProtocol,
         statsService: any WorkoutStatsServiceProtocol,
+        dragonRepository: any DragonStateRepositoryProtocol,
         sampleStore: SampleDataStore = .shared,
         sessionInbox: WorkoutSessionInbox? = nil
     ) {
@@ -60,7 +61,10 @@ final class DeveloperViewModel {
         self.libraryRepository = libraryRepository
         self.statsService = statsService
         self.sampleStore = sampleStore
-        self.sessionInbox = sessionInbox ?? WorkoutSessionInbox(repository: sessionRepository)
+        self.sessionInbox = sessionInbox ?? WorkoutSessionInbox(
+            repository: sessionRepository,
+            dragonRepository: dragonRepository
+        )
         subscribe()
     }
 

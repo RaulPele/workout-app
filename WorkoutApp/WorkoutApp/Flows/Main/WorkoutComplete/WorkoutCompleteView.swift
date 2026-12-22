@@ -1,0 +1,162 @@
+//
+//  WorkoutCompleteView.swift
+//  WorkoutApp
+//
+//  Created by Raul Pele on 22.12.2026.
+//
+
+import SwiftUI
+
+// MARK: - WorkoutCompleteView
+/// Full screen, after a workout comes in from the Watch: the dragon's reaction, the workout in
+/// numbers, and what it did for the streak, the records and the achievements.
+struct WorkoutCompleteView: View {
+
+    // MARK: - Properties
+    let viewModel: WorkoutCompleteViewModel
+
+    @State private var hasAppeared = false
+
+    private static let dragonSize: CGFloat = 215
+
+    // MARK: - Body
+    var body: some View {
+        let content = viewModel.content
+
+        ScrollView {
+            VStack(spacing: 14) {
+                DragonView(
+                    dragon: content.dragon,
+                    size: Self.dragonSize,
+                    reaction: viewModel.reaction,
+                    previousStage: content.previousStage
+                )
+                .frame(maxWidth: .infinity)
+                .background {
+                    DragonGlowView(heat: content.dragon.heat)
+                        .padding(-40)
+                }
+
+                WorkoutCompleteHeaderView(content: content)
+                    .padding(.bottom, 4)
+
+                WorkoutCompleteStatsView(stats: content.stats)
+
+                if let streak = content.streak {
+                    WorkoutCompleteStreakCardView(streak: streak)
+                }
+
+                ForEach(content.achievements) { item in
+                    WorkoutCompleteAchievementCardView(item: item)
+                }
+
+                if !content.newBests.isEmpty {
+                    WorkoutCompleteNewBestCardView(newBests: content.newBests)
+                }
+            }
+            .padding(.horizontal, 20)
+            // Room for him to fly without disappearing behind the Dynamic Island.
+            .padding(.top, 44)
+            .padding(.bottom, 8)
+            .frame(maxWidth: 480)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 4) {
+                Button("Done", action: viewModel.handleDoneTapped)
+                    .buttonStyle(.filled)
+
+                Button(action: viewModel.handleSessionTapped) {
+                    Text("See the full session")
+                        .appFont(.headline)
+                        .foregroundStyle(.textAccent)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 24)
+            .frame(maxWidth: 480)
+            .frame(maxWidth: .infinity)
+            .bottomFadeBackground()
+        }
+        .background(Color.appBackground)
+        .sensoryFeedback(.success, trigger: hasAppeared)
+        .onAppear { hasAppeared = true }
+    }
+}
+
+// MARK: - WorkoutCompleteHeaderView
+private struct WorkoutCompleteHeaderView: View {
+    let content: WorkoutCompleteContent
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(content.title)
+                .appFont(.display)
+                .foregroundStyle(.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+
+            if let growthText = content.growthText {
+                Text(growthText)
+                    .appFont(.title)
+                    .foregroundStyle(.textAccent)
+            }
+
+            Group {
+                Text(content.message)
+                if let othersText = content.othersText {
+                    Text(othersText)
+                }
+            }
+            .appFont(.body)
+            .foregroundStyle(.textSecondary)
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+// MARK: - WorkoutCompleteStatsView
+/// The workout in three tiles, one under the other at accessibility text sizes.
+private struct WorkoutCompleteStatsView: View {
+    let stats: [StatItem]
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 10))
+
+        layout {
+            ForEach(stats) { stat in
+                StatTileView(value: stat.value ?? "–", label: stat.label)
+            }
+        }
+        .monospacedDigit()
+        // As tall as the tallest: a long volume makes its text a little smaller.
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+// MARK: - Previews
+#Preview("Workout") {
+    if let viewModel = WorkoutCompleteViewModel.preview(sessions: WorkoutSession.mockedHistory) {
+        WorkoutCompleteView(viewModel: viewModel)
+    }
+}
+
+#Preview("First workout") {
+    if let viewModel = WorkoutCompleteViewModel.preview(sessions: Array(WorkoutSession.mockedHistory.prefix(1))) {
+        WorkoutCompleteView(viewModel: viewModel)
+    }
+}
+
+#Preview("Several at once") {
+    if let viewModel = WorkoutCompleteViewModel.preview(sessions: WorkoutSession.mockedHistory, count: 3) {
+        WorkoutCompleteView(viewModel: viewModel)
+    }
+}
