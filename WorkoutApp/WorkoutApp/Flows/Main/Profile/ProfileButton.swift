@@ -24,7 +24,8 @@ struct ProfileButton: View {
         .sheet(isPresented: $isPresented) {
             ProfileSheet(
                 authService: dependencyContainer.authService,
-                workoutRepository: dependencyContainer.workoutRepository
+                workoutRepository: dependencyContainer.workoutRepository,
+                statsService: dependencyContainer.workoutStatsService
             )
         }
     }

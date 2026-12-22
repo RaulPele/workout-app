@@ -112,6 +112,7 @@ final class DeveloperViewModel {
         let lastWeekDays = firstDay == today ? firstDay : "\(firstDay)–\(today)"
         let streak = stats.trainingStreak()
         let heat = stats.streakHeat()
+        let achievements = stats.achievements()
 
         return [
             DeveloperReadOutItem(title: "Current streak", value: Self.streakText(for: streak.current)),
@@ -119,6 +120,10 @@ final class DeveloperViewModel {
             DeveloperReadOutItem(title: "Last day to train", value: Self.lastDayText(for: streak)),
             DeveloperReadOutItem(title: "Heat", value: "\(heat.value) · \(heat.band.title)"),
             DeveloperReadOutItem(title: "Dragon stage", value: Self.stageText(for: stats)),
+            DeveloperReadOutItem(
+                title: "Achievements, \(achievements.count(where: \.isUnlocked)) of \(achievements.count) unlocked",
+                value: achievements.map { Self.text(for: $0, in: stats) }.joined(separator: "\n")
+            ),
             DeveloperReadOutItem(title: "This week so far", value: Self.text(for: comparison.thisWeek)),
             DeveloperReadOutItem(title: "Last week, \(lastWeekDays)", value: Self.text(for: comparison.lastWeek)),
             DeveloperReadOutItem(title: "Change vs last week", value: Self.changeText(for: comparison)),
@@ -381,6 +386,16 @@ final class DeveloperViewModel {
     private static func stageText(for stats: WorkoutStats) -> String {
         let count = stats.loggedWorkoutCount
         return "\(stats.dragonStage.title), \(count) \(count == 1 ? "workout" : "workouts")"
+    }
+
+    /// "Regular: 22 Sep 2026, Push Day", the day and workout that unlocked it, or "Old Hand: 86 of 150".
+    private static func text(for progress: AchievementProgress, in stats: WorkoutStats) -> String {
+        guard let unlock = progress.unlock else {
+            return "\(progress.achievement.title): \(progress.progressText)"
+        }
+        let date = unlock.date.formatted(.dateTime.day().month(.abbreviated).year())
+        let session = stats.sessions.first { $0.id == unlock.sessionID }
+        return "\(progress.achievement.title): \(date), \(session?.workoutTemplate.name ?? "unknown workout")"
     }
 
     /// "3 workouts · 2h 41m · 14,320 kg"
