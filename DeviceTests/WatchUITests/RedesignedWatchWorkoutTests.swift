@@ -2,7 +2,7 @@ import XCTest
 
 /// Checks that a workout on the watch keeps its logged sets, pauses its rest and always gets to the end,
 /// against a real watch and real HealthKit. Each test that ends a workout saves it to Apple Health
-/// and notes its start time for the report.
+/// and notes its start time for the report, except the one that discards it.
 ///
 /// Optional run parameters: `TEMPLATE` picks the template by name; otherwise the first one is used. The
 /// rest test needs a first exercise with at least 2 sets, the others at least 2 sets in total.
@@ -33,6 +33,55 @@ final class RedesignedWatchWorkoutTests: XCTestCase {
         XCTAssertTrue(result.saved, "The workout wasn't saved to Apple Health (the summary showed Not Saved)")
         XCTAssertEqual(result.setsLogged, 2, "The summary should count both logged sets")
         RunReport.note("expected_sets", "2")
+    }
+
+    /// Ending a very short workout asks what to do with it. Closing the question goes back to the workout;
+    /// Discard returns to the list with no summary, and nothing is left to resume.
+    @MainActor
+    func testDiscardingAShortWorkoutSavesNothing() throws {
+        let watch = RedesignedWatchApp(test: self)
+        try watch.launchToTemplateList()
+        let workout = try watch.startWorkout()
+        try watch.controls.waitUntilRunning()
+        try watch.logSet()
+
+        try watch.controls.tapEndThenKeepGoing()
+        XCTAssertTrue(watch.isActiveWorkout(watch.app.screen()), "Closing the question should go back to the workout")
+
+        try watch.controls.discardWorkout()
+        var sawSummary = false
+        let atList = waitUntil(timeout: Timeout.ui, pollEvery: 0.5) {
+            let screen = watch.app.screen()
+            sawSummary = sawSummary || watch.isSummary(screen)
+            return watch.isTemplateList(screen)
+        }
+        RunReport.savedWorkout(template: workout.template, start: workout.start, outcome: "discarded, so it shouldn't be in Apple Health")
+        XCTAssertFalse(sawSummary, "Discard should skip the summary")
+        guard atList else { throw failure("Discard didn't return to the workout list", app: watch.app) }
+        attachScreenshot("After discarding")
+
+        // Starting fresh offers the logged set again if it was still saved, which this treats as a failure.
+        try watch.launchToTemplateList()
+        RunReport.note("discarded_sets", "1")
+    }
+
+    /// With a set logged and more than 2 minutes on the clock, End saves the workout in one tap.
+    @MainActor
+    func testEndingAfterTwoMinutesDoesNotAsk() throws {
+        let watch = RedesignedWatchApp(test: self)
+        try watch.launchToTemplateList()
+        let workout = try watch.startWorkout()
+        try watch.controls.waitUntilRunning()
+        let running = Date()
+        try watch.logSet()
+        idle(max(0, 125 - Date().timeIntervalSince(running)))
+
+        let asked = try watch.controls.tapEnd()
+        if asked { try watch.controls.saveFromQuestion() }
+        let result = try watch.finishSummary()
+        RunReport.savedWorkout(template: workout.template, start: workout.start, outcome: result.saved ? "saved" : "Not Saved")
+        XCTAssertFalse(asked, "End shouldn't ask once a set is logged and the workout is over 2 minutes long")
+        XCTAssertEqual(result.setsLogged, 1, "The summary should count the one logged set")
     }
 
     /// Fix 5: the rest countdown is driven by WorkoutManager, freezes while the workout is paused,
@@ -142,6 +191,7 @@ final class RedesignedWatchWorkoutTests: XCTestCase {
         if !watch.isSummary(watch.app.screen()) {
             if watch.isResting { try watch.skipRest() }
             attachScreenshot("Workout after recovery")
+            XCTAssertTrue(watch.isLaidOutInSafeArea(), "The workout reopened without its margins, so it sits under the clock")
             let tapped = try watch.controls.endWorkout()
             _ = try watch.waitForSummary(after: tapped)
         }

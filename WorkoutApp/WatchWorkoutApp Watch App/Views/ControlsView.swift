@@ -10,55 +10,62 @@ import SwiftUI
 struct ControlsView: View {
 
     // MARK: - Properties
-    @Environment(WorkoutManager.self) private var workoutManager
+    let viewModel: ControlsViewModel
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     // MARK: - Body
     var body: some View {
-        VStack(spacing: 16) {
-            HStack(spacing: 20) {
-                controlButton(
-                    icon: "xmark",
-                    label: "End",
-                    color: .red,
-                    accessibilityID: WatchAccessibilityID.Controls.end
-                ) {
-                    workoutManager.endWorkout()
-                }
+        FittingScrollView {
+            VStack {
+                VStack(alignment: .leading) {
+                    Text(viewModel.workoutName)
+                        .appFont(.headline)
+                        .foregroundStyle(.textSecondary)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                        .accessibilityAddTraits(.isHeader)
 
-                controlButton(
-                    icon: workoutManager.running ? "pause" : "play",
-                    label: workoutManager.running ? "Pause" : "Resume",
-                    color: .yellow,
-                    accessibilityID: workoutManager.running ? WatchAccessibilityID.Controls.pause : WatchAccessibilityID.Controls.resume
-                ) {
-                    workoutManager.togglePauseWorkout()
+                    TimelineView(
+                        WorkoutTimelineSchedule(startDate: viewModel.startDate, isPaused: !viewModel.isRunning)
+                    ) { context in
+                        ElapsedTimeView(elapsedTime: viewModel.elapsedTime(at: context.date), style: .stat)
+                            .foregroundStyle(.textPrimary)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+                HStack {
+                    WorkoutControlButton(
+                        title: "End",
+                        systemImage: "xmark",
+                        tint: .danger,
+                        accessibilityID: WatchAccessibilityID.Controls.end,
+                        action: viewModel.end
+                    )
+
+                    WorkoutControlButton(
+                        title: viewModel.isRunning ? "Pause" : "Resume",
+                        systemImage: viewModel.isRunning ? "pause.fill" : "play.fill",
+                        tint: .accent,
+                        accessibilityID: viewModel.isRunning
+                            ? WatchAccessibilityID.Controls.pause
+                            : WatchAccessibilityID.Controls.resume,
+                        action: viewModel.togglePause
+                    )
                 }
             }
-        }
-        .frame(maxHeight: .infinity)
-        .scenePadding()
-    }
-
-    // MARK: - Private Methods
-    @ViewBuilder
-    private func controlButton(
-        icon: String,
-        label: String,
-        color: Color,
-        accessibilityID: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        VStack(spacing: 6) {
-            Button(action: action) {
-                Image(systemName: icon)
-                    .font(.title2)
-            }
-            .tint(color)
-            .accessibilityIdentifier(accessibilityID)
-
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+            .scenePadding(.horizontal)
         }
     }
 }
+
+// MARK: - Previews
+#if DEBUG
+#Preview {
+    ControlsView(
+        viewModel: ControlsViewModel(
+            workoutManager: .preview(progress: WorkoutProgress(template: .mockedWorkoutTemplate, startDate: .now))
+        )
+    )
+}
+#endif

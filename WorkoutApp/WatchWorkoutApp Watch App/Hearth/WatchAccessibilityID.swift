@@ -64,7 +64,7 @@ enum WatchAccessibilityID {
 
     // MARK: - Rest
     enum Rest {
-        /// The time left. Its label or value has to contain it as "1:24".
+        /// The ring. Its value has to start with the time left as "1 minute, 24 seconds left".
         static let countdown = "rest.countdown"
         static let skip = "rest.skip"
     }
@@ -75,6 +75,10 @@ enum WatchAccessibilityID {
         /// On the Pause button while the workout runs; `resume` replaces it while it's paused.
         static let pause = "controls.pause"
         static let resume = "controls.resume"
+        /// What End asks when the workout is empty or very short.
+        static let endQuestion = "controls.endQuestion"
+        static let save = "controls.save"
+        static let discard = "controls.discard"
     }
 
     // MARK: - Summary

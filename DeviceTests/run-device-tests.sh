@@ -370,6 +370,15 @@ suite_smoke() {
 
 # Branch worktree-refactor+watch-app, session "Watch redesign: fix data loss & stuck end flow".
 suite_watch_redesign() {
+    # Discarding a short workout saves nothing and sends nothing. First, so no other workout from this run
+    # started around the same time and could be mistaken for it.
+    if ui_test watch RedesignedWatchWorkoutTests/testDiscardingAShortWorkoutSavesNothing ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
+        ui_test phone PhoneHistoryTests/testDiscardedWorkoutStaysOutOfSessions \
+            "TEMPLATE=$(note_value template)" "WORKOUT_START=$(note_value workout_start)"
+    else
+        skip_step phone "the discarded workout isn't in Sessions" "the watch step failed"
+    fi
+
     # Fixes 1 and 2: ending from Controls keeps the logged sets; the summary opens on End.
     if ui_test watch RedesignedWatchWorkoutTests/testEndingFromControlsKeepsLoggedSets ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
         # This branch's iPhone app is main's, which only lists sessions that match a Health workout
@@ -379,6 +388,9 @@ suite_watch_redesign() {
     else
         skip_step phone "History shows the 2 sets" "the watch step failed"
     fi
+
+    # End saves without asking once a set is logged and the workout is over 2 minutes long.
+    ui_test watch RedesignedWatchWorkoutTests/testEndingAfterTwoMinutesDoesNotAsk ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}
 
     # Fix 5: the rest countdown freezes while paused and ends by itself.
     ui_test watch RedesignedWatchWorkoutTests/testRestCountdownFreezesWhilePaused ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}
@@ -436,7 +448,7 @@ SUITES="smoke watch-redesign sessions-without-healthkit sync-reliability"
 describe_suite() {
     case "$1" in
         smoke) echo "Launches both installed apps once. Checks the devices, signing and test runners work." ;;
-        watch-redesign) echo "worktree-refactor+watch-app: end from Controls keeps sets, rest pauses with the workout, crash recovery." ;;
+        watch-redesign) echo "worktree-refactor+watch-app: end from Controls keeps sets or discards, rest pauses with the workout, crash recovery." ;;
         sessions-without-healthkit) echo "fix/sessions-without-healthkit: a watch session shows in History before Health matches it." ;;
         sync-reliability) echo "fix/watch-sync-reliability: watch template list survives the iPhone app starting; inbox delivers workouts." ;;
     esac
