@@ -64,6 +64,19 @@ struct MainCoordinatorView: View {
             }
         }
         .tint(Color.accent)
+        .modifier(WorkoutCompletePresentation(
+            statsService: dependencyContainer.workoutStatsService,
+            dragonRepository: dependencyContainer.dragonStateRepository,
+            onOpenSession: showSession
+        ))
+    }
+
+    // MARK: - Private Methods
+    /// Session detail on the Progress tab, in place of whatever was open there.
+    private func showSession(_ session: WorkoutSession) {
+        progressNavigationManager.popToRoot()
+        progressNavigationManager.push(WorkoutRoute(workout: session))
+        selectedTab = .progress
     }
 }
 

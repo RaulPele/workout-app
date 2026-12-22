@@ -77,6 +77,7 @@ struct ExerciseDetailView: View {
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
+        .holdsWorkoutComplete(while: viewModel.isEditorPresented || viewModel.errorMessage != nil)
         .task {
             await viewModel.load()
         }

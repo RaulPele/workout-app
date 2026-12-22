@@ -20,6 +20,9 @@ struct DragonView: View {
     let size: CGFloat
     /// Played once for each new value, or when he first appears with one.
     var reaction: DragonReaction?
+    /// The stage he was at before, to grow into `dragon`'s in front of the user: he hatches or
+    /// evolves once he's had a moment to settle.
+    var previousStage: DragonStage?
     /// Whether a tap pokes him.
     var isPokable = false
 
@@ -46,6 +49,16 @@ struct DragonView: View {
         animation.rive != nil && (!reduceMotion || heldDragon != nil)
     }
 
+    /// With Reduce Motion he doesn't grow in front of anyone, he just has.
+    private var isGrowing: Bool {
+        previousStage != nil && previousStage != dragon.stage && !reduceMotion
+    }
+
+    private var firstLook: Dragon {
+        guard isGrowing, let previousStage else { return dragon }
+        return Dragon(stage: previousStage, heat: dragon.heat, outfit: dragon.outfit)
+    }
+
     // MARK: - Body
     var body: some View {
         Color.clear
@@ -57,7 +70,7 @@ struct DragonView: View {
                     let side = size * DragonArtboard.side / DragonArtboard.standingSide
                     DragonCanvasView(animation: animation, isPaused: !isVisible || isHoldingStill)
                         .frame(width: side, height: side)
-                        .mask { DragonGroundFadeView(height: side * DragonArtboard.groundFade / DragonArtboard.side) }
+                        .mask { DragonEdgeFadeView(side: side) }
                         .offset(y: side * DragonArtboard.ground / DragonArtboard.side)
                         .opacity(isReady ? 1 : 0)
                         .animation(.easeOut(duration: 0.2), value: isReady)
@@ -71,7 +84,7 @@ struct DragonView: View {
             .onDisappear { isOnScreen = false }
             .onScrollVisibilityChange(threshold: 0.05) { isScrolledIntoView = $0 }
             .task {
-                await animation.load(dragon)
+                await animation.load(firstLook)
             }
             .task(id: animation.rive != nil) {
                 await greet()
@@ -90,10 +103,14 @@ struct DragonView: View {
     }
 
     // MARK: - Private Methods
-    /// Catches up with whatever changed while he was loading, and plays the reaction he came with
-    /// once he's had a moment to settle.
+    /// Catches up with whatever changed while he was loading, grows if he has to, and plays the
+    /// reaction he came with once he's had a moment to settle.
     private func greet() async {
         guard animation.rive != nil else { return }
+        if isGrowing {
+            try? await Task.sleep(for: .seconds(0.8))
+            guard !Task.isCancelled else { return }
+        }
         animation.update(to: dragon)
         guard let reaction, !reduceMotion else { return }
         try? await Task.sleep(for: .seconds(0.4))
@@ -125,16 +142,24 @@ private enum DragonArtboard {
     static let groundFade: CGFloat = 18
 }
 
-// MARK: - DragonGroundFadeView
-/// Fades out the artboard's bottom edge, which would cut his shadow off in a straight line.
-private struct DragonGroundFadeView: View {
-    let height: CGFloat
+// MARK: - DragonEdgeFadeView
+/// Fades out the artboard's bottom edge, which would cut his shadow off in a straight line, and
+/// its lower corners, which would do the same to the light he hatches in.
+private struct DragonEdgeFadeView: View {
+    let side: CGFloat
 
     var body: some View {
-        VStack(spacing: 0) {
+        ZStack(alignment: .top) {
+            RadialGradient(colors: [.black, .clear], center: .center, startRadius: side * 0.5, endRadius: side * 0.62)
             Color.black
-            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                .frame(height: height)
+                .frame(height: side / 2)
+        }
+        .mask {
+            VStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: side * DragonArtboard.groundFade / DragonArtboard.side)
+            }
         }
     }
 }

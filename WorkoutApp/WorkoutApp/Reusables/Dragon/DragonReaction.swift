@@ -17,6 +17,10 @@ struct DragonReaction: Equatable {
     enum Move: String {
         /// A wink and a flex, 1.5 seconds. The egg hops.
         case flex = "setDone"
+        /// A fireball, 2.5 seconds. It wakes him up.
+        case fireball = "workoutDone"
+        /// Up in the air, 3 seconds.
+        case flight = "milestone"
     }
 
     // MARK: - Properties

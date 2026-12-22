@@ -23,7 +23,7 @@ protocol DependencyContainerProtocol {
     var workoutStatsService: any WorkoutStatsServiceProtocol { get }
     /// Heart rate during a session, for Session detail's chart.
     var heartRateProvider: any HeartRateProvider { get }
-    /// What the dragon wears.
+    /// What the dragon wears, and the workouts he still has to celebrate.
     var dragonStateRepository: any DragonStateRepositoryProtocol { get }
 }
 
@@ -49,9 +49,11 @@ struct DependencyContainer: DependencyContainerProtocol {
         let workoutStatsService = WorkoutStatsService(workoutRepository: workoutRepository)
         let exerciseRepository = ExerciseRepository()
         let workoutTemplateRepository = WorkoutLocalRepository()
+        let dragonStateRepository = DragonStateRepository()
         let watchCommunicator = WatchCommunicator(
             workoutRepository: workoutTemplateRepository,
-            workoutSessionRepository: workoutRepository
+            workoutSessionRepository: workoutRepository,
+            dragonStateRepository: dragonStateRepository
         )
         let apiClient = APIClient(baseURL: Constants.apiBaseURL)
         let exerciseDefinitionRepository = ExerciseDefinitionRepository(apiClient: apiClient)
@@ -75,7 +77,7 @@ struct DependencyContainer: DependencyContainerProtocol {
             authService: authService,
             workoutStatsService: workoutStatsService,
             heartRateProvider: heartRateProvider,
-            dragonStateRepository: DragonStateRepository()
+            dragonStateRepository: dragonStateRepository
         )
     }
 }

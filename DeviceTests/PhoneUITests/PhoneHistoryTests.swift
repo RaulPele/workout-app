@@ -28,6 +28,7 @@ final class PhoneHistoryTests: XCTestCase {
         let started = Date()
         var row: XCUIElement?
         let found = waitUntil(timeout: timeout, pollEvery: 5) {
+            phone.closeWorkoutComplete()
             row = phone.sessionRow(template: template, sets: expectedSets, startTimes: startTimes)
             if row == nil { phone.pullToRefresh() }
             return row != nil

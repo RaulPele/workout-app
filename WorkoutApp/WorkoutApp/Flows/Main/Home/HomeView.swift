@@ -89,6 +89,7 @@ struct HomeView: View {
         .fullScreenCover(isPresented: $viewModel.isCreatingWorkout) {
             WorkoutTemplateEditorScreen()
         }
+        .holdsWorkoutComplete(while: viewModel.isCreatingWorkout)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 viewModel.refreshNow()

@@ -28,6 +28,7 @@ struct ProfileButton: View {
                 statsService: dependencyContainer.workoutStatsService
             )
         }
+        .holdsWorkoutComplete(while: isPresented)
     }
 }
 

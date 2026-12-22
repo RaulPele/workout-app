@@ -103,6 +103,9 @@ struct ExerciseLibraryView: View {
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
+        .holdsWorkoutComplete(
+            while: viewModel.activeEditor != nil || viewModel.pendingDeletion != nil || viewModel.errorMessage != nil
+        )
         .task {
             await viewModel.load()
         }

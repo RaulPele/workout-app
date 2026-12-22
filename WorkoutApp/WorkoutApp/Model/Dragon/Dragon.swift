@@ -42,10 +42,11 @@ struct Dragon: Hashable, Sendable {
         self.outfit = outfit
     }
 
-    /// The dragon the sessions add up to, in what the user picked for him.
+    /// The dragon the sessions add up to, in what the user picked for him. He doesn't grow over a
+    /// workout that Workout complete still has to show, so the hatch isn't given away on Home.
     init(stats: WorkoutStats, state: DragonState) {
         self.init(
-            stage: stats.dragonStage,
+            stage: stats.dragonStage(without: state.unseenSessionIDs),
             heat: stats.streakHeat(),
             outfit: state.outfit.limited(to: stats.unlockedRewards())
         )

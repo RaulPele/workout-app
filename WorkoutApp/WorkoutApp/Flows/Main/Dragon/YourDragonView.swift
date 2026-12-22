@@ -54,6 +54,7 @@ struct YourDragonView: View {
         } message: {
             Text("Please try again.")
         }
+        .holdsWorkoutComplete(while: viewModel.isShowingSaveError)
         .onChange(of: viewModel.reaction) {
             // The wardrobe is at the bottom: back up to him, to see how it looks.
             guard !reduceMotion else { return }

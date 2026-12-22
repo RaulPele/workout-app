@@ -311,6 +311,7 @@
 		5A7A3A000000000000000006 /* Hearth */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Hearth; sourceTree = "<group>"; };
 		5A7A3A000000000000000009 /* Achievements */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Achievements; sourceTree = "<group>"; };
 		5A7A3A00000000000000000A /* Dragon */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Dragon; sourceTree = "<group>"; };
+		5A7A3A000000000000000012 /* WorkoutComplete */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WorkoutComplete; sourceTree = "<group>"; };
 		5A7A3A00000000000000000B /* Dragon */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Dragon; sourceTree = "<group>"; };
 		5A7A3A00000000000000000C /* Dragon */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Dragon; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -396,6 +397,7 @@
 				5A7A3A000000000000000005 /* Home */,
 				5A7A3A000000000000000009 /* Achievements */,
 				5A7A3A00000000000000000A /* Dragon */,
+				5A7A3A000000000000000012 /* WorkoutComplete */,
 				DE10523D2A02D99B00399C2B /* MainCoordinator.swift */,
 			);
 			path = Main;
@@ -778,6 +780,7 @@
 				5A7A3A000000000000000005 /* Home */,
 				5A7A3A000000000000000009 /* Achievements */,
 				5A7A3A00000000000000000A /* Dragon */,
+				5A7A3A000000000000000012 /* WorkoutComplete */,
 				5A7A3A00000000000000000B /* Dragon */,
 				5A7A3A00000000000000000C /* Dragon */,
 			);

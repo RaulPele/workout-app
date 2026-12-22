@@ -17,6 +17,8 @@ class DragonStateDTO: DomainConvertible {
     /// instead of failing to load.
     var headwear: String
     var neckwear: String
+    /// The default is what a record saved before this existed gets: nothing left to show.
+    var unseenSessionIDs: [UUID] = []
     var updatedAt: Date
 
     // MARK: - Initializers
@@ -24,6 +26,7 @@ class DragonStateDTO: DomainConvertible {
         id = state.id
         headwear = state.outfit.headwear.rawValue
         neckwear = state.outfit.neckwear.rawValue
+        unseenSessionIDs = Array(state.unseenSessionIDs)
         updatedAt = .now
     }
 
@@ -31,15 +34,19 @@ class DragonStateDTO: DomainConvertible {
     func apply(_ state: DragonState) {
         headwear = state.outfit.headwear.rawValue
         neckwear = state.outfit.neckwear.rawValue
+        unseenSessionIDs = Array(state.unseenSessionIDs)
         updatedAt = .now
     }
 
     // MARK: - DomainConvertible
     func toDomain() -> DragonState {
         let standard = DragonOutfit()
-        return DragonState(outfit: DragonOutfit(
-            headwear: DragonHeadwear(rawValue: headwear) ?? standard.headwear,
-            neckwear: DragonNeckwear(rawValue: neckwear) ?? standard.neckwear
-        ))
+        return DragonState(
+            outfit: DragonOutfit(
+                headwear: DragonHeadwear(rawValue: headwear) ?? standard.headwear,
+                neckwear: DragonNeckwear(rawValue: neckwear) ?? standard.neckwear
+            ),
+            unseenSessionIDs: Set(unseenSessionIDs)
+        )
     }
 }

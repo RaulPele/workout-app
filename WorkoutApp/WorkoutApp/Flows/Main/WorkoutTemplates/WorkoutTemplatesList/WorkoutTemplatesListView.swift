@@ -93,6 +93,9 @@ struct WorkoutTemplatesList {
             } message: {
                 Text(viewModel.errorMessage ?? "")
             }
+            .holdsWorkoutComplete(
+                while: viewModel.activeEditor != nil || viewModel.pendingDeletion != nil || viewModel.errorMessage != nil
+            )
             // "Today" moves on when the app comes back the next day.
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
