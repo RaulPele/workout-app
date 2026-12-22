@@ -111,6 +111,55 @@ struct SampleHistory: Sendable {
         }
     }
 
+    // MARK: - Streak
+    /// Sessions from `templates` that make a streak of exactly `length` days, with its latest
+    /// workout `daysAgo` days before `now`. Oldest first.
+    ///
+    /// Workouts are one to three days apart. Each ends on the day it counts for, today's by `now`.
+    static func streakSessions(
+        from templates: [Workout],
+        length: Int,
+        lastWorkoutDaysAgo daysAgo: Int,
+        seed: UInt64 = defaultSeed,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> [WorkoutSession] {
+        let templates = templates.filter { !$0.exercises.isEmpty }
+        guard !templates.isEmpty, length > 0, daysAgo >= 0 else { return [] }
+        var rng = SeededRandomNumberGenerator(seed: seed)
+
+        // Both ends of the streak are training days; the ones in between are up to chance.
+        let firstDayAgo = daysAgo + length - 1
+        var daysAgoToTrain = [daysAgo]
+        while let earliest = daysAgoToTrain.last, earliest < firstDayAgo {
+            daysAgoToTrain.append(min(firstDayAgo, earliest + Int.random(in: 1...3, using: &rng)))
+        }
+
+        return daysAgoToTrain.reversed().enumerated().compactMap { index, daysAgo in
+            guard let date = calendar.date(byAdding: .day, value: -daysAgo, to: now),
+                  let day = calendar.dateInterval(of: .day, for: date),
+                  let start = startTime(on: day.start, calendar: calendar, rng: &rng) else {
+                return nil
+            }
+            let slot = Slot(
+                start: start,
+                template: templates[index % templates.count],
+                weeksAgo: max(0, now.timeIntervalSince(start)) / (7 * 86_400),
+                isLighterWeek: false
+            )
+            var session = session(for: slot, stoppedShort: false, hasHealthData: true, calendar: calendar, rng: &rng)
+
+            let latestEnd = min(now, day.end.addingTimeInterval(-60))
+            if let end = session.endDate, end > latestEnd {
+                let newStart = start.addingTimeInterval(latestEnd.timeIntervalSince(end))
+                session.startDate = newStart
+                session.endDate = latestEnd
+                session.title = title(for: newStart, calendar: calendar)
+            }
+            return session
+        }
+    }
+
     // MARK: - Finished Workout
     /// A session of `template` ending at `end`, as if it had just come from the watch, with
     /// weights from each exercise's last session in `stats`.

@@ -8,8 +8,8 @@
 import SwiftUI
 
 // MARK: - HomeView
-/// The Home tab: the date and a greeting with the Account button, then "This week". With no
-/// sessions yet it points to the Watch, or offers a first workout when there are none.
+/// The Home tab: the date and a greeting with the Account button, then the streak and "This week".
+/// With no sessions yet it points to the Watch, or offers a first workout when there are none.
 struct HomeView: View {
 
     // MARK: - Properties
@@ -59,7 +59,9 @@ struct HomeView: View {
                     )
                     .frame(minHeight: viewportHeight * 0.7)
 
-                case .week(let summary, let offersNewWorkout):
+                case .week(let summary, let streak, let offersNewWorkout):
+                    HomeStreakCardView(summary: streak)
+
                     HomeWeekCardView(summary: summary, pointsToWatch: !offersNewWorkout)
 
                     if offersNewWorkout {

@@ -10,16 +10,16 @@ import Foundation
 import Observation
 
 // MARK: - HomeViewModel
-/// The Home tab: the date and a greeting, and this week's workouts, time and volume against the
-/// same days last week, live from the stats engine. With no sessions yet it points to the Watch,
-/// or offers a first workout when there are none to start.
+/// The Home tab: the date and a greeting, the streak, and this week's workouts, time and volume
+/// against the same days last week, live from the stats engine. With no sessions yet it points to
+/// the Watch, or offers a first workout when there are none to start.
 @MainActor
 @Observable
 final class HomeViewModel {
 
     // MARK: - Properties
     private(set) var content: HomeContent = .loading
-    /// The moment the header and the week card are for. Moves on at each greeting boundary and
+    /// The moment the header and the cards are for. Moves on at each greeting boundary and
     /// at midnight while Home is on screen, and whenever the app comes back.
     private(set) var now: Date
     /// The full-screen workout editor, from "Create a Workout".
@@ -93,8 +93,8 @@ final class HomeViewModel {
         }
     }
 
-    /// Brings the greeting, the date and "this week" up to the current moment, e.g. when the app
-    /// comes back in the morning.
+    /// Brings the greeting, the date, the streak and "this week" up to the current moment, e.g.
+    /// when the app comes back in the morning.
     func refreshNow() {
         if let stats {
             apply(stats.updating(now: .now))

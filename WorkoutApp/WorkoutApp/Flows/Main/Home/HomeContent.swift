@@ -18,9 +18,9 @@ enum HomeContent: Equatable {
     case noWorkouts
     /// Workouts but no session yet: start one on the Watch.
     case noSessions
-    /// At least one session ever: the "This week" card. `offersNewWorkout` when there are no
-    /// workouts left to start on the Watch.
-    case week(HomeWeekSummary, offersNewWorkout: Bool)
+    /// At least one session ever: the streak card and the "This week" card. `offersNewWorkout`
+    /// when there are no workouts left to start on the Watch.
+    case week(HomeWeekSummary, streak: HomeStreakSummary, offersNewWorkout: Bool)
 
     // MARK: - Initializers
     /// - Parameters:
@@ -41,8 +41,10 @@ enum HomeContent: Equatable {
                 self = workoutsFailedToLoad ? .noSessions : .loading
             }
         } else {
+            let streak = stats.trainingStreak()
             self = .week(
                 HomeWeekSummary(comparison: stats.weekComparison(), now: stats.now, calendar: stats.calendar),
+                streak: HomeStreakSummary(streak: streak, heat: StreakHeat(streak: streak), calendar: stats.calendar),
                 offersNewWorkout: workoutCount == 0
             )
         }

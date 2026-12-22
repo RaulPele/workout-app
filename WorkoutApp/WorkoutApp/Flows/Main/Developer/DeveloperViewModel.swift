@@ -12,7 +12,7 @@ import Observation
 
 // MARK: - DeveloperViewModel
 /// The DEBUG developer screen: puts realistic sample data on the device, finishes a workout the
-/// way the watch does, removes only what it added, and reads out the stats engine's numbers.
+/// way the watch does, sets up any streak, removes only what it added, and reads out the stats engine's numbers.
 ///
 /// Everything it creates is recorded by ID in `SampleDataStore`; it never deletes anything else.
 /// It never reads from or writes to Apple Health.
@@ -22,6 +22,9 @@ final class DeveloperViewModel {
 
     // MARK: - Properties
     var historyLength: SampleHistoryLength = .oneYear
+    /// "Set up a streak": its length, and how many days ago its latest workout was.
+    var streakLength = 12
+    var streakLastWorkoutDaysAgo = 0
     var selectedTemplateID: UUID?
     var finishesWithPR = true
     var isConfirmingRemoval = false
@@ -71,13 +74,18 @@ final class DeveloperViewModel {
         templates.first { $0.id == selectedTemplateID } ?? templates.first
     }
 
+    /// Sessions these tools didn't add.
+    var realSessionCount: Int {
+        sessions.count { !record.sessionIDs.contains($0.id) }
+    }
+
     /// Real and sample counts of sessions, workouts and library exercises on this device.
     var dataCounts: [StatItem] {
-        let sampleSessions = sessions.count { record.sessionIDs.contains($0.id) }
+        let sampleSessions = sessions.count - realSessionCount
         let sampleTemplates = templates.count { record.templateIDs.contains($0.id) }
         let sampleExercises = libraryDefinitions.count { record.exerciseDefinitionIDs.contains($0.id) }
         return [
-            StatItem(label: "Real sessions", value: (sessions.count - sampleSessions).formatted()),
+            StatItem(label: "Real sessions", value: realSessionCount.formatted()),
             StatItem(label: "Real workouts", value: (templates.count - sampleTemplates).formatted()),
             StatItem(label: "Real exercises", value: (libraryDefinitions.count - sampleExercises).formatted()),
             StatItem(label: "Sample sessions", value: sampleSessions.formatted()),
@@ -102,8 +110,15 @@ final class DeveloperViewModel {
         let firstDay = comparison.week.start.formatted(.dateTime.weekday(.abbreviated))
         let today = stats.now.formatted(.dateTime.weekday(.abbreviated))
         let lastWeekDays = firstDay == today ? firstDay : "\(firstDay)–\(today)"
+        let streak = stats.trainingStreak()
+        let heat = stats.streakHeat()
 
         return [
+            DeveloperReadOutItem(title: "Current streak", value: Self.streakText(for: streak.current)),
+            DeveloperReadOutItem(title: "Longest streak", value: Self.streakText(for: streak.longest)),
+            DeveloperReadOutItem(title: "Last day to train", value: Self.lastDayText(for: streak)),
+            DeveloperReadOutItem(title: "Heat", value: "\(heat.value) · \(heat.band.title)"),
+            DeveloperReadOutItem(title: "Dragon stage", value: Self.stageText(for: stats)),
             DeveloperReadOutItem(title: "This week so far", value: Self.text(for: comparison.thisWeek)),
             DeveloperReadOutItem(title: "Last week, \(lastWeekDays)", value: Self.text(for: comparison.lastWeek)),
             DeveloperReadOutItem(title: "Change vs last week", value: Self.changeText(for: comparison)),
@@ -145,31 +160,31 @@ final class DeveloperViewModel {
     /// device, or the sample workouts (added first) when there are none.
     func addSampleHistory() async {
         await perform {
-            try await templateRepository.loadData()
-            var sourceTemplates = (await latest(templateRepository.entitiesPublisher) ?? []).filter { !$0.exercises.isEmpty }
-            var addedTemplatesNote = ""
-            if sourceTemplates.isEmpty {
-                sourceTemplates = try await insertSampleTemplates()
-                if sourceTemplates.isEmpty {
-                    sourceTemplates = SampleHistory.templates()
-                }
-                addedTemplatesNote = " Added the sample workouts first, since there were none."
-            }
-
-            // Ranges don't stack: earlier sample sessions go first.
-            let earlier = await sampleStore.record().sessionIDs
-            if !earlier.isEmpty {
-                try await sessionRepository.delete(ids: earlier)
-                record = try await sampleStore.remove(sessionIDs: earlier)
-            }
-
-            let newSessions = SampleHistory.sessions(from: sourceTemplates, weeks: historyLength.weeks)
-            // Record first, so anything saved can be removed even if the save fails part-way.
-            record = try await sampleStore.insert(sessionIDs: newSessions.map(\.id))
-            try await sessionRepository.save(entities: newSessions)
+            let source = try await sourceTemplates()
+            let newSessions = SampleHistory.sessions(from: source.templates, weeks: historyLength.weeks)
+            try await replaceSampleSessions(with: newSessions)
 
             return "Added \(newSessions.count) sessions over \(historyLength.title) from "
-                + "\(Self.names(of: sourceTemplates)).\(addedTemplatesNote)"
+                + "\(Self.names(of: source.templates)).\(source.note)"
+        }
+    }
+
+    /// Replaces earlier sample sessions with ones that make a streak of `streakLength` days whose
+    /// latest workout was `streakLastWorkoutDaysAgo` days ago.
+    func setUpStreak() async {
+        await perform {
+            let source = try await sourceTemplates()
+            let newSessions = SampleHistory.streakSessions(
+                from: source.templates,
+                length: streakLength,
+                lastWorkoutDaysAgo: streakLastWorkoutDaysAgo
+            )
+            try await replaceSampleSessions(with: newSessions)
+
+            let sessions = "\(newSessions.count) \(newSessions.count == 1 ? "session" : "sessions")"
+            let lastWorkout = Self.daysAgoText(streakLastWorkoutDaysAgo).lowercased()
+            return "Added \(sessions): \(streakLength) \(streakLength == 1 ? "day" : "days") from first to last, "
+                + "the last one \(lastWorkout).\(source.note)"
         }
     }
 
@@ -272,6 +287,33 @@ final class DeveloperViewModel {
         }
     }
 
+    /// The workouts on this device to make sessions from, or the sample ones, added first when there
+    /// are none. `note` says so for the status line.
+    private func sourceTemplates() async throws -> (templates: [Workout], note: String) {
+        try await templateRepository.loadData()
+        let templates = (await latest(templateRepository.entitiesPublisher) ?? []).filter { !$0.exercises.isEmpty }
+        guard templates.isEmpty else { return (templates, "") }
+
+        let added = try await insertSampleTemplates()
+        return (
+            added.isEmpty ? SampleHistory.templates() : added,
+            " Added the sample workouts first, since there were none."
+        )
+    }
+
+    /// Sample sessions don't stack: the earlier ones go first.
+    private func replaceSampleSessions(with newSessions: [WorkoutSession]) async throws {
+        let earlier = await sampleStore.record().sessionIDs
+        if !earlier.isEmpty {
+            try await sessionRepository.delete(ids: earlier)
+            record = try await sampleStore.remove(sessionIDs: earlier)
+        }
+
+        // Record first, so anything saved can be removed even if the save fails part-way.
+        record = try await sampleStore.insert(sessionIDs: newSessions.map(\.id))
+        try await sessionRepository.save(entities: newSessions)
+    }
+
     /// Saves the sample workouts and their exercises, skipping anything already there that these
     /// tools didn't create, so nothing of the user's is overwritten. Returns the workouts saved.
     private func insertSampleTemplates() async throws -> [Workout] {
@@ -309,6 +351,38 @@ final class DeveloperViewModel {
     }
 
     // MARK: - Formatting
+    /// "Today", "Yesterday", "3 days ago".
+    static func daysAgoText(_ days: Int) -> String {
+        switch days {
+        case 0: "Today"
+        case 1: "Yesterday"
+        default: "\(days) days ago"
+        }
+    }
+
+    /// "12 days, 11 Dec – 22 Dec"
+    private static func streakText(for run: TrainingStreak.Run?) -> String {
+        guard let run else { return "None" }
+        let days = "\(run.length) \(run.length == 1 ? "day" : "days")"
+        let format = Date.FormatStyle.dateTime.day().month(.abbreviated)
+        guard run.length > 1 else { return "\(days), \(run.firstDay.formatted(format))" }
+        return "\(days), \(run.firstDay.formatted(format)) – \(run.lastDay.formatted(format))"
+    }
+
+    /// "Thu 24 Dec, last trained 2 days ago"
+    private static func lastDayText(for streak: TrainingStreak) -> String {
+        guard let daysSinceTraining = streak.daysSinceTraining else { return "No workouts yet" }
+        let lastTrained = "last trained \(daysAgoText(daysSinceTraining).lowercased())"
+        guard let lastDay = streak.lastDayToTrain else { return "Ended, \(lastTrained)" }
+        return "\(lastDay.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))), \(lastTrained)"
+    }
+
+    /// "Hatchling, 86 workouts"
+    private static func stageText(for stats: WorkoutStats) -> String {
+        let count = stats.loggedWorkoutCount
+        return "\(stats.dragonStage.title), \(count) \(count == 1 ? "workout" : "workouts")"
+    }
+
     /// "3 workouts · 2h 41m · 14,320 kg"
     private static func text(for totals: TrainingTotals) -> String {
         let workouts = "\(totals.sessionCount) \(totals.sessionCount == 1 ? "workout" : "workouts")"
