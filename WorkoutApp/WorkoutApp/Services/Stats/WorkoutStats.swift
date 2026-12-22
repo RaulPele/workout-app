@@ -24,6 +24,7 @@ import Foundation
 /// - A PR is a set whose est. 1RM beats the best of every earlier session of that exercise.
 ///   The first session with an est. 1RM sets the baseline and has no PRs.
 /// - Streaks count days with a session that has at least one logged set (`TrainingStreak`).
+/// - Achievements and their unlock dates come from the sessions too (`AchievementTracker`).
 struct WorkoutStats: Sendable {
 
     // MARK: - Properties
@@ -325,6 +326,22 @@ struct WorkoutStats: Sendable {
         DragonStage(workoutCount: loggedWorkoutCount)
     }
 
+    // MARK: - Achievements
+    /// Every achievement with its progress and, once earned, the workout that unlocked it, in
+    /// `Achievement`'s order. The rules are in `AchievementTracker`.
+    ///
+    /// Counts sessions with a date and at least one logged set. Like the streak, it leaves out
+    /// days after today.
+    func achievements() -> [AchievementProgress] {
+        let today = calendar.dateInterval(of: .day, for: now)
+        var tracker = AchievementTracker(histories: historiesByKey.values, calendar: calendar)
+        for session in sessions where session.hasDate && session.hasLoggedSets {
+            if let today, session.sortDate >= today.end { break }
+            tracker.add(session)
+        }
+        return tracker.progress(now: now)
+    }
+
     // MARK: - Private Methods
     private func periodTotals(of component: Calendar.Component, count: Int) -> [PeriodTotals] {
         guard count > 0, let current = calendar.dateInterval(of: component, for: now) else { return [] }
@@ -416,7 +433,8 @@ private extension WorkoutSession {
         startDate != nil || endDate != nil
     }
 
-    /// A session saved with nothing logged doesn't count towards the streak or the dragon.
+    /// A session saved with nothing logged doesn't count towards the streak, the dragon or the
+    /// achievements.
     var hasLoggedSets: Bool {
         performedExercises.contains { !$0.sets.isEmpty }
     }

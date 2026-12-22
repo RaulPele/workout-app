@@ -13,6 +13,7 @@ enum Profile {
 
         // MARK: - Properties
         let viewModel: ViewModel
+        let achievementsViewModel: AchievementsViewModel
         @State private var isConfirmingSignOut = false
 
         // MARK: - Body
@@ -24,6 +25,8 @@ enum Profile {
 
                     ProfileAllTimeCardView(stats: viewModel.allTimeStats)
                         .padding(.top, 4)
+
+                    AchievementsCardView(viewModel: achievementsViewModel)
 
                     Buttons.Filled(
                         title: "Sign out",
@@ -84,7 +87,8 @@ enum Profile {
                 )
             ),
             workoutRepository: MockedWorkoutSessionRepository()
-        )
+        ),
+        achievementsViewModel: AchievementsViewModel(statsService: MockedWorkoutStatsService())
     )
 }
 
@@ -97,7 +101,8 @@ enum Profile {
                 )
             ),
             workoutRepository: MockedWorkoutSessionRepository(sessions: [])
-        )
+        ),
+        achievementsViewModel: AchievementsViewModel(statsService: MockedWorkoutStatsService(sessions: []))
     )
 }
 
@@ -111,7 +116,10 @@ enum Profile {
         workoutRepository: MockedWorkoutSessionRepository()
     )
     viewModel.isLoading = true
-    return Profile.ContentView(viewModel: viewModel)
+    return Profile.ContentView(
+        viewModel: viewModel,
+        achievementsViewModel: AchievementsViewModel(statsService: MockedWorkoutStatsService())
+    )
 }
 
 #Preview("Error") {
@@ -124,5 +132,8 @@ enum Profile {
         workoutRepository: MockedWorkoutSessionRepository()
     )
     viewModel.errorMessage = "Something went wrong. Please try again."
-    return Profile.ContentView(viewModel: viewModel)
+    return Profile.ContentView(
+        viewModel: viewModel,
+        achievementsViewModel: AchievementsViewModel(statsService: MockedWorkoutStatsService())
+    )
 }

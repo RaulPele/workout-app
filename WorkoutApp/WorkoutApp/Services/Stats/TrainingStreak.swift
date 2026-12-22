@@ -27,6 +27,27 @@ struct TrainingStreak: Equatable, Sendable {
         let lastDay: Date
         /// Calendar days from the first to the latest, both included.
         let length: Int
+
+        // MARK: - Initializers
+        /// A run of one training day.
+        init(day: Date) {
+            self.init(firstDay: day, lastDay: day, length: 1)
+        }
+
+        private init(firstDay: Date, lastDay: Date, length: Int) {
+            self.firstDay = firstDay
+            self.lastDay = lastDay
+            self.length = length
+        }
+
+        // MARK: - Public Methods
+        /// This run with a workout on `day`, or `nil` when more than `maxRestDays` rest days in
+        /// between ended it. `day` is the start of a day, no earlier than `lastDay`.
+        func extended(to day: Date, calendar: Calendar) -> Run? {
+            let gap = calendar.dayCount(from: lastDay, to: day)
+            guard gap <= TrainingStreak.maxRestDays + 1 else { return nil }
+            return Run(firstDay: firstDay, lastDay: day, length: length + gap)
+        }
     }
 
     // MARK: - Properties
@@ -81,14 +102,12 @@ struct TrainingStreak: Equatable, Sendable {
         }
 
         let maxGap = Self.maxRestDays + 1
-        var runs = [Run(firstDay: firstDay, lastDay: firstDay, length: 1)]
+        var runs = [Run(day: firstDay)]
         for day in days.dropFirst() {
-            let run = runs[runs.count - 1]
-            let gap = calendar.dayCount(from: run.lastDay, to: day)
-            if gap <= maxGap {
-                runs[runs.count - 1] = Run(firstDay: run.firstDay, lastDay: day, length: run.length + gap)
+            if let longer = runs[runs.count - 1].extended(to: day, calendar: calendar) {
+                runs[runs.count - 1] = longer
             } else {
-                runs.append(Run(firstDay: day, lastDay: day, length: 1))
+                runs.append(Run(day: day))
             }
         }
 
