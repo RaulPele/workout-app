@@ -23,6 +23,7 @@ import Foundation
 /// - Est. 1RM is Epley (`OneRepMax`), for weighted sets of 1–12 reps.
 /// - A PR is a set whose est. 1RM beats the best of every earlier session of that exercise.
 ///   The first session with an est. 1RM sets the baseline and has no PRs.
+/// - Streaks count days with a session that has at least one logged set (`TrainingStreak`).
 struct WorkoutStats: Sendable {
 
     // MARK: - Properties
@@ -300,6 +301,30 @@ struct WorkoutStats: Sendable {
         sessions.filter { $0.hasDate && $0.workoutTemplate.id == templateID }
     }
 
+    // MARK: - Streak
+    /// The current and longest streak, and the last day to train. See `TrainingStreak`.
+    func trainingStreak() -> TrainingStreak {
+        TrainingStreak(
+            trainingDates: sessions.lazy.filter { $0.hasDate && $0.hasLoggedSets }.map(\.sortDate),
+            now: now,
+            calendar: calendar
+        )
+    }
+
+    /// How hot the streak burns. See `StreakHeat`.
+    func streakHeat() -> StreakHeat {
+        StreakHeat(streak: trainingStreak())
+    }
+
+    /// Workouts with at least one logged set, which is what makes the dragon grow.
+    var loggedWorkoutCount: Int {
+        sessions.count { $0.hasLoggedSets }
+    }
+
+    var dragonStage: DragonStage {
+        DragonStage(workoutCount: loggedWorkoutCount)
+    }
+
     // MARK: - Private Methods
     private func periodTotals(of component: Calendar.Component, count: Int) -> [PeriodTotals] {
         guard count > 0, let current = calendar.dateInterval(of: component, for: now) else { return [] }
@@ -389,5 +414,10 @@ private extension WorkoutSession {
     /// Sessions without any date can't be placed on a calendar or in a history.
     var hasDate: Bool {
         startDate != nil || endDate != nil
+    }
+
+    /// A session saved with nothing logged doesn't count towards the streak or the dragon.
+    var hasLoggedSets: Bool {
+        performedExercises.contains { !$0.sets.isEmpty }
     }
 }

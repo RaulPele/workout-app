@@ -10,7 +10,7 @@ import SwiftUI
 
 // MARK: - DeveloperView
 /// DEBUG-only tools for checking stats on a device with no real workouts: add sample workouts and
-/// history, finish a workout now, remove what was added, and read out the stats engine.
+/// history, set up a streak, finish a workout now, remove what was added, and read out the stats engine.
 struct DeveloperView: View {
 
     // MARK: - Properties
@@ -61,6 +61,17 @@ struct DeveloperView: View {
                             }
                         }
                     }
+                }
+
+                DeveloperActionCardView(
+                    title: "Streak",
+                    message: "Sessions that make exactly this streak, to see Home's streak card in any state. Replaces earlier sample sessions.",
+                    buttonTitle: "Set up a \(viewModel.streakLength)-day streak",
+                    isDisabled: viewModel.isWorking
+                ) {
+                    await viewModel.setUpStreak()
+                } content: {
+                    DeveloperStreakOptionsView(viewModel: viewModel)
                 }
 
                 DeveloperActionCardView(

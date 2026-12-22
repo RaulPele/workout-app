@@ -40,7 +40,7 @@ enum TimeOfDay: Equatable {
     }
 
     // MARK: - Public Methods
-    /// The next moment Home's header or week card can change: the next greeting boundary or
+    /// The next moment Home's header or cards can change: the next greeting boundary or
     /// midnight, whichever comes first.
     static func nextChange(after date: Date, calendar: Calendar = .current) -> Date {
         let startOfDay = calendar.startOfDay(for: date)
