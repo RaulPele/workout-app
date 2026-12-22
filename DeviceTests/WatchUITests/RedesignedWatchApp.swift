@@ -1,37 +1,46 @@
 import XCTest
 
 // MARK: - Redesigned watch app
-/// Drives the redesigned watch app (branch `worktree-refactor+watch-app`): "Workouts" list, exercise page
-/// with "Set N of M", a log sheet with "Save Set", a rest countdown with "Skip", and a summary sheet.
+/// Drives the watch app: the workouts list, the set page, the sheet that logs a set, the rest countdown,
+/// the Controls page and the summary.
+///
+/// Finds everything by the identifiers in `WatchAccessibilityID`, which this target compiles from the
+/// app's source, so a change of wording in the app doesn't break the tests.
 @MainActor
 struct RedesignedWatchApp {
     let app = XCUIApplication(bundleIdentifier: AppUnderTest.watchBundleID)
     let test: XCTestCase
     var controls: WatchControls { WatchControls(app: app, test: test) }
 
-    static let setCaptionPattern = "Set [0-9]+ of [0-9]+"
-    static let countdownPattern = "[0-9]+:[0-9]{2}"
+    private typealias ID = WatchAccessibilityID
 
     // MARK: - Launch
-    /// Starts the app fresh and waits for the template list. Throws, without touching anything, if a
-    /// workout from an earlier run is still active or waiting to be resumed.
-    func launchToTemplateList() throws {
-        app.launch()
+    /// Starts the app fresh (or brings it forward with `relaunch: false`) and waits for the template list
+    /// to have rows. Throws, without touching anything, if a workout from an earlier run is still active
+    /// or waiting to be resumed.
+    func launchToTemplateList(relaunch: Bool = true) throws {
+        if relaunch { app.launch() } else { app.activate() }
         var screen: [ScreenElement] = []
-        let settled = test.waitUntil(timeout: Timeout.ui) {
+        // An empty or failed list can still fill in when the iPhone answers, so give it the full time.
+        let settled = test.waitUntil(timeout: 30) {
             screen = app.screen()
-            return isTemplateList(screen) || isBlocking(screen) || screen.has("No Workouts") || screen.has("Unable to Load")
+            return isTemplateList(screen) || isBlocking(screen)
         }
-        guard settled else { throw test.failure("The watch app didn't show its workout list", app: app) }
-        if screen.hasLabel(containing: "not authorized to access HealthKit") {
+        if screen.has(id: ID.HealthAccess.message) {
             throw test.failure("The watch app has no Health access. Allow it once on the watch, then rerun.", app: app)
         }
-        if screen.has("Unfinished Workout") || isActiveWorkout(screen) || isSummary(screen) {
+        if isBlocking(screen) {
             throw test.failure("A workout from an earlier run is still open on the watch. Finish it on the watch, then rerun.", app: app)
         }
-        if screen.has("No Workouts") || screen.has("Unable to Load") {
+        if screen.hasAny(ids: [ID.Workouts.empty, ID.Workouts.loadError]) {
             throw test.failure("The watch has no workout templates. Open the iPhone app once so it sends them.", app: app)
         }
+        guard settled else { throw test.failure("The watch app didn't show its workout list", app: app) }
+    }
+
+    /// How many templates the list has, including the ones that need scrolling to.
+    func templateRowCount(_ screen: [ScreenElement]) -> Int {
+        screen.filter { $0.identifier.hasPrefix(ID.Workouts.rowPrefix) }.count
     }
 
     // MARK: - Starting
@@ -39,19 +48,18 @@ struct RedesignedWatchApp {
     /// template's name and when it was tapped.
     func startWorkout(named requested: String? = RunParameter.value("TEMPLATE")) throws -> (template: String, start: Date) {
         let row = try templateRow(named: requested)
-        let name = row.label
+        let name = String(row.identifier.dropFirst(ID.Workouts.rowPrefix.count))
         let start = Date()
         row.tap()
         var screen: [ScreenElement] = []
         let started = test.waitUntil(timeout: Timeout.healthKit) {
             screen = app.screen()
-            return screen.firstLabel(matching: Self.setCaptionPattern) != nil
-                || screen.has("Couldn't Start Workout") || screen.has("No Exercises")
+            return screen.hasAny(ids: [ID.ActiveSet.setCaption, ID.StartError.message, ID.ActiveSet.noExercises])
         }
-        if screen.has("Couldn't Start Workout") {
-            throw test.failure("The watch showed Couldn't Start Workout for \(name)", app: app)
+        if screen.has(id: ID.StartError.message) {
+            throw test.failure("The watch couldn't start \(name)", app: app)
         }
-        if screen.has("No Exercises") {
+        if screen.has(id: ID.ActiveSet.noExercises) {
             throw test.failure("\(name) has no exercises. Pick another template with TEMPLATE=<name>.", app: app)
         }
         guard started else { throw test.failure("The workout screen for \(name) never appeared", app: app) }
@@ -62,48 +70,38 @@ struct RedesignedWatchApp {
     }
 
     // MARK: - Sets and rest
-    /// The current "Set N of M" caption as numbers, if the exercise page is showing.
-    func currentSet() -> (number: Int, total: Int)? {
-        guard let caption = app.screen().firstLabel(matching: Self.setCaptionPattern) else { return nil }
-        let numbers = caption.split(separator: " ").compactMap { Int($0) }
-        return numbers.count == 2 ? (numbers[0], numbers[1]) : nil
-    }
-
     /// Logs the current set with the sheet's default reps and weight, then waits for the app to move on
     /// (rest, the next set or exercise, or the summary after the last set).
     func logSet() throws {
-        guard let before = app.screen().firstLabel(matching: Self.setCaptionPattern) else {
-            throw test.failure("No \"Set N of M\" caption to log", app: app)
+        guard let before = app.screen().first(id: ID.ActiveSet.setCaption)?.text else {
+            throw test.failure("No set caption on screen, so there is no set to log", app: app)
         }
-        // After the first set the log button is a text button "End"; before it, a checkmark icon
-        // captioned "End" next to Swap. On the last exercise it's the text button from the start.
-        guard let logButton = app.firstOnScreen(app.buttons.labeled("End")) ?? app.button(above: "End") else {
+        guard let logButton = app.buttonOnScreen(id: ID.ActiveSet.log) else {
             throw test.failure("No button to log \(before)", app: app)
         }
         logButton.tap()
-        try test.require(app.buttons["Save Set"], "the Save Set button in the log sheet", in: app).tap()
+        try test.require(app.buttons[ID.LogSet.save], "the save button in the log sheet", in: app).tap()
 
         // The set is logged once the sheet has finished closing.
         let moved = test.waitUntil(timeout: Timeout.ui) {
             let screen = app.screen()
-            guard !screen.has("Save Set") else { return false }
-            return screen.has("Rest") || isSummary(screen)
-                || (screen.firstLabel(matching: Self.setCaptionPattern).map { $0 != before } ?? false)
+            guard !screen.has(id: ID.LogSet.save) else { return false }
+            return screen.has(id: ID.Rest.countdown) || isSummary(screen)
+                || (screen.first(id: ID.ActiveSet.setCaption).map { $0.text != before } ?? false)
         }
-        guard moved else { throw test.failure("\(before) didn't log after tapping Save Set", app: app) }
+        guard moved else { throw test.failure("\(before) didn't log after tapping the save button", app: app) }
     }
 
-    var isResting: Bool { app.screen().has("Rest") }
+    var isResting: Bool { app.screen().has(id: ID.Rest.countdown) }
 
     /// Seconds left on the rest countdown, if it's showing.
     func restRemaining() -> Int? {
-        guard let text = app.screen().firstLabel(matching: Self.countdownPattern) else { return nil }
-        let parts = text.split(separator: ":").compactMap { Int($0) }
-        return parts.count == 2 ? parts[0] * 60 + parts[1] : nil
+        guard let numbers = app.screen().first(id: ID.Rest.countdown)?.numbers, numbers.count == 2 else { return nil }
+        return numbers[0] * 60 + numbers[1]
     }
 
     func skipRest() throws {
-        try test.require(app.buttons["Skip"], "the Skip button on the rest screen", in: app).tap()
+        try test.require(app.buttons[ID.Rest.skip], "the Skip button on the rest screen", in: app).tap()
         guard test.waitUntil(timeout: Timeout.ui, { !isResting }) else {
             throw test.failure("Tapping Skip didn't end the rest", app: app)
         }
@@ -135,14 +133,15 @@ struct RedesignedWatchApp {
         var screen: [ScreenElement] = []
         let done = test.waitUntil(timeout: Timeout.healthKit) {
             screen = app.screen(onScreenOnly: false)
-            return screen.has("Sets Logged") || screen.has("Not Saved")
+            return screen.hasAny(ids: [ID.Summary.setsLogged, ID.Summary.notSaved])
         }
-        guard done else { throw test.failure("The summary stayed on Saving Workout", app: app) }
+        guard done else { throw test.failure("The summary stayed on saving", app: app) }
         test.attachScreenshot("Watch summary")
-        let saved = screen.has("Sets Logged")
-        let sets = screen.label(after: "Sets Logged").flatMap { Int($0.filter(\.isNumber)) }
+        let setsLogged = screen.first(id: ID.Summary.setsLogged)
+        let saved = setsLogged != nil
+        let sets = setsLogged?.numbers.first
 
-        let doneButton = app.buttons["Done"]
+        let doneButton = app.buttons[ID.Summary.done]
         for _ in 0..<6 where !doneButton.isHittable { app.swipeUp() }
         try test.require(doneButton, "the summary's Done button", in: app).tap()
         guard test.waitUntil(timeout: Timeout.ui, { isTemplateList(app.screen()) }) else {
@@ -151,35 +150,48 @@ struct RedesignedWatchApp {
         return (saved, sets)
     }
 
+    // MARK: - Unfinished workout
+    /// The message of the prompt that offers a workout from before the app closed, if it's showing.
+    /// SwiftUI drops identifiers inside an alert, so while the prompt is one, its wording identifies it.
+    func unfinishedPrompt(_ screen: [ScreenElement]) -> ScreenElement? {
+        screen.first(id: ID.UnfinishedWorkout.message) ?? screen.first { $0.label.contains("logged sets") }
+    }
+
+    func resumeUnfinishedWorkout() throws {
+        let identified = app.buttons[ID.UnfinishedWorkout.resume]
+        let button = identified.exists ? identified : app.buttons["Resume"]
+        try test.require(button, "Resume in the unfinished workout prompt", in: app).tap()
+    }
+
     // MARK: - Screen checks
     func isTemplateList(_ screen: [ScreenElement]) -> Bool {
-        screen.has("Workouts") && !isActiveWorkout(screen) && !isSummary(screen)
+        templateRowCount(screen) > 0 && !isBlocking(screen)
     }
 
     func isActiveWorkout(_ screen: [ScreenElement]) -> Bool {
-        screen.firstLabel(matching: Self.setCaptionPattern) != nil || screen.has("Rest")
-            || screen.has("Pause") || screen.has("Resume")
+        screen.hasAny(ids: [ID.ActiveSet.setCaption, ID.Rest.countdown, ID.Controls.pause, ID.Controls.resume])
     }
 
-    /// "Sets Logged" is the fourth metric and sits below the fold, so the saved state is recognised by
-    /// "Total Time", the first one.
+    /// The set count can sit below the fold, so the saved state is also recognised by the total time.
     func isSummary(_ screen: [ScreenElement]) -> Bool {
-        screen.has("Saving Workout") || screen.has("Total Time") || screen.has("Sets Logged") || screen.has("Not Saved")
+        screen.hasAny(ids: [ID.Summary.saving, ID.Summary.totalTime, ID.Summary.setsLogged, ID.Summary.notSaved])
     }
 
+    /// Anything that has to be dealt with on the watch before a test can start from the list.
     private func isBlocking(_ screen: [ScreenElement]) -> Bool {
-        screen.has("Unfinished Workout") || isActiveWorkout(screen) || isSummary(screen)
-            || screen.hasLabel(containing: "not authorized to access HealthKit")
+        unfinishedPrompt(screen) != nil || isActiveWorkout(screen) || isSummary(screen)
+            || screen.has(id: ID.HealthAccess.message)
     }
 
     private func templateRow(named requested: String?) throws -> XCUIElement {
         if let requested {
-            let row = app.buttons[requested]
+            let row = app.buttons.matching(identifier: ID.Workouts.row(named: requested)).firstMatch
             for _ in 0..<10 where !row.isHittable { app.swipeUp() }
             guard row.exists else { throw test.failure("No template named \(requested) on the watch", app: app) }
             return row
         }
-        guard let row = app.firstOnScreen(app.buttons.matching(NSPredicate(format: "label != '' AND label != 'Retry'"))) else {
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", ID.Workouts.rowPrefix))
+        guard let row = app.firstOnScreen(rows) else {
             throw test.failure("No template rows on the watch", app: app)
         }
         return row

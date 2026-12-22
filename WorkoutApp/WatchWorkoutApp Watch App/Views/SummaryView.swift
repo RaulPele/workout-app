@@ -29,7 +29,8 @@ struct SummaryView: View {
 
             case .idle, .starting, .failedToStart, .active, .saving:
                 ProgressView("Saving Workout")
-                    .tint(.primaryColor)
+                    .tint(.accent)
+                    .accessibilityIdentifier(WatchAccessibilityID.Summary.saving)
             }
         }
         .toolbar(isSaving ? .hidden : .automatic, for: .navigationBar)
@@ -70,7 +71,7 @@ private struct WorkoutSavedView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading) {
-                SummaryMetricView(title: "Total Time", value: durationText)
+                SummaryMetricView(title: "Total Time", value: durationText, valueAccessibilityID: WatchAccessibilityID.Summary.totalTime)
                     .foregroundStyle(.yellow)
 
                 SummaryMetricView(title: "Active Energy", value: activeEnergyText)
@@ -82,8 +83,12 @@ private struct WorkoutSavedView: View {
                 )
                 .foregroundStyle(.red)
 
-                SummaryMetricView(title: "Sets Logged", value: loggedSetCount.formatted())
-                    .foregroundStyle(Color.primaryColor)
+                SummaryMetricView(
+                    title: "Sets Logged",
+                    value: loggedSetCount.formatted(),
+                    valueAccessibilityID: WatchAccessibilityID.Summary.setsLogged
+                )
+                .foregroundStyle(Color.accent)
 
                 Text("Activity Rings")
 
@@ -91,7 +96,8 @@ private struct WorkoutSavedView: View {
                     .frame(width: 50, height: 50)
 
                 Button("Done", action: workoutManager.dismissSummary)
-                    .tint(Color.primaryColor)
+                    .tint(Color.accent)
+                    .accessibilityIdentifier(WatchAccessibilityID.Summary.done)
             }
             .scenePadding()
         }
@@ -115,6 +121,7 @@ private struct SaveFailedView: View {
 
                 Text("Not Saved")
                     .font(.headline)
+                    .accessibilityIdentifier(WatchAccessibilityID.Summary.notSaved)
 
                 Text(message)
                     .font(.caption)
@@ -122,7 +129,8 @@ private struct SaveFailedView: View {
                     .multilineTextAlignment(.center)
 
                 Button("Done", action: onDone)
-                    .tint(Color.primaryColor)
+                    .tint(Color.accent)
+                    .accessibilityIdentifier(WatchAccessibilityID.Summary.done)
             }
             .scenePadding()
         }
@@ -134,12 +142,14 @@ struct SummaryMetricView: View {
 
     var title: String
     var value: String
+    var valueAccessibilityID = ""
 
     var body: some View {
         Text(title)
             .foregroundStyle(.foreground)
         Text(value)
             .font(.system(.title2, design: .rounded).lowercaseSmallCaps())
+            .accessibilityIdentifier(valueAccessibilityID)
         Divider()
     }
 }

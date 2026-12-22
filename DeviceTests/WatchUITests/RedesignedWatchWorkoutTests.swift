@@ -1,7 +1,7 @@
 import XCTest
 
-/// Checks the fixes on `worktree-refactor+watch-app` (session "Watch redesign: fix data loss & stuck end
-/// flow") against a real watch and real HealthKit. Each test that ends a workout saves it to Apple Health
+/// Checks that a workout on the watch keeps its logged sets, pauses its rest and always gets to the end,
+/// against a real watch and real HealthKit. Each test that ends a workout saves it to Apple Health
 /// and notes its start time for the report.
 ///
 /// Optional run parameters: `TEMPLATE` picks the template by name; otherwise the first one is used. The
@@ -115,18 +115,17 @@ final class RedesignedWatchWorkoutTests: XCTestCase {
         var screen: [ScreenElement] = []
         let settled = waitUntil(timeout: Timeout.healthKit, pollEvery: 2) {
             screen = watch.app.screen()
-            return screen.has("Unfinished Workout") || watch.isActiveWorkout(screen) || watch.isSummary(screen)
+            return watch.unfinishedPrompt(screen) != nil || watch.isActiveWorkout(screen) || watch.isSummary(screen)
                 || watch.isTemplateList(screen)
         }
         guard settled else { throw failure("The watch app showed nothing recognisable after the crash", app: watch.app) }
         attachScreenshot("First screen after the crash")
 
         var resumedStart: Date?
-        if screen.has("Unfinished Workout") {
+        if let prompt = watch.unfinishedPrompt(screen) {
             RunReport.note("recovery_path", "Unfinished Workout prompt (HealthKit session didn't survive)")
-            let message = screen.labels(containing: "logged sets").first ?? ""
-            XCTAssertTrue(message.contains("\(expectedSets) logged sets"), "The prompt should mention \(expectedSets) logged sets, it said: \(message)")
-            try require(watch.app.buttons["Resume"], "Resume in the Unfinished Workout prompt", in: watch.app).tap()
+            XCTAssertTrue(prompt.numbers.contains(expectedSets), "The prompt should mention \(expectedSets) logged sets, it said: \(prompt.text)")
+            try watch.resumeUnfinishedWorkout()
             resumedStart = Date()
             guard waitUntil(timeout: Timeout.healthKit, { watch.isActiveWorkout(watch.app.screen()) }) else {
                 throw failure("Resume didn't reopen the workout", app: watch.app)

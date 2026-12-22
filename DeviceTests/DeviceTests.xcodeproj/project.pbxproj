@@ -6,9 +6,14 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		DD7E57000000000000000901 /* WatchAccessibilityID.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD7E57000000000000000A03 /* WatchAccessibilityID.swift */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		DD7E57000000000000000A01 /* PhoneUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PhoneUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DD7E57000000000000000A02 /* WatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DD7E57000000000000000A03 /* WatchAccessibilityID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchAccessibilityID.swift; path = "../WorkoutApp/WatchWorkoutApp Watch App/Hearth/WatchAccessibilityID.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -41,6 +46,7 @@
 				DD7E57000000000000000B03 /* Shared */,
 				DD7E57000000000000000B01 /* PhoneUITests */,
 				DD7E57000000000000000B02 /* WatchUITests */,
+				DD7E57000000000000000A03 /* WatchAccessibilityID.swift */,
 				DD7E57000000000000000E02 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -170,6 +176,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DD7E57000000000000000901 /* WatchAccessibilityID.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

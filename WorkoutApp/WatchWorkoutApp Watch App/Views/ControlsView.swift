@@ -19,7 +19,8 @@ struct ControlsView: View {
                 controlButton(
                     icon: "xmark",
                     label: "End",
-                    color: .red
+                    color: .red,
+                    accessibilityID: WatchAccessibilityID.Controls.end
                 ) {
                     workoutManager.endWorkout()
                 }
@@ -27,7 +28,8 @@ struct ControlsView: View {
                 controlButton(
                     icon: workoutManager.running ? "pause" : "play",
                     label: workoutManager.running ? "Pause" : "Resume",
-                    color: .yellow
+                    color: .yellow,
+                    accessibilityID: workoutManager.running ? WatchAccessibilityID.Controls.pause : WatchAccessibilityID.Controls.resume
                 ) {
                     workoutManager.togglePauseWorkout()
                 }
@@ -39,13 +41,20 @@ struct ControlsView: View {
 
     // MARK: - Private Methods
     @ViewBuilder
-    private func controlButton(icon: String, label: String, color: Color, action: @escaping () -> Void) -> some View {
+    private func controlButton(
+        icon: String,
+        label: String,
+        color: Color,
+        accessibilityID: String,
+        action: @escaping () -> Void
+    ) -> some View {
         VStack(spacing: 6) {
             Button(action: action) {
                 Image(systemName: icon)
                     .font(.title2)
             }
             .tint(color)
+            .accessibilityIdentifier(accessibilityID)
 
             Text(label)
                 .font(.caption2)
