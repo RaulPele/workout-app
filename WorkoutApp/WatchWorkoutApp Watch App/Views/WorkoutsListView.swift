@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import WatchKit
 
 struct WorkoutsListView: View {
 
@@ -16,28 +15,43 @@ struct WorkoutsListView: View {
     // MARK: - Body
     var body: some View {
         Group {
-            if workoutManager.isLoading && workoutManager.workoutTemplates.isEmpty {
-                ZStack {
-                    Color.background.ignoresSafeArea()
-                    ActivityIndicator(color: .primaryColor) //TODO: check if this needs to be fixed or not
-                }
-            } else if workoutManager.loadError != nil && workoutManager.workoutTemplates.isEmpty {
-                ErrorStateView { //TODO: validate
-                    Task { await workoutManager.loadWorkoutTemplates() }
-                }
-            } else if workoutManager.workoutTemplates.isEmpty {
-                EmptyStateView()
-            } else {
-                List(workoutManager.workoutTemplates) { template in
-                    NavigationLink(value: WatchWorkoutSessionRoute(workoutTemplate: template)) {
-                        WorkoutTemplateCard(workout: template)
+            if !workoutManager.workoutTemplates.isEmpty {
+                ScrollView {
+                    VStack {
+                        ForEach(workoutManager.workoutTemplates) { workout in
+                            WorkoutCardView(workout: workout)
+                                .scrollFocusEffect()
+                        }
                     }
-                    .listRowInsets(EdgeInsets(top: 6, leading: 8, bottom: 6, trailing: 8))
+                    .scrollTargetLayout()
                 }
-                .listStyle(.carousel)
+                .scrollTargetBehavior(.viewAligned)
+            } else if workoutManager.isLoading {
+                WorkoutsLoadingView()
+            } else if workoutManager.loadError != nil {
+                StatusMessageView(
+                    systemImage: "iphone.slash",
+                    title: "Unable to load",
+                    message: "Check that your iPhone is nearby.",
+                    accessibilityID: WatchAccessibilityID.Workouts.loadError
+                ) {
+                    Button("Retry") {
+                        Task { await workoutManager.loadWorkoutTemplates() }
+                    }
+                    .buttonStyle(.primaryAction)
+                    .accessibilityIdentifier(WatchAccessibilityID.Workouts.retry)
+                }
+            } else {
+                StatusMessageView(
+                    systemImage: "dumbbell.fill",
+                    title: "No workouts yet",
+                    message: "Create one on your iPhone and it shows up here.",
+                    accessibilityID: WatchAccessibilityID.Workouts.empty
+                )
             }
         }
         .navigationTitle("Workouts")
+        .navigationBarTitleDisplayMode(.inline)
         .task {
             await workoutManager.loadWorkoutTemplates()
         }
@@ -70,77 +84,7 @@ struct WorkoutsListView: View {
     }
 }
 
-// MARK: - WorkoutTemplateCard
-private struct WorkoutTemplateCard: View {
-
-    let workout: Workout
-
-    var body: some View {
-        Text(workout.name)
-            .font(.title3)
-            .fontWeight(.semibold)
-            .multilineTextAlignment(.center)
-            .lineLimit(3)
-            .foregroundStyle(Color.onSurface)
-            .frame(maxWidth: .infinity, minHeight: 120)
-            .padding(.horizontal, 12)
-            .background(
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(Color.surface)
-            )
-    }
-}
-
-// MARK: - EmptyStateView
-private struct EmptyStateView: View {
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "figure.strengthtraining.traditional")
-                .font(.title2)
-                .foregroundStyle(.secondary)
-
-            Text("No Workouts")
-                .font(.headline)
-
-            Text("Create workout templates on your iPhone to get started.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .scenePadding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-// MARK: - ErrorStateView
-private struct ErrorStateView: View {
-
-    let onRetry: () -> Void
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "iphone.slash")
-                .font(.title2)
-                .foregroundStyle(.secondary)
-
-            Text("Unable to Load")
-                .font(.headline)
-
-            Text("Check that your iPhone is nearby.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-
-            Button("Retry", action: onRetry)
-                .buttonStyle(.bordered)
-                .tint(Color.primaryColor)
-        }
-        .scenePadding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
+// MARK: - Previews
 #if DEBUG
 #Preview("With Templates") {
     NavigationStack {

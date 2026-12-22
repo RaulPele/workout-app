@@ -1,0 +1,89 @@
+//
+//  WatchAccessibilityID.swift
+//  WatchWorkoutApp Watch App
+//
+//  Created by Raul Pele on 19.12.2026.
+//
+
+// MARK: - WatchAccessibilityID
+/// Accessibility identifiers for what the on-device tests look for. The app and `DeviceTests` both
+/// compile this file, so the wording on screen can change without breaking the tests.
+///
+/// VoiceOver never reads identifiers; give controls a label for that.
+enum WatchAccessibilityID {
+
+    // MARK: - Workouts
+    enum Workouts {
+        static let rowPrefix = "workouts.row."
+        static let loading = "workouts.loading"
+        static let empty = "workouts.empty"
+        static let loadError = "workouts.loadError"
+        static let retry = "workouts.retry"
+
+        /// A workout's card. Carries the name, so a test can pick a workout and tell which it got.
+        static func row(named name: String) -> String {
+            rowPrefix + name
+        }
+    }
+
+    // MARK: - Health Access
+    enum HealthAccess {
+        static let message = "healthAccess.message"
+    }
+
+    // MARK: - Unfinished Workout
+    /// Not in use yet: the prompt is still a system alert, and SwiftUI drops identifiers inside one.
+    /// The tests look for these first and fall back to the alert's wording.
+    enum UnfinishedWorkout {
+        /// Its label has to keep the number of logged sets.
+        static let message = "unfinishedWorkout.message"
+        static let resume = "unfinishedWorkout.resume"
+        static let discard = "unfinishedWorkout.discard"
+    }
+
+    // MARK: - Start Error
+    enum StartError {
+        static let message = "startError.message"
+        static let retry = "startError.retry"
+        static let back = "startError.back"
+    }
+
+    // MARK: - Active Set
+    enum ActiveSet {
+        /// "Set 2 of 4". The first two numbers in its label have to be the set and the total.
+        static let setCaption = "activeSet.setCaption"
+        static let log = "activeSet.log"
+        static let swap = "activeSet.swap"
+        static let noExercises = "activeSet.noExercises"
+    }
+
+    // MARK: - Log Set
+    enum LogSet {
+        static let save = "logSet.save"
+    }
+
+    // MARK: - Rest
+    enum Rest {
+        /// The time left. Its label or value has to contain it as "1:24".
+        static let countdown = "rest.countdown"
+        static let skip = "rest.skip"
+    }
+
+    // MARK: - Controls
+    enum Controls {
+        static let end = "controls.end"
+        /// On the Pause button while the workout runs; `resume` replaces it while it's paused.
+        static let pause = "controls.pause"
+        static let resume = "controls.resume"
+    }
+
+    // MARK: - Summary
+    enum Summary {
+        static let saving = "summary.saving"
+        static let notSaved = "summary.notSaved"
+        static let totalTime = "summary.totalTime"
+        /// The first number in its label or value has to be the count.
+        static let setsLogged = "summary.setsLogged"
+        static let done = "summary.done"
+    }
+}

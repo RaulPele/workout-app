@@ -48,11 +48,7 @@ struct HealthKitAuthorizationView: View {
     }
 
     var body: some View {
-        Text("\(Constants.appName) is not authorized to access HealthKit. Open Health and grant permissions.")
-            .font(.headline)
-            .foregroundStyle(Color.onBackground)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.background)
+        HealthAccessMessageView()
             .task {
                 viewModel.workoutManager = workoutManager
                 await viewModel.handleOnAppear()

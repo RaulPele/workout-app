@@ -162,8 +162,21 @@ extension XCUIElementQuery {
 /// On a watch every query is a round trip over Wi-Fi, so the tests read the whole tree once per check.
 struct ScreenElement {
     let type: XCUIElement.ElementType
+    let identifier: String
     let label: String
+    /// The accessibility value, e.g. "2/18" on a stat labelled "Sets". Empty when there is none.
+    let value: String
     let frame: CGRect
+
+    /// What VoiceOver reads: the label, then the value.
+    var text: String {
+        [label, value].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    /// The whole numbers in the text, in order, e.g. 2 and 4 in "Set 2 of 4".
+    var numbers: [Int] {
+        text.split { !$0.isNumber }.compactMap { Int($0) }
+    }
 }
 
 extension Array where Element == ScreenElement {
@@ -171,28 +184,30 @@ extension Array where Element == ScreenElement {
         contains { $0.label == label }
     }
 
-    func hasLabel(containing text: String) -> Bool {
-        contains { $0.label.localizedCaseInsensitiveContains(text) }
+    func has(id: String) -> Bool {
+        contains { $0.identifier == id }
     }
 
-    /// The first label that matches the whole regular expression.
-    func firstLabel(matching pattern: String) -> String? {
-        first { $0.label.range(of: "^\(pattern)$", options: .regularExpression) != nil }?.label
+    func hasAny(ids: [String]) -> Bool {
+        contains { ids.contains($0.identifier) }
+    }
+
+    func first(id: String) -> ScreenElement? {
+        first { $0.identifier == id }
+    }
+
+    func hasLabel(containing text: String) -> Bool {
+        contains { $0.label.localizedCaseInsensitiveContains(text) }
     }
 
     func labels(containing text: String) -> [String] {
         filter { $0.label.localizedCaseInsensitiveContains(text) }.map(\.label)
     }
-
-    /// The label that comes right after the given one in tree order, e.g. a summary metric's value.
-    func label(after title: String) -> String? {
-        guard let index = firstIndex(where: { $0.label == title }), index + 1 < count else { return nil }
-        return self[index + 1].label
-    }
 }
 
 extension XCUIApplication {
-    /// Every labelled element, read in one snapshot. By default only elements whose centre is on screen.
+    /// Every element with a label or an identifier, read in one snapshot. By default only elements whose
+    /// centre is on screen.
     @MainActor
     func screen(onScreenOnly: Bool = true) -> [ScreenElement] {
         screenIfReadable(onScreenOnly: onScreenOnly) ?? []
@@ -207,8 +222,14 @@ extension XCUIApplication {
         func walk(_ node: any XCUIElementSnapshot) {
             let nodeFrame = node.frame
             let visible = !nodeFrame.isEmpty && bounds.contains(CGPoint(x: nodeFrame.midX, y: nodeFrame.midY))
-            if !node.label.isEmpty, visible || !onScreenOnly {
-                elements.append(ScreenElement(type: node.elementType, label: node.label, frame: nodeFrame))
+            if !node.label.isEmpty || !node.identifier.isEmpty, visible || !onScreenOnly {
+                elements.append(ScreenElement(
+                    type: node.elementType,
+                    identifier: node.identifier,
+                    label: node.label,
+                    value: node.value.map { "\($0)" } ?? "",
+                    frame: nodeFrame
+                ))
             }
             node.children.forEach(walk)
         }
@@ -254,19 +275,10 @@ extension XCUIApplication {
         return query.allElementsBoundByIndex.first { isOnScreen($0, screen: screen) }
     }
 
-    /// The icon-only button drawn directly above a caption. The watch app captions its icon buttons with
-    /// a separate `Text` ("End", "Pause", "Swap"), so the caption isn't the button's accessibility label.
+    /// The button with an identifier that is on screen. Use this rather than `buttons[id]` when a
+    /// workout page that isn't showing could have one too.
     @MainActor
-    func button(above caption: String) -> XCUIElement? {
-        guard let captionElement = firstOnScreen(staticTexts.labeled(caption)) else { return nil }
-        let captionFrame = captionElement.frame
-        let screen = screenFrame
-        return buttons.allElementsBoundByIndex
-            .filter { isOnScreen($0, screen: screen) && $0.frame.midY < captionFrame.midY }
-            .min { distance($0.frame, captionFrame) < distance($1.frame, captionFrame) }
-    }
-
-    private func distance(_ button: CGRect, _ caption: CGRect) -> CGFloat {
-        abs(button.midX - caption.midX) + abs(button.maxY - caption.minY)
+    func buttonOnScreen(id: String) -> XCUIElement? {
+        firstOnScreen(buttons.matching(identifier: id))
     }
 }

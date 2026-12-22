@@ -57,20 +57,23 @@ private struct SetActionsView: View {
             Text("Set \(viewModel.currentSet) of \(viewModel.totalSets)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .accessibilityIdentifier(WatchAccessibilityID.ActiveSet.setCaption)
 
             HStack(spacing: 20) {
                 if viewModel.canSwap {
                     actionButton(
                         icon: "checkmark",
                         label: "End",
-                        color: Color.primaryColor,
+                        color: Color.accent,
+                        accessibilityID: WatchAccessibilityID.ActiveSet.log,
                         action: viewModel.openLogSheet
                     )
 
                     actionButton(
                         icon: "arrow.triangle.2.circlepath",
                         label: "Swap",
-                        color: .secondary
+                        color: .secondary,
+                        accessibilityID: WatchAccessibilityID.ActiveSet.swap
                     ) {
                         viewModel.showingSwapSheet = true
                     }
@@ -81,20 +84,28 @@ private struct SetActionsView: View {
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity)
                     }
-                    .tint(Color.primaryColor)
+                    .tint(Color.accent)
+                    .accessibilityIdentifier(WatchAccessibilityID.ActiveSet.log)
                 }
             }
         }
     }
 
     @ViewBuilder
-    private func actionButton(icon: String, label: String, color: Color, action: @escaping () -> Void) -> some View {
+    private func actionButton(
+        icon: String,
+        label: String,
+        color: Color,
+        accessibilityID: String,
+        action: @escaping () -> Void
+    ) -> some View {
         VStack(spacing: 6) {
             Button(action: action) {
                 Image(systemName: icon)
                     .font(.title2)
             }
             .tint(color)
+            .accessibilityIdentifier(accessibilityID)
 
             Text(label)
                 .font(.caption2)
@@ -110,6 +121,7 @@ private struct NoExercisesView: View {
         VStack(spacing: 8) {
             Text("No Exercises")
                 .font(.headline)
+                .accessibilityIdentifier(WatchAccessibilityID.ActiveSet.noExercises)
 
             Text("End the workout from the controls page.")
                 .font(.caption)
@@ -174,7 +186,8 @@ private struct SetInputSheet: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
-            .tint(Color.primaryColor)
+            .tint(Color.accent)
+            .accessibilityIdentifier(WatchAccessibilityID.LogSet.save)
         }
         .scenePadding()
         .onAppear {
@@ -190,7 +203,7 @@ private struct SetInputSheet: View {
                 .fontWeight(.semibold)
                 .fontDesign(.rounded) //TODO: unify fonts
                 .monospacedDigit()
-                .foregroundStyle(isFocused ? Color.primaryColor : .primary)
+                .foregroundStyle(isFocused ? Color.accent : .primary)
 
             Text(label)
                 .font(.body)
@@ -200,7 +213,7 @@ private struct SetInputSheet: View {
         .frame(maxWidth: .infinity)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(isFocused ? Color.primaryColor.opacity(0.15) : Color.clear)
+                .fill(isFocused ? Color.accent.opacity(0.15) : Color.clear)
         )
     }
 }

@@ -24,6 +24,7 @@ struct WorkoutStartErrorView: View {
                 Text("Couldn't Start Workout")
                     .font(.headline)
                     .multilineTextAlignment(.center)
+                    .accessibilityIdentifier(WatchAccessibilityID.StartError.message)
 
                 Text(message)
                     .font(.caption)
@@ -31,9 +32,11 @@ struct WorkoutStartErrorView: View {
                     .multilineTextAlignment(.center)
 
                 Button("Try Again", action: onRetry)
-                    .tint(Color.primaryColor)
+                    .tint(Color.accent)
+                    .accessibilityIdentifier(WatchAccessibilityID.StartError.retry)
 
                 Button("Back", role: .cancel, action: onCancel)
+                    .accessibilityIdentifier(WatchAccessibilityID.StartError.back)
             }
             .scenePadding()
         }

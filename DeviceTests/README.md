@@ -9,8 +9,8 @@ test code merged in.
 
 | Folder | What's in it |
 |---|---|
-| `PhoneUITests/` | iPhone tests (History) |
-| `WatchUITests/` | Watch tests: `RedesignedWatchWorkoutTests` for the redesigned watch UI, `ClassicWatchWorkoutTests` for `main`'s |
+| `PhoneUITests/` | iPhone tests (the Sessions list under Progress, and a session's detail) |
+| `WatchUITests/` | Watch tests: `RedesignedWatchWorkoutTests` for workouts, `WatchSyncTests` for what the watch and iPhone exchange. Both use the `RedesignedWatchApp` driver. |
 | `Shared/` | Helpers compiled into both targets |
 | `run-device-tests.sh` | Builds a branch, installs it on both devices, runs a suite, writes a report |
 
@@ -20,6 +20,7 @@ These need a person once; the tests never do them:
 
 - **iPhone:** unlocked, on the same Wi-Fi as the Mac or plugged in. Set Auto-Lock to Never for long runs.
 - **Watch:** off the charger and unlocked. Either wear it, or turn off Wrist Detection while testing. A locked watch fails the test runner with "Authentication canceled by user"; the script waits up to 5 minutes for you to unlock it, then retries once.
+- **Notifications:** turn on Do Not Disturb on both devices. A notification covers the app, so the tests' taps land on it instead, and it can have a Reply button.
 - **Signed in and Health access:** the iPhone app is signed in, and both apps have Health access.
 - **Templates:** the watch has at least one workout template. Pick one with `TEMPLATE=<name>`; it needs 2+ sets in its first exercise.
 - **No real workout open:** don't run while a real workout is open in the watch app.
@@ -40,11 +41,12 @@ DeviceTests/run-device-tests.sh <suite> --app <checkout of the branch to test>
 |---|---|---|
 | `smoke` | any | Devices, signing and both test runners work |
 | `watch-redesign` | `worktree-refactor+watch-app` | Ending from Controls keeps logged sets, and the summary opens on End. Rest countdown freezes while paused and ends by itself. A crash (SIGKILL) mid-workout keeps the logged sets. |
-| `sessions-without-healthkit` | `fix/sessions-without-healthkit` | A watch session shows in History without waiting for a Health match. The detail always shows the heart-rate and calorie tiles. |
-| `sync-reliability` | `fix/watch-sync-reliability` | The watch's template list survives the iPhone app starting. A workout sent while the iPhone app isn't running goes through the inbox into History. |
+| `sessions-without-healthkit` | `fix/sessions-without-healthkit` | A watch session shows in the iPhone's Sessions list without waiting for a Health match. The detail always shows the heart rate and calories. |
+| `sync-reliability` | `fix/watch-sync-reliability` | The watch's template list survives the iPhone app starting. A workout sent while the iPhone app isn't running goes through the inbox into Sessions. |
 
 To get a baseline that shows a test can catch the bug, run the same suite with `--app` pointing at a
-`main` checkout.
+`main` checkout. The watch tests find things by the identifiers in `WatchAccessibilityID.swift`, so they
+can't drive a watch app from before that file existed.
 
 ## Results
 
@@ -62,12 +64,12 @@ Each run writes `DeviceTests/.results/<timestamp>-<suite>/` (gitignored):
 - **Rest ending with the screen off, and its haptic:** the test can't sense either.
 - **A user force-quit:** the crash test uses SIGKILL, so the system can treat it as a crash.
 - **The inbox's crash-mid-save race:** the test checks the path works end to end, not that the race is gone.
-- **A session reaching History before its Health workout:** Health usually syncs the watch's workout to the iPhone within seconds, before the History check opens, so the History tests pass on `main`'s iPhone app too. They catch a session not arriving, not the wait for Health.
+- **A session reaching the iPhone before its Health workout:** Health usually syncs the watch's workout to the iPhone within seconds, before the Sessions check opens, so the iPhone tests pass on `main`'s iPhone app too. They catch a session not arriving, not the wait for Health.
 - **Whether a session went through the inbox file:** the iPhone app is woken in the background and empties the inbox within the 30 s wait, so the run sees the session saved, not the file it came through.
 
 ## Writing more tests
 
 - **Launching:** launch apps with `XCUIApplication(bundleIdentifier:)`. Use `activate()` instead of `launch()` when the test must not kill a running instance.
-- **Reading the screen:** read it with `app.screen()`, one snapshot per check; every query on the watch is a slow round trip. Icon buttons on the watch have their caption in a separate `Text`; use `app.button(above: "End")`.
+- **Reading the screen:** read it with `app.screen()`, one snapshot per check; every query on the watch is a slow round trip. On the watch, look for identifiers, not wording: `screen.has(id:)`, `app.buttonOnScreen(id:)`. They live in the app's `Hearth/WatchAccessibilityID.swift`, which `WatchUITests` compiles too, so a renamed one doesn't build.
 - **Failing:** throw `failure("…", app:)`, which attaches a screenshot and the element tree.
 - **Passing values:** pass values between steps by printing `RunReport.note(key, value)` in one test and reading `note_value key` in the suite. Note every workout a test saves with `RunReport.savedWorkout`.

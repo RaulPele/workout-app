@@ -397,7 +397,7 @@ suite_watch_redesign() {
 
 # Branch fix/sessions-without-healthkit, session "Show watch sessions without a HealthKit match".
 suite_sessions_without_healthkit() {
-    if ui_test watch ClassicWatchWorkoutTests/testShortWorkoutEndedFromControls ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
+    if ui_test watch WatchSyncTests/testShortWorkoutEndedFromControls ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
         # The session must show up without waiting for Health to sync the workout to the iPhone, and
         # the detail always shows the heart-rate and calorie tiles ("–" until Health data matches).
         ui_test phone PhoneHistoryTests/testWatchSessionAppearsInHistory \
@@ -413,14 +413,14 @@ suite_sync_reliability() {
     # Fix 1: the iPhone app starting must not blank the watch's template list. First the watch wakes
     # the stopped iPhone app in the background, then the iPhone app is opened normally.
     app_action phone terminate
-    ui_test watch ClassicWatchWorkoutTests/testTemplateListStaysFilled "OBSERVE_SECONDS=30"
+    ui_test watch WatchSyncTests/testTemplateListStaysFilled "OBSERVE_SECONDS=30"
     app_action phone launch
-    ui_test watch ClassicWatchWorkoutTests/testTemplateListStaysFilled "RELAUNCH=0" "OBSERVE_SECONDS=30"
+    ui_test watch WatchSyncTests/testTemplateListStaysFilled "RELAUNCH=0" "OBSERVE_SECONDS=30"
 
     # Fixes 3 and 4: a workout sent while the iPhone app isn't running is written to the inbox, saved,
     # and listed in History without waiting for a Health match.
     app_action phone terminate
-    if ui_test watch ClassicWatchWorkoutTests/testShortWorkoutEndedFromControls ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
+    if ui_test watch WatchSyncTests/testShortWorkoutEndedFromControls ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
         pause_for 30 "let the transfer reach the iPhone"
         pull_files phone "Library/Application Support/PendingWorkoutSessions"
         ui_test phone PhoneHistoryTests/testWatchSessionAppearsInHistory \

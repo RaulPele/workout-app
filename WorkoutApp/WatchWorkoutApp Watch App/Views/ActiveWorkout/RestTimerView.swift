@@ -26,6 +26,7 @@ struct RestTimerView: View {
                         .font(.system(.largeTitle, design: .rounded))
                         .fontWeight(.bold)
                         .monospacedDigit()
+                        .accessibilityIdentifier(WatchAccessibilityID.Rest.countdown)
                 }
                 .frame(maxHeight: .infinity)
 
@@ -53,7 +54,7 @@ struct RestTimerView: View {
                         Color.white.opacity(0.15)
 
                         GeometryReader { geo in
-                            Color.primaryColor
+                            Color.accentMuted
                                 .frame(width: geo.size.width * CGFloat(min(progress, 1.0)))
                                 .animation(.linear(duration: 1), value: progress)
                         }
@@ -62,6 +63,7 @@ struct RestTimerView: View {
                 .clipShape(shape)
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(WatchAccessibilityID.Rest.skip)
     }
 
     // MARK: - Private Methods
