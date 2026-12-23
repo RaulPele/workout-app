@@ -45,6 +45,12 @@ final class ExerciseTrackingViewModel {
         exercise?.setData.reps ?? 0
     }
 
+    /// The same set from the last time the exercise was done, or `nil` when it's new.
+    var lastTimeSet: LastTimeSet? {
+        guard let progress, let exercise else { return nil }
+        return workoutManager.lastTimeSets.set(progress.currentSetNumberInWorkout, of: exercise)
+    }
+
     var restStartDate: Date? {
         progress?.restStartDate
     }
@@ -78,9 +84,14 @@ final class ExerciseTrackingViewModel {
 
     // MARK: - Public Methods
     func openLogSheet() {
-        guard let exercise, phase == .active else { return }
+        guard let progress, let exercise, phase == .active else { return }
         currentReps = Double(exercise.setData.reps)
-        currentWeight = progress?.lastLoggedWeight ?? 0
+        currentWeight = workoutManager.lastTimeSets.startingWeight(
+            forSet: progress.currentSetNumberInWorkout,
+            of: exercise,
+            after: progress.lastLoggedWeight,
+            step: Self.weightStep
+        )
         showingLogSheet = true
     }
 

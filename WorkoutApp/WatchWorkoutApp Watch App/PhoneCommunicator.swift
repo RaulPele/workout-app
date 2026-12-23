@@ -13,6 +13,8 @@ import Combine
 // MARK: - Protocol
 protocol PhoneCommunicatorProtocol {
     var templatesPublisher: AnyPublisher<[Workout], Never> { get }
+    /// What was logged the last time each exercise was done, once the iPhone has sent it.
+    var lastTimeSetsPublisher: AnyPublisher<LastTimeSets, Never> { get }
     func requestWorkoutTemplates() async throws -> [Workout]
     func send(workoutSession: WorkoutSession)
 }
@@ -25,7 +27,12 @@ class PhoneCommunicator: NSObject, WCSessionDelegate, PhoneCommunicatorProtocol 
         templatesSubject.eraseToAnyPublisher()
     }
 
+    var lastTimeSetsPublisher: AnyPublisher<LastTimeSets, Never> {
+        lastTimeSetsSubject.eraseToAnyPublisher()
+    }
+
     private let templatesSubject = CurrentValueSubject<[Workout], Never>([])
+    private let lastTimeSetsSubject = CurrentValueSubject<LastTimeSets, Never>(.empty)
     private let logger = CustomLogger(
         subsystem: Bundle.main.bundleIdentifier ?? Constants.appName,
         category: String(describing: PhoneCommunicator.self)
@@ -86,11 +93,12 @@ class PhoneCommunicator: NSObject, WCSessionDelegate, PhoneCommunicatorProtocol 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         logger.info("Session activated with state \(activationState.rawValue)")
         if activationState == .activated {
-            let cached = templatesFromCachedContext()
-            if !cached.isEmpty {
-                logger.info("Found \(cached.count) templates in cached application context on activation")
-                templatesSubject.send(cached)
+            guard let cached = cachedContext() else { return }
+            if !cached.workouts.isEmpty {
+                logger.info("Found \(cached.workouts.count) templates in cached application context on activation")
+                templatesSubject.send(cached.workouts)
             }
+            publishExtras(of: cached)
         }
     }
 
@@ -107,11 +115,10 @@ class PhoneCommunicator: NSObject, WCSessionDelegate, PhoneCommunicatorProtocol 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         logger.info("Received application context from phone")
         do {
-            let message = try WatchMessage.fromDictionary(applicationContext)
-            if case .workoutTemplates(let templates) = message {
-                logger.info("Decoded \(templates.count) templates from application context")
-                templatesSubject.send(templates)
-            }
+            let context = try WatchContext(dictionary: applicationContext)
+            logger.info("Decoded \(context.workouts.count) templates from application context")
+            templatesSubject.send(context.workouts)
+            publishExtras(of: context)
         } catch {
             logger.error("Failed to decode application context: \(error.localizedDescription)")
         }
@@ -128,19 +135,27 @@ class PhoneCommunicator: NSObject, WCSessionDelegate, PhoneCommunicatorProtocol 
         session.activate()
     }
     
+    /// Keeps what's already known when the iPhone sent the workouts without the rest.
+    private func publishExtras(of context: WatchContext) {
+        if let lastTimeSets = context.lastTimeSets {
+            lastTimeSetsSubject.send(lastTimeSets)
+        }
+    }
+
     private func templatesFromCachedContext() -> [Workout] {
+        cachedContext()?.workouts ?? []
+    }
+
+    private func cachedContext() -> WatchContext? {
         let context = session.receivedApplicationContext
-        guard !context.isEmpty else { return [] }
+        guard !context.isEmpty else { return nil }
 
         do {
-            let message = try WatchMessage.fromDictionary(context)
-            if case .workoutTemplates(let templates) = message {
-                return templates
-            }
+            return try WatchContext(dictionary: context)
         } catch {
             logger.error("Failed to decode cached application context: \(error.localizedDescription)")
+            return nil
         }
-        return []
     }
 }
 
@@ -151,6 +166,17 @@ class MockedPhoneCommunicator: PhoneCommunicatorProtocol {
 
     var templatesPublisher: AnyPublisher<[Workout], Never> {
         templatesSubject.eraseToAnyPublisher()
+    }
+
+    /// The squats and the bench press of the mocked workouts, both done before.
+    var lastTimeSetsPublisher: AnyPublisher<LastTimeSets, Never> {
+        Just(
+            LastTimeSets([
+                Exercise.mockedBBSquats.key: [LastTimeSet(reps: 6, weight: 80), LastTimeSet(reps: 5, weight: 82.5)],
+                Exercise.mockedBBBenchPress.key: [LastTimeSet(reps: 18, weight: 60)]
+            ])
+        )
+        .eraseToAnyPublisher()
     }
 
     func requestWorkoutTemplates() async throws -> [Workout] {

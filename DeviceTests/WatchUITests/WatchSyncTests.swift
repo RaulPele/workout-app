@@ -65,4 +65,49 @@ final class WatchSyncTests: XCTestCase {
         XCTAssertTrue(result.saved, "The workout wasn't saved to Apple Health (the summary showed Not Saved)")
         RunReport.note("expected_sets", "0")
     }
+
+    /// The iPhone sends back what was logged once it has a finished workout, so the next one shows it as
+    /// "Last time" and starts logging at that weight. Saves one workout and discards a second one.
+    ///
+    /// `SYNC_TIMEOUT` is how long the round trip may take in seconds (default 120).
+    @MainActor
+    func testLastTimeFollowsTheLatestWorkout() throws {
+        let watch = RedesignedWatchApp(test: self)
+        try watch.launchToTemplateList()
+        let workout = try watch.startWorkout()
+        try watch.controls.waitUntilRunning()
+        let before = watch.lastTime()
+
+        // One rep more than the target, or two when that's what last time says already.
+        var extraReps = 1
+        let target = try watch.loggingDefaults()
+        if let reps = target.reps.split(separator: " ").first.flatMap({ Int($0) }), before?.hasSuffix(" \(reps + 1) reps") == true {
+            extraReps = 2
+        }
+        let logged = try watch.logSet(extraReps: extraReps)
+        let tapped = try watch.controls.endWorkout()
+        _ = try watch.waitForSummary(after: tapped)
+        let result = try watch.finishSummary()
+        RunReport.savedWorkout(template: workout.template, start: workout.start, outcome: result.saved ? "saved" : "Not Saved")
+
+        let expected = ["Last time", logged.weight == "0 kg" ? nil : logged.weight, logged.reps].compactMap(\.self).joined(separator: ", ")
+        RunReport.note("last_time", "\(before ?? "none") before, expecting \(expected)")
+        XCTAssertNotEqual(before, expected, "The test has to log something other than last time")
+
+        let next = try watch.startWorkout(named: workout.template)
+        try watch.controls.waitUntilRunning()
+        let started = Date()
+        let updated = waitUntil(timeout: TimeInterval(RunParameter.int("SYNC_TIMEOUT") ?? 120), pollEvery: 2) {
+            watch.lastTime() == expected
+        }
+        RunReport.note("last_time_updated", updated ? String(format: "%.0f s into the next workout", Date().timeIntervalSince(started)) : "no")
+        attachScreenshot("Last time in the next workout")
+        let shown = watch.lastTime()
+        let defaults = try watch.loggingDefaults()
+
+        try watch.controls.discardWorkout()
+        RunReport.savedWorkout(template: next.template, start: next.start, outcome: "discarded, so it shouldn't be in Apple Health")
+        XCTAssertEqual(shown, expected, "The set page should show what was just logged")
+        XCTAssertEqual(defaults.weight, logged.weight, "Logging should start at last time's weight")
+    }
 }

@@ -53,6 +53,7 @@ struct DependencyContainer: DependencyContainerProtocol {
         let watchCommunicator = WatchCommunicator(
             workoutRepository: workoutTemplateRepository,
             workoutSessionRepository: workoutRepository,
+            statsService: workoutStatsService,
             dragonStateRepository: dragonStateRepository
         )
         let apiClient = APIClient(baseURL: Constants.apiBaseURL)

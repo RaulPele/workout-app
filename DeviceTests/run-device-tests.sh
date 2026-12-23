@@ -442,6 +442,11 @@ suite_sync_reliability() {
     else
         skip_step phone "inbox and History checks" "the watch workout failed"
     fi
+
+    # The history goes back to the watch: a finished workout is the next one's "Last time", even when the
+    # iPhone app only wakes up for it in the background.
+    app_action phone terminate
+    ui_test watch WatchSyncTests/testLastTimeFollowsTheLatestWorkout ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}
 }
 
 SUITES="smoke watch-redesign sessions-without-healthkit sync-reliability"
@@ -450,7 +455,7 @@ describe_suite() {
         smoke) echo "Launches both installed apps once. Checks the devices, signing and test runners work." ;;
         watch-redesign) echo "worktree-refactor+watch-app: end from Controls keeps sets or discards, rest pauses with the workout, crash recovery." ;;
         sessions-without-healthkit) echo "fix/sessions-without-healthkit: a watch session shows in History before Health matches it." ;;
-        sync-reliability) echo "fix/watch-sync-reliability: watch template list survives the iPhone app starting; inbox delivers workouts." ;;
+        sync-reliability) echo "fix/watch-sync-reliability: watch template list survives the iPhone app starting; inbox delivers workouts; \"Last time\" follows them." ;;
     esac
 }
 
