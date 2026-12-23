@@ -8,13 +8,14 @@
 import Foundation
 
 // MARK: - ProfileHeader
-/// What Profile's header shows for the signed-in user: their name, or their email when Apple
-/// didn't share a name, and up to two initials for the avatar.
+/// What Profile's header shows: the signed-in user's name, or their email when Apple didn't share a name,
+/// and up to two initials for the avatar. Without an account it says that none is needed.
 struct ProfileHeader: Equatable {
 
     // MARK: - Properties
-    /// The display name, else the email, else "Your account".
+    /// The display name, else the email, else "Your account"; "Not signed in" without an account.
     let title: String
+    let subtitle: String
     /// `true` when the title is an email, which is shown smaller and on one line.
     let isTitleEmail: Bool
     /// Up to two letters for the avatar, e.g. "RP"; `nil` shows a person symbol.
@@ -22,6 +23,7 @@ struct ProfileHeader: Equatable {
 
     // MARK: - Initializers
     init(user: AuthUser?) {
+        subtitle = user == nil ? "You don't need an account to train." : "Signed in with Apple"
         if let name = user?.displayName?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
             title = name
             isTitleEmail = false
@@ -33,7 +35,7 @@ struct ProfileHeader: Equatable {
             let localPart = email.split(separator: "@").first ?? ""
             initials = Self.initials(from: localPart.split { ".-_+".contains($0) })
         } else {
-            title = "Your account"
+            title = user == nil ? "Not signed in" : "Your account"
             isTitleEmail = false
             initials = nil
         }

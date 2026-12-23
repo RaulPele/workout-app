@@ -23,18 +23,26 @@ protocol AuthServiceProtocol {
 
     func signOut() async throws
 
+    /// Deletes the account for good and withdraws the app's access to the Apple ID. Workouts aren't touched.
+    /// Apple has to confirm it's the same person first: pass the credential of a request that went through
+    /// `prepareAppleSignInRequest`.
+    func deleteAccount(confirmedBy credential: ASAuthorizationAppleIDCredential) async throws
+
     /// Returns the current Firebase ID token, refreshing if needed. `nil` if signed out.
     func currentIDToken() async throws -> String?
 }
 
 // MARK: - AuthError
 enum AuthError: LocalizedError {
+    case notSignedIn
     case invalidCredential
     case missingNonce
     case missingIdentityToken
 
     var errorDescription: String? {
         switch self {
+        case .notSignedIn:
+            return "You are not signed in."
         case .invalidCredential:
             return "Apple returned an unexpected credential. Please try again."
         case .missingNonce:

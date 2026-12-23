@@ -21,7 +21,7 @@ These need a person once; the tests never do them:
 - **iPhone:** unlocked, on the same Wi-Fi as the Mac or plugged in. Set Auto-Lock to Never for long runs.
 - **Watch:** off the charger and unlocked. Either wear it, or turn off Wrist Detection while testing. A locked watch fails the test runner with "Authentication canceled by user"; the script waits up to 5 minutes for you to unlock it, then retries once.
 - **Notifications:** turn on Do Not Disturb on both devices. A notification covers the app, so the tests' taps land on it instead, and it can have a Reply button.
-- **Signed in and Health access:** the iPhone app is signed in, and both apps have Health access.
+- **Health access:** the iPhone app was opened once, and both apps have Health access. No account is needed.
 - **Templates:** the watch has at least one workout template. Pick one with `TEMPLATE=<name>`; it needs 2+ sets in its first exercise.
 - **No real workout open:** don't run while a real workout is open in the watch app.
 

@@ -2,7 +2,7 @@ import XCTest
 
 // MARK: - iPhone app
 /// Drives the iPhone app's Sessions list (Progress tab, All sessions) and a session's detail. Assumes the
-/// iPhone is signed in and Health access was granted once; it never taps Authorize or signs in itself.
+/// iPhone app was set up and Health access was granted once; it never taps Authorize itself.
 @MainActor
 struct PhoneApp {
     let app = XCUIApplication(bundleIdentifier: AppUnderTest.phoneBundleID)
@@ -14,13 +14,13 @@ struct PhoneApp {
         app.activate()
         let progressTab = app.tabBars.buttons["Progress"]
         let ready = test.waitUntil(timeout: Timeout.ui) {
-            progressTab.exists || app.buttons["Authorize"].exists
+            progressTab.exists || app.buttons["Authorize"].exists || app.buttons["Get started"].exists
         }
-        if app.buttons["Authorize"].exists {
+        if app.buttons["Authorize"].exists || app.buttons["Get started"].exists {
             throw test.failure("The iPhone app is asking for Health access. Grant it once on the iPhone, then rerun.", app: app)
         }
         guard ready else {
-            throw test.failure("The iPhone app's tab bar never appeared. Check that the app is signed in.", app: app)
+            throw test.failure("The iPhone app's tab bar never appeared. Open the app once and check what it shows.", app: app)
         }
 
         // An earlier run can have left a session open in this tab; tapping its tab again goes back.

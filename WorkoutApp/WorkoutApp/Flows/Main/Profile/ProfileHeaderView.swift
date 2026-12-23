@@ -8,7 +8,7 @@
 import SwiftUI
 
 // MARK: - ProfileHeaderView
-/// The top of Profile: the avatar beside the user's name and how they signed in.
+/// The top of Profile: the avatar beside the user's name and how they signed in, if they did.
 /// At accessibility text sizes the name moves under the avatar so it has the full width.
 struct ProfileHeaderView: View {
 
@@ -37,7 +37,7 @@ struct ProfileHeaderView: View {
                     .truncationMode(.middle)
                     .accessibilityAddTraits(.isHeader)
 
-                Text("Signed in with Apple")
+                Text(header.subtitle)
                     .appFont(.body)
                     .foregroundStyle(.textSecondary)
             }
