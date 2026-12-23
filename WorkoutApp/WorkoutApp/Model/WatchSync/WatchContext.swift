@@ -18,17 +18,21 @@ struct WatchContext: Equatable {
     // MARK: - Keys
     private enum Keys {
         static let lastTimeSets = "lastTimeSets"
+        static let trainingHistory = "trainingHistory"
     }
 
     // MARK: - Properties
     let workouts: [Workout]
     /// `nil` when the iPhone hasn't loaded its history yet.
     let lastTimeSets: LastTimeSets?
+    /// `nil` in the same case.
+    let trainingHistory: TrainingHistory?
 
     // MARK: - Initializers
-    init(workouts: [Workout], lastTimeSets: LastTimeSets?) {
+    init(workouts: [Workout], lastTimeSets: LastTimeSets?, trainingHistory: TrainingHistory?) {
         self.workouts = workouts
         self.lastTimeSets = lastTimeSets
+        self.trainingHistory = trainingHistory
     }
 
     /// Throws when there are no workouts to read. Extras that can't be read are left out instead: the
@@ -37,13 +41,18 @@ struct WatchContext: Equatable {
         guard case .workoutTemplates(let workouts) = try WatchMessage.fromDictionary(dictionary) else {
             throw WatchMessageError.invalidMessageType
         }
-        self.init(workouts: workouts, lastTimeSets: Self.decode(dictionary[Keys.lastTimeSets]))
+        self.init(
+            workouts: workouts,
+            lastTimeSets: Self.decode(dictionary[Keys.lastTimeSets]),
+            trainingHistory: Self.decode(dictionary[Keys.trainingHistory])
+        )
     }
 
     // MARK: - Public Methods
     func toDictionary() throws -> [String: Any] {
         var dictionary = try WatchMessage.workoutTemplates(workouts).toDictionary()
         dictionary[Keys.lastTimeSets] = try lastTimeSets.map(JSONEncoder().encode)
+        dictionary[Keys.trainingHistory] = try trainingHistory.map(JSONEncoder().encode)
         return dictionary
     }
 

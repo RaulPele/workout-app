@@ -172,7 +172,7 @@ struct RedesignedWatchApp {
     }
 
     /// Waits for saving to finish, reads the outcome, taps Done and waits for the workout list.
-    func finishSummary() throws -> (saved: Bool, setsLogged: Int?) {
+    func finishSummary() throws -> (saved: Bool, setsLogged: Int?, streakDay: Int?) {
         var screen: [ScreenElement] = []
         let done = test.waitUntil(timeout: Timeout.healthKit) {
             screen = app.screen(onScreenOnly: false)
@@ -183,6 +183,7 @@ struct RedesignedWatchApp {
         let setsLogged = screen.first(id: ID.Summary.setsLogged)
         let saved = setsLogged != nil
         let sets = setsLogged?.numbers.first
+        let streakDay = screen.first(id: ID.Summary.streak)?.numbers.first
 
         let doneButton = app.buttons[ID.Summary.done]
         for _ in 0..<6 where !doneButton.isHittable { app.swipeUp() }
@@ -190,7 +191,12 @@ struct RedesignedWatchApp {
         guard test.waitUntil(timeout: Timeout.ui, { isTemplateList(app.screen()) }) else {
             throw test.failure("Done didn't return to the workout list", app: app)
         }
-        return (saved, sets)
+        return (saved, sets, streakDay)
+    }
+
+    /// The days in the workouts list's "13-day streak". Nil without one, and at 40 mm, which has no room for it.
+    func listStreak() -> Int? {
+        app.screen(onScreenOnly: false).first(id: ID.Workouts.streak)?.numbers.first
     }
 
     // MARK: - Unfinished workout

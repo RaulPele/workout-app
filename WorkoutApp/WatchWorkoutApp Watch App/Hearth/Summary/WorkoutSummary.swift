@@ -21,6 +21,8 @@ struct WorkoutSummary: Equatable {
     let activeEnergy: Double?
     /// In beats per minute. 0 when the Watch got no reading.
     let averageHeartRate: Double
+    /// `nil` when nothing was logged, or the iPhone hasn't sent the streak yet.
+    let celebration: WorkoutCelebration?
 
     // MARK: - Computed Properties
     /// "Push Day, done"
@@ -93,7 +95,8 @@ extension WorkoutSummary {
         duration: 54 * 60 + 12,
         exercises: [.mockedBBBenchPress, .mockedBBSquats],
         activeEnergy: 386,
-        averageHeartRate: 131
+        averageHeartRate: 131,
+        celebration: WorkoutCelebration(streakDay: 13, stage: .hatchling)
     )
 
     /// Ended seconds after it started: nothing logged, no heart rate yet.
@@ -102,7 +105,8 @@ extension WorkoutSummary {
         duration: 8,
         exercises: [],
         activeEnergy: 0,
-        averageHeartRate: 0
+        averageHeartRate: 0,
+        celebration: nil
     )
 }
 #endif

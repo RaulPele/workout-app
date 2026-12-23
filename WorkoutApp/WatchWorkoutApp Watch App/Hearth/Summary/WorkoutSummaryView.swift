@@ -7,6 +7,7 @@
 
 import SwiftUI
 import HealthKit
+import WatchKit
 
 // MARK: - WorkoutSummaryView
 /// A saved workout's totals and today's Activity rings.
@@ -19,10 +20,23 @@ struct WorkoutSummaryView: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    private var showsDragon: Bool {
+        !WKInterfaceDevice.current().hasSmallScreen && !dynamicTypeSize.isAccessibilitySize
+    }
+
     // MARK: - Body
     var body: some View {
         ScrollView {
             VStack(alignment: .leading) {
+                if showsDragon, let celebration = summary.celebration {
+                    Image(celebration.imageName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: WKInterfaceDevice.current().screenBounds.height * 0.27)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityHidden(true)
+                }
+
                 Text(summary.title)
                     .appFont(.cardTitle)
                     .foregroundStyle(.textPrimary)
@@ -30,6 +44,14 @@ struct WorkoutSummaryView: View {
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
                     .minimumScaleFactor(0.75)
                     .accessibilityAddTraits(.isHeader)
+
+                if let celebration = summary.celebration {
+                    StreakLineView(
+                        text: celebration.streakText,
+                        shortText: celebration.shortStreakText,
+                        accessibilityID: WatchAccessibilityID.Summary.streak
+                    )
+                }
 
                 ForEach(summary.stats) { stat in
                     Divider()
