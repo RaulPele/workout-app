@@ -70,9 +70,11 @@ struct RedesignedWatchApp {
     }
 
     // MARK: - Sets and rest
-    /// Logs the current set with the sheet's default reps and weight, then waits for the app to move on
-    /// (rest, the next set or exercise, or the summary after the last set).
-    func logSet() throws {
+    /// Logs the current set with the sheet's default weight and its default reps plus `extraReps`, then waits
+    /// for the app to move on (rest, the next set or exercise, or the summary after the last set). Returns
+    /// what it logged, as VoiceOver reads it.
+    @discardableResult
+    func logSet(extraReps: Int = 0) throws -> (reps: String, weight: String) {
         guard let before = app.screen().first(id: ID.ActiveSet.setCaption)?.text else {
             throw test.failure("No set caption on screen, so there is no set to log", app: app)
         }
@@ -80,7 +82,13 @@ struct RedesignedWatchApp {
             throw test.failure("No button to log \(before)", app: app)
         }
         logButton.tap()
-        try test.require(app.buttons[ID.LogSet.save], "the save button in the log sheet", in: app).tap()
+        let saveButton = try test.require(app.buttons[ID.LogSet.save], "the save button in the log sheet", in: app)
+        for _ in 0..<extraReps {
+            // The reps have the focus, so their + is at the end of the field. It isn't an element of its own.
+            app.descendants(matching: .any)[ID.LogSet.reps].coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        }
+        let logged = try readLogSheet()
+        saveButton.tap()
 
         // The set is logged once the sheet has finished closing.
         let moved = test.waitUntil(timeout: Timeout.ui) {
@@ -90,6 +98,35 @@ struct RedesignedWatchApp {
                 || (screen.first(id: ID.ActiveSet.setCaption).map { $0.text != before } ?? false)
         }
         guard moved else { throw test.failure("\(before) didn't log after tapping the save button", app: app) }
+        return logged
+    }
+
+    /// The set page's "Last time, 80 kg, 6 reps", or nil when it isn't showing.
+    func lastTime() -> String? {
+        app.screen().first(id: ID.ActiveSet.lastTime)?.label
+    }
+
+    /// Opens the log sheet, reads what it starts at, and closes it without logging.
+    func loggingDefaults() throws -> (reps: String, weight: String) {
+        guard let logButton = app.buttonOnScreen(id: ID.ActiveSet.log) else {
+            throw test.failure("No button to log a set", app: app)
+        }
+        logButton.tap()
+        try test.require(app.buttons[ID.LogSet.save], "the save button in the log sheet", in: app)
+        let defaults = try readLogSheet()
+        try test.require(app.buttons["Close"].firstMatch, "the log sheet's close button", in: app).tap()
+        guard test.waitUntil(timeout: Timeout.ui, { !app.screen().has(id: ID.LogSet.save) }) else {
+            throw test.failure("The log sheet didn't close", app: app)
+        }
+        return defaults
+    }
+
+    private func readLogSheet() throws -> (reps: String, weight: String) {
+        let screen = app.screen()
+        guard let reps = screen.first(id: ID.LogSet.reps), let weight = screen.first(id: ID.LogSet.weight) else {
+            throw test.failure("The log sheet doesn't show the reps and the weight", app: app)
+        }
+        return (reps.value, weight.value)
     }
 
     var isResting: Bool { app.screen().has(id: ID.Rest.countdown) }

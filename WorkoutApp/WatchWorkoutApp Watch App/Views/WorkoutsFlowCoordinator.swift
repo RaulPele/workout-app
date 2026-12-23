@@ -29,14 +29,16 @@ struct WorkoutsFlowCoordinator: View {
     // MARK: - Private Methods
     /// Pops back to the list when the workout is reset, and shows the active workout
     /// when one appears without a navigation push (e.g. after crash recovery).
+    ///
+    /// Neither is animated. An animated push gives the workout's pages no safe area, so they sit under the
+    /// clock. An animated pop while the summary closes gets stuck halfway, on an empty screen.
     private func syncNavigation(withActiveTemplateID templateID: Workout.ID?) {
-        if templateID == nil {
-            navigationManager.popToRoot()
-        } else if navigationManager.path.isEmpty, let template = workoutManager.progress?.template {
-            // Pushed with its animation, the workout's pages get no safe area and sit under the clock.
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            if templateID == nil {
+                navigationManager.popToRoot()
+            } else if navigationManager.path.isEmpty, let template = workoutManager.progress?.template {
                 navigationManager.push(WatchWorkoutSessionRoute(workoutTemplate: template))
             }
         }

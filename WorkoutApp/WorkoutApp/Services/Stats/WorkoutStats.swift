@@ -302,6 +302,18 @@ struct WorkoutStats: Sendable {
         sessions.filter { $0.hasDate && $0.workoutTemplate.id == templateID }
     }
 
+    /// The sets of these workouts' exercises from the last session each was done in, whichever workout it
+    /// was part of. For the Watch, which has no history of its own.
+    func lastTimeSets(for workouts: [Workout]) -> LastTimeSets {
+        let keys = Set(workouts.flatMap(\.exercises).map(\.key))
+        let sets = keys.compactMap { key in
+            history(for: key).map { history in
+                (key, history.latestRecord.sets.map { LastTimeSet(reps: $0.reps, weight: $0.weight) })
+            }
+        }
+        return LastTimeSets(Dictionary(uniqueKeysWithValues: sets))
+    }
+
     // MARK: - Streak
     /// The current and longest streak, and the last day to train. See `TrainingStreak`.
     func trainingStreak() -> TrainingStreak {

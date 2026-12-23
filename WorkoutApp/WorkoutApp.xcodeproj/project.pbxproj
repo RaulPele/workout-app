@@ -293,6 +293,13 @@
 			);
 			target = DEAF7F362A0D353200682ACD /* WatchWorkoutApp Watch App */;
 		};
+		5A7A3A000000000000000014 /* Exceptions for "Stats" folder in "WatchWorkoutApp Watch App" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				ExerciseKey.swift,
+			);
+			target = DEAF7F362A0D353200682ACD /* WatchWorkoutApp Watch App */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -303,7 +310,7 @@
 		CE8CFCA2976E733C555C3A5A /* History */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = History; sourceTree = "<group>"; };
 		DB04C36CD66F345B85F57075 /* WorkoutTemplateDetail */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WorkoutTemplateDetail; sourceTree = "<group>"; };
 		6278AEE276A44114011030CD /* WorkoutTemplateEditor */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WorkoutTemplateEditor; sourceTree = "<group>"; };
-		5A7A3A000000000000000001 /* Stats */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Stats; sourceTree = "<group>"; };
+		5A7A3A000000000000000001 /* Stats */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (5A7A3A000000000000000014 /* Exceptions for "Stats" folder in "WatchWorkoutApp Watch App" target */, ); explicitFileTypes = {}; explicitFolders = (); path = Stats; sourceTree = "<group>"; };
 		5A7A3A000000000000000002 /* SampleData */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = SampleData; sourceTree = "<group>"; };
 		5A7A3A000000000000000003 /* Developer */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Developer; sourceTree = "<group>"; };
 		5A7A3A000000000000000004 /* Progress */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Progress; sourceTree = "<group>"; };
@@ -312,6 +319,7 @@
 		5A7A3A000000000000000009 /* Achievements */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Achievements; sourceTree = "<group>"; };
 		5A7A3A00000000000000000A /* Dragon */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Dragon; sourceTree = "<group>"; };
 		5A7A3A000000000000000012 /* WorkoutComplete */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WorkoutComplete; sourceTree = "<group>"; };
+		5A7A3A000000000000000013 /* WatchSync */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WatchSync; sourceTree = "<group>"; };
 		5A7A3A00000000000000000B /* Dragon */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Dragon; sourceTree = "<group>"; };
 		5A7A3A00000000000000000C /* Dragon */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Dragon; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -636,6 +644,7 @@
 			isa = PBXGroup;
 			children = (
 				5A7A3A00000000000000000C /* Dragon */,
+				5A7A3A000000000000000013 /* WatchSync */,
 				DE012DE42A014DD90071601B /* WorkoutSession.swift */,
 				DE012DE62A0188DD0071601B /* WorkoutSession + Mocked.swift */,
 				DE3D0A582A0FA32E00EF23CB /* Exercise.swift */,
@@ -745,6 +754,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				5A7A3A000000000000000006 /* Hearth */,
+				5A7A3A000000000000000013 /* WatchSync */,
 			);
 			name = "WatchWorkoutApp Watch App";
 			productName = "WatchWorkoutApp Watch App";
@@ -783,6 +793,7 @@
 				5A7A3A000000000000000012 /* WorkoutComplete */,
 				5A7A3A00000000000000000B /* Dragon */,
 				5A7A3A00000000000000000C /* Dragon */,
+				5A7A3A000000000000000013 /* WatchSync */,
 			);
 			name = WorkoutApp;
 			packageProductDependencies = (

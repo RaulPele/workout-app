@@ -34,6 +34,7 @@ struct LogSetContent: View {
                 isFocused: focusedField == .reps
             )
             .focused($focusedField, equals: .reps)
+            .accessibilityIdentifier(WatchAccessibilityID.LogSet.reps)
 
             LogSetField(
                 name: "Weight",
@@ -44,6 +45,7 @@ struct LogSetContent: View {
                 isFocused: focusedField == .weight
             )
             .focused($focusedField, equals: .weight)
+            .accessibilityIdentifier(WatchAccessibilityID.LogSet.weight)
 
             if showsHint {
                 Text("Turn the Crown to adjust")

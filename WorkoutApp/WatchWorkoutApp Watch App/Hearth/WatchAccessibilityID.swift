@@ -50,6 +50,8 @@ enum WatchAccessibilityID {
     enum ActiveSet {
         /// "Set 2 of 4". The first two numbers in its label have to be the set and the total.
         static let setCaption = "activeSet.setCaption"
+        /// "Last time, 80 kg, 6 reps". Not there when the exercise is new.
+        static let lastTime = "activeSet.lastTime"
         static let log = "activeSet.log"
         static let swap = "activeSet.swap"
         static let noExercises = "activeSet.noExercises"
@@ -57,6 +59,9 @@ enum WatchAccessibilityID {
 
     // MARK: - Log Set
     enum LogSet {
+        /// Their values are what gets logged, such as "6 reps" and "80 kg".
+        static let reps = "logSet.reps"
+        static let weight = "logSet.weight"
         static let save = "logSet.save"
     }
 

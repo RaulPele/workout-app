@@ -24,7 +24,7 @@ struct SetTargetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(viewModel.exercise?.name ?? "")
-                .appFont(size == .regular ? .headline : .caption)
+                .appFont(size.nameStyle)
                 .bold()
                 .foregroundStyle(.accent)
                 .accessibilityAddTraits(.isHeader)
@@ -34,13 +34,13 @@ struct SetTargetView: View {
                 .foregroundStyle(.textSecondary)
                 .accessibilityIdentifier(WatchAccessibilityID.ActiveSet.setCaption)
 
-            if size != .smallest {
+            if size.showsBar {
                 SetProgressBar(currentSet: viewModel.currentSet, totalSets: viewModel.totalSets)
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(viewModel.targetReps, format: .number)
-                    .appFont(size == .smallest ? .stat : .display)
+                    .appFont(size.repsStyle)
                     .foregroundStyle(.textPrimary)
 
                 Text(repsUnit)
@@ -51,6 +51,11 @@ struct SetTargetView: View {
             .padding(.vertical, -4) // the number's line is much taller than its digits
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(viewModel.targetReps) \(repsUnit)")
+
+            if size.showsLastTime, let lastTimeSet = viewModel.lastTimeSet {
+                LastTimeSetView(lastTimeSet: lastTimeSet)
+                    .appFont(size.lastTimeStyle)
+            }
         }
     }
 }

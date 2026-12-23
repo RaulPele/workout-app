@@ -44,9 +44,9 @@ class ExerciseDefinitionRepository: ExerciseDefinitionRepositoryProtocol {
     func loadDefinitions(muscle: MuscleGroup? = nil, equipment: Equipment? = nil,
                          category: ExerciseCategory? = nil, page: Int = 0) async throws {
         // Emit cached data first
-        let cached: [ExerciseDefinitionDTO] = try await swiftDataManager.fetchAll()
+        let cached = try await cachedDefinitions()
         if !cached.isEmpty {
-            definitionsSubject.send(cached.map { $0.toDomain() })
+            definitionsSubject.send(cached)
         }
 
         // Fetch from API
@@ -55,14 +55,15 @@ class ExerciseDefinitionRepository: ExerciseDefinitionRepositoryProtocol {
         logger.info("Fetched \(response.content.count) definitions from API (page \(page)/\(response.totalPages))")
 
         // Cache results
-        for definition in response.content {
-            let dto = ExerciseDefinitionDTO(from: definition)
-            try await swiftDataManager.save(dto)
+        try await swiftDataManager.withContext { context in
+            for definition in response.content {
+                context.insert(ExerciseDefinitionDTO(from: definition))
+            }
+            try context.save()
         }
 
         // Re-emit with fresh data
-        let updated: [ExerciseDefinitionDTO] = try await swiftDataManager.fetchAll()
-        definitionsSubject.send(updated.map { $0.toDomain() })
+        definitionsSubject.send(try await cachedDefinitions())
     }
 
     func search(query: String) async throws -> [ExerciseDefinition] {
@@ -76,6 +77,13 @@ class ExerciseDefinitionRepository: ExerciseDefinitionRepositoryProtocol {
         let endpoint = Endpoint.exercise(id: id)
         let definition: ExerciseDefinition = try await apiClient.request(endpoint)
         return definition
+    }
+
+    // MARK: - Private Methods
+    private func cachedDefinitions() async throws -> [ExerciseDefinition] {
+        try await swiftDataManager.withContext { context in
+            try context.fetch(FetchDescriptor<ExerciseDefinitionDTO>()).map { $0.toDomain() }
+        }
     }
 }
 

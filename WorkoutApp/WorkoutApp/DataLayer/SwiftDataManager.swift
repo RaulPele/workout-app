@@ -57,92 +57,14 @@ actor SwiftDataManager {
         logger.info("SwiftDataManager initialized")
     }
     
-    @MainActor private var mainContext: ModelContext {
-        return modelContainer.mainContext
+    // MARK: - Model Access
+    /// Runs `work` with a context of its own, one call at a time.
+    ///
+    /// Stored models aren't thread-safe: reading them while something else loads crashes. Read and change
+    /// them only inside `work`, save there, and return plain values.
+    func withContext<Result>(_ work: (ModelContext) throws -> Result) throws -> Result {
+        try work(ModelContext(modelContainer))
     }
-    
-    // MARK: - Generic DTO CRUD Operations
-    
-    @MainActor
-    func fetchAll<T: PersistentModel>() async throws -> [T] {
-        let descriptor = FetchDescriptor<T>()
-        let results = try mainContext.fetch(descriptor)
-        return results
-    }
-    
-    @MainActor
-    func fetch<T: PersistentModel>(predicate: Predicate<T>?) async throws -> [T] {
-        let descriptor = FetchDescriptor<T>(predicate: predicate)
-        let results = try mainContext.fetch(descriptor)
-        return results
-    }
-    
-    @MainActor
-    func save<T: PersistentModel>(_ entity: T) async throws {
-        mainContext.insert(entity)
-        
-        do {
-            try mainContext.save()
-        } catch {
-            let entityType = String(describing: T.self)
-            logger.error("Failed to save entity of type: \(entityType), error: \(error.localizedDescription)")
-            throw error
-        }
-    }
-    
-    @MainActor
-    func saveAll<T: PersistentModel>(_ entities: [T]) async throws {
-        for entity in entities {
-            mainContext.insert(entity)
-        }
-        
-        do {
-            try mainContext.save()
-        } catch {
-            let entityType = String(describing: T.self)
-            logger.error("Failed to save \(entities.count) entities of type: \(entityType), error: \(error.localizedDescription)")
-            throw error
-        }
-    }
-    
-    @MainActor
-    func saveContext() async throws {
-        do {
-            try mainContext.save()
-        } catch {
-            logger.error("Failed to save context: \(error.localizedDescription)")
-            throw error
-        }
-    }
-
-    @MainActor
-    func delete<T: PersistentModel>(_ entity: T) async throws {
-        mainContext.delete(entity)
-        
-        do {
-            try mainContext.save()
-        } catch {
-            let entityType = String(describing: T.self)
-            logger.error("Failed to delete entity of type: \(entityType), error: \(error.localizedDescription)")
-            throw error
-        }
-    }
-    
-    @MainActor
-    func deleteAll<T: PersistentModel>(_ entities: [T]) async throws {
-        for entity in entities {
-            mainContext.delete(entity)
-        }
-        
-        do {
-            try mainContext.save()
-        } catch {
-            let entityType = String(describing: T.self)
-            logger.error("Failed to delete \(entities.count) entities of type: \(entityType), error: \(error.localizedDescription)")
-            throw error
-        }
-    }
-    
 }
 
 class SwiftDataDataSource<T: SwiftDataConvertible> where T: Identifiable, T.DTO.DomainType == T {
@@ -155,14 +77,13 @@ class SwiftDataDataSource<T: SwiftDataConvertible> where T: Identifiable, T.DTO.
 
     func save(entity: T) async throws {
         do {
-            let allDTOs: [T.DTO] = try await manager.fetchAll()
-            let existingDTO = allDTOs.first { $0.toDomain().id == entity.id }
-
-            if let existing = existingDTO {
-                entity.update(existing)
-                try await manager.saveContext()
-            } else {
-                try await manager.save(entity.dto)
+            try await manager.withContext { context in
+                if let existing = try storedDTOs(in: context).first(where: { $0.toDomain().id == entity.id }) {
+                    entity.update(existing)
+                } else {
+                    context.insert(entity.dto)
+                }
+                try context.save()
             }
         } catch {
             let entityType = String(describing: T.self)
@@ -177,25 +98,20 @@ class SwiftDataDataSource<T: SwiftDataConvertible> where T: Identifiable, T.DTO.
         guard !entities.isEmpty else { return }
 
         do {
-            let allDTOs: [T.DTO] = try await manager.fetchAll()
-            var existingByID: [T.ID: T.DTO] = [:]
-            for dto in allDTOs {
-                existingByID[dto.toDomain().id] = dto
-            }
-
-            var newDTOs: [T.DTO] = []
-            for entity in entities {
-                if let existing = existingByID[entity.id] {
-                    entity.update(existing)
-                } else {
-                    newDTOs.append(entity.dto)
+            try await manager.withContext { context in
+                var existingByID: [T.ID: T.DTO] = [:]
+                for dto in try storedDTOs(in: context) {
+                    existingByID[dto.toDomain().id] = dto
                 }
-            }
 
-            if newDTOs.isEmpty {
-                try await manager.saveContext()
-            } else {
-                try await manager.saveAll(newDTOs)
+                for entity in entities {
+                    if let existing = existingByID[entity.id] {
+                        entity.update(existing)
+                    } else {
+                        context.insert(entity.dto)
+                    }
+                }
+                try context.save()
             }
         } catch {
             let entityType = String(describing: T.self)
@@ -205,8 +121,9 @@ class SwiftDataDataSource<T: SwiftDataConvertible> where T: Identifiable, T.DTO.
     }
 
     func fetchAll() async throws -> [T] {
-        let list: [T.DTO] = try await manager.fetchAll()
-        return list.map { $0.toDomain() }
+        try await manager.withContext { context in
+            try storedDTOs(in: context).map { $0.toDomain() }
+        }
     }
 
     /// Deletes the entities with these IDs in one save; IDs with nothing stored are skipped.
@@ -216,13 +133,16 @@ class SwiftDataDataSource<T: SwiftDataConvertible> where T: Identifiable, T.DTO.
         guard !ids.isEmpty else { return 0 }
 
         do {
-            let allDTOs: [T.DTO] = try await manager.fetchAll()
-            let toDelete = allDTOs.filter { ids.contains($0.toDomain().id) }
-            guard !toDelete.isEmpty else { return 0 }
+            let deletedCount = try await manager.withContext { context in
+                let toDelete = try storedDTOs(in: context).filter { ids.contains($0.toDomain().id) }
+                toDelete.forEach(context.delete)
+                try context.save()
+                return toDelete.count
+            }
+            guard deletedCount > 0 else { return 0 }
 
-            try await manager.deleteAll(toDelete)
-            logger.info("Deleted \(toDelete.count) entities of type: \(String(describing: T.self))")
-            return toDelete.count
+            logger.info("Deleted \(deletedCount) entities of type: \(String(describing: T.self))")
+            return deletedCount
         } catch {
             let entityType = String(describing: T.self)
             logger.error("Failed to delete \(ids.count) entities of type: \(entityType), error: \(error.localizedDescription)")
@@ -234,20 +154,29 @@ class SwiftDataDataSource<T: SwiftDataConvertible> where T: Identifiable, T.DTO.
         let entityId = entity.id
 
         do {
-            let allDTOs: [T.DTO] = try await manager.fetchAll()
+            let isDeleted = try await manager.withContext { context in
+                guard let dto = try storedDTOs(in: context).first(where: { $0.toDomain().id == entityId }) else { return false }
+                context.delete(dto)
+                try context.save()
+                return true
+            }
 
-            guard let dtoToDelete = allDTOs.first(where: { $0.toDomain().id == entityId }) else {
+            guard isDeleted else {
                 let entityType = String(describing: T.self)
                 logger.debug("No DTO found to delete for entity of type: \(entityType), id: \(entityId)")
                 return
             }
 
-            try await manager.delete(dtoToDelete)
             logger.info("Successfully deleted entity of type: \(String(describing: T.self)), id: \(entityId)")
         } catch {
             let entityType = String(describing: T.self)
             logger.error("Failed to delete domain entity of type: \(entityType), id: \(entityId), error: \(error.localizedDescription)")
             throw error
         }
+    }
+
+    // MARK: - Private Methods
+    private func storedDTOs(in context: ModelContext) throws -> [T.DTO] {
+        try context.fetch(FetchDescriptor<T.DTO>())
     }
 }

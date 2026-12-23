@@ -20,6 +20,7 @@ class WorkoutManager: NSObject {
     @ObservationIgnored let phoneCommunicator: any PhoneCommunicatorProtocol
     @ObservationIgnored private let progressStore: any WorkoutProgressStoring
     @ObservationIgnored private var templatesTask: Task<Void, Never>?
+    @ObservationIgnored private var lastTimeSetsTask: Task<Void, Never>?
     @ObservationIgnored private var restTask: Task<Void, Never>?
     @ObservationIgnored private var isFinalizing = false
     @ObservationIgnored private var recoveryTask: Task<Void, Never>?
@@ -36,6 +37,8 @@ class WorkoutManager: NSObject {
 
     // MARK: - Workout exercises
     var workoutTemplates = [Workout]()
+    /// What was logged the last time each exercise was done, as the iPhone last sent it.
+    private(set) var lastTimeSets = LastTimeSets.empty
     /// Progress of the active workout. Owned here, not by a view, so every end path
     /// can save the logged exercises. Persisted on every change for crash recovery.
     private(set) var progress: WorkoutProgress? {
@@ -69,6 +72,7 @@ class WorkoutManager: NSObject {
         self.progressStore = progressStore
         super.init()
         subscribeToTemplates()
+        subscribeToLastTimeSets()
     }
 
     // MARK: - Computed Properties
@@ -333,6 +337,15 @@ class WorkoutManager: NSObject {
         templatesTask = Task { [weak self] in
             for await value in templates {
                 self?.workoutTemplates = value
+            }
+        }
+    }
+
+    private func subscribeToLastTimeSets() {
+        let lastTimeSets = phoneCommunicator.lastTimeSetsPublisher.values
+        lastTimeSetsTask = Task { [weak self] in
+            for await value in lastTimeSets {
+                self?.lastTimeSets = value
             }
         }
     }

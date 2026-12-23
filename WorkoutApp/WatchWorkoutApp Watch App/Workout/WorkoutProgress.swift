@@ -61,6 +61,14 @@ struct WorkoutProgress: Codable, Hashable {
         currentSets.count + 1
     }
 
+    /// `currentSetNumber`, carrying on from the exercise's earlier sets when the workout lists it twice.
+    /// Its last session counts them the same way.
+    var currentSetNumberInWorkout: Int {
+        guard let key = currentExercise?.key else { return currentSetNumber }
+        let earlier = completedExercises.filter { $0.exercise.key == key }
+        return earlier.reduce(currentSetNumber) { $0 + $1.sets.count }
+    }
+
     var remainingExercises: [Exercise] {
         Array(exerciseQueue.dropFirst(currentExerciseIndex + 1))
     }

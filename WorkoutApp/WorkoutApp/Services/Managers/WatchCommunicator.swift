@@ -18,6 +18,7 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
 
     // MARK: - Properties
     private let workoutRepository: any WorkoutRepository
+    private let statsService: any WorkoutStatsServiceProtocol
     private let sessionInbox: WorkoutSessionInbox
 
     private let session = WCSession.default
@@ -28,19 +29,24 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
         category: String(describing: WatchCommunicator.self)
     )
 
+    /// Sends when the watch may have missed what was sent before: after activating, which can be for another
+    /// watch, once the watch app is installed, and when it asks for the workouts.
+    private let resends = PassthroughSubject<Void, Never>()
     private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Initializers
     init(workoutRepository: any WorkoutRepository,
          workoutSessionRepository: any WorkoutSessionRepository,
+         statsService: any WorkoutStatsServiceProtocol,
          dragonStateRepository: any DragonStateRepositoryProtocol) {
         self.workoutRepository = workoutRepository
+        self.statsService = statsService
         self.sessionInbox = WorkoutSessionInbox(
             repository: workoutSessionRepository,
             dragonRepository: dragonStateRepository
         )
         super.init()
-        subscribeToWorkoutsPublisher()
+        subscribeToChanges()
         configure()
     }
 
@@ -57,39 +63,52 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
         session.activate()
     }
 
-    /// Mirrors every template change into the application context.
+    /// Mirrors every change of the templates and the history into the application context.
     ///
     /// Subscribed once, here rather than on activation, so re-activating after a watch
     /// switch doesn't stack subscriptions. `dropFirst()` skips the repository's initial
     /// placeholder (`[]` before anything has loaded), which would otherwise replace the
     /// watch's cached list with nothing; activation triggers a real load instead.
-    private func subscribeToWorkoutsPublisher() {
+    ///
+    /// The templates don't wait for the history: until it has loaded, they go without it. Reloading the same
+    /// data sends nothing, except when the watch may have missed it.
+    private func subscribeToChanges() {
         workoutRepository
             .entitiesPublisher
             .dropFirst()
-            .sink { [weak self] workouts in
-                self?.updateApplicationContext(with: workouts)
+            .combineLatest(statsService.statsPublisher.map(Optional.some).prepend(nil))
+            .map { workouts, stats in
+                WatchContext(workouts: workouts, lastTimeSets: stats?.lastTimeSets(for: workouts))
+            }
+            .removeDuplicates()
+            .combineLatest(resends.prepend(()))
+            .sink { [weak self] context, _ in
+                self?.updateApplicationContext(with: context)
             }
             .store(in: &cancellables)
     }
 
-    private func updateApplicationContext(with workouts: [Workout]) {
+    private func updateApplicationContext(with context: WatchContext) {
         guard session.activationState == .activated else {
             logger.debug("Session not activated yet, skipping application context update")
             return
         }
 
         do {
-            let context = try WatchMessage.workoutTemplates(workouts).toDictionary()
-            try session.updateApplicationContext(context)
-            logger.info("Updated application context with \(workouts.count) workout templates")
+            try session.updateApplicationContext(context.toDictionary())
+            logger.info("Updated application context with \(context.workouts.count) workout templates")
         } catch {
             logger.error("Failed to update application context: \(error.localizedDescription)")
         }
     }
 
-    /// Loads templates from storage; the subscription pushes the result to the watch.
-    private func reloadTemplates() async {
+    /// Loads the history and the templates from storage; the subscription pushes the result to the watch.
+    private func reloadContext() async {
+        do {
+            try await statsService.loadData()
+        } catch {
+            logger.error("Failed to load the history for the watch: \(error.localizedDescription)")
+        }
         do {
             try await workoutRepository.loadData()
         } catch {
@@ -116,10 +135,18 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
         logger.info("Session activation complete with state: \(activationState.rawValue)")
         guard activationState == .activated else { return }
 
+        resends.send()
         // Push the real template list to the (possibly newly paired) watch.
-        Task { await reloadTemplates() }
+        Task { await reloadContext() }
         // Retry sessions an earlier launch received but couldn't save.
         Task { await sessionInbox.drain() }
+    }
+
+    /// The watch was paired or unpaired, or its app was installed or removed.
+    func sessionWatchStateDidChange(_ session: WCSession) {
+        guard session.activationState == .activated, session.isWatchAppInstalled else { return }
+        logger.info("The watch app is installed, sending it the latest context")
+        resends.send()
     }
 
     func sessionDidBecomeInactive(_ session: WCSession) {
@@ -172,6 +199,7 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
                     } catch {
                         logger.error("Failed to load workout data: \(error.localizedDescription)")
                     }
+                    resends.send() // the reply only has the workouts
 
                     let workouts = await withCheckedContinuation { continuation in
                         var cancellable: AnyCancellable?
