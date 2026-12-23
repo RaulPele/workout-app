@@ -330,6 +330,17 @@ struct WorkoutStats: Sendable {
         sessions.filter { $0.hasDate && $0.hasLoggedSets }.map(\.sortDate)
     }
 
+    /// The latest streak's workouts and how many there are in all. For the Watch, which works out the streak
+    /// itself. When the streak is over, its last workout is enough to tell.
+    func latestTrainingHistory() -> TrainingHistory {
+        let streak = trainingStreak()
+        let firstDay = streak.current?.firstDay ?? streak.lastTrainingDay ?? .distantFuture
+        return TrainingHistory(
+            workoutDates: trainingDates.filter { $0 >= firstDay }.sorted(),
+            workoutCount: loggedWorkoutCount
+        )
+    }
+
     /// How hot the streak burns. See `StreakHeat`.
     func streakHeat() -> StreakHeat {
         StreakHeat(streak: trainingStreak())

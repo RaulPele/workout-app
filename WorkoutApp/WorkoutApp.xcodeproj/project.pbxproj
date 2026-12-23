@@ -296,7 +296,9 @@
 		5A7A3A000000000000000014 /* Exceptions for "Stats" folder in "WatchWorkoutApp Watch App" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				DragonStage.swift,
 				ExerciseKey.swift,
+				TrainingStreak.swift,
 			);
 			target = DEAF7F362A0D353200682ACD /* WatchWorkoutApp Watch App */;
 		};

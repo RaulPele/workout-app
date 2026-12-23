@@ -94,6 +94,10 @@ final class WatchSyncTests: XCTestCase {
         RunReport.note("last_time", "\(before ?? "none") before, expecting \(expected)")
         XCTAssertNotEqual(before, expected, "The test has to log something other than last time")
 
+        // Counted on the watch itself, so it's there before the iPhone answers.
+        let listStreak = watch.listStreak()
+        RunReport.note("streak", "day \(result.streakDay.map(String.init) ?? "?") on the summary, \(listStreak.map(String.init) ?? "none") on the list")
+
         let next = try watch.startWorkout(named: workout.template)
         try watch.controls.waitUntilRunning()
         let started = Date()
@@ -108,6 +112,10 @@ final class WatchSyncTests: XCTestCase {
         try watch.controls.discardWorkout()
         RunReport.savedWorkout(template: next.template, start: next.start, outcome: "discarded, so it shouldn't be in Apple Health")
         XCTAssertEqual(shown, expected, "The set page should show what was just logged")
+        if result.saved {
+            XCTAssertNotNil(result.streakDay, "The summary should say which day of the streak it is")
+            if watch.app.screenFrame.height > 205 { XCTAssertEqual(listStreak, result.streakDay, "The list should show the summary's streak") }
+        }
         XCTAssertEqual(defaults.weight, logged.weight, "Logging should start at last time's weight")
     }
 }

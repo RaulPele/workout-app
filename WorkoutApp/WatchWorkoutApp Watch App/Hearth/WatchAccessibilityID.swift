@@ -15,6 +15,8 @@ enum WatchAccessibilityID {
     // MARK: - Workouts
     enum Workouts {
         static let rowPrefix = "workouts.row."
+        /// "13-day streak". Not there without a streak, or at 40 mm.
+        static let streak = "workouts.streak"
         static let loading = "workouts.loading"
         static let empty = "workouts.empty"
         static let loadError = "workouts.loadError"
@@ -87,6 +89,8 @@ enum WatchAccessibilityID {
     // MARK: - Summary
     enum Summary {
         static let saving = "summary.saving"
+        /// "Day 13 of your streak". The first number has to be the day.
+        static let streak = "summary.streak"
         static let notSaved = "summary.notSaved"
         static let totalTime = "summary.totalTime"
         /// The first number in its label or value has to be the count.

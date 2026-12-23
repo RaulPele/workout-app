@@ -15,6 +15,8 @@ protocol PhoneCommunicatorProtocol {
     var templatesPublisher: AnyPublisher<[Workout], Never> { get }
     /// What was logged the last time each exercise was done, once the iPhone has sent it.
     var lastTimeSetsPublisher: AnyPublisher<LastTimeSets, Never> { get }
+    /// The latest streak's workouts, or `nil` until the iPhone has sent them.
+    var trainingHistoryPublisher: AnyPublisher<TrainingHistory?, Never> { get }
     func requestWorkoutTemplates() async throws -> [Workout]
     func send(workoutSession: WorkoutSession)
 }
@@ -31,8 +33,13 @@ class PhoneCommunicator: NSObject, WCSessionDelegate, PhoneCommunicatorProtocol 
         lastTimeSetsSubject.eraseToAnyPublisher()
     }
 
+    var trainingHistoryPublisher: AnyPublisher<TrainingHistory?, Never> {
+        trainingHistorySubject.eraseToAnyPublisher()
+    }
+
     private let templatesSubject = CurrentValueSubject<[Workout], Never>([])
     private let lastTimeSetsSubject = CurrentValueSubject<LastTimeSets, Never>(.empty)
+    private let trainingHistorySubject = CurrentValueSubject<TrainingHistory?, Never>(nil)
     private let logger = CustomLogger(
         subsystem: Bundle.main.bundleIdentifier ?? Constants.appName,
         category: String(describing: PhoneCommunicator.self)
@@ -140,6 +147,9 @@ class PhoneCommunicator: NSObject, WCSessionDelegate, PhoneCommunicatorProtocol 
         if let lastTimeSets = context.lastTimeSets {
             lastTimeSetsSubject.send(lastTimeSets)
         }
+        if let trainingHistory = context.trainingHistory {
+            trainingHistorySubject.send(trainingHistory)
+        }
     }
 
     private func templatesFromCachedContext() -> [Workout] {
@@ -177,6 +187,12 @@ class MockedPhoneCommunicator: PhoneCommunicatorProtocol {
             ])
         )
         .eraseToAnyPublisher()
+    }
+
+    /// A 12-day streak, trained every other day until yesterday.
+    var trainingHistoryPublisher: AnyPublisher<TrainingHistory?, Never> {
+        let dates = [12, 10, 8, 6, 4, 2, 1].map { Date.now.addingTimeInterval(-86_400 * $0) }
+        return Just(TrainingHistory(workoutDates: dates, workoutCount: 48)).eraseToAnyPublisher()
     }
 
     func requestWorkoutTemplates() async throws -> [Workout] {

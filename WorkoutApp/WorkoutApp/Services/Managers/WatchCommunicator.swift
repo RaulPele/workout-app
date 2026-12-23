@@ -78,7 +78,11 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
             .dropFirst()
             .combineLatest(statsService.statsPublisher.map(Optional.some).prepend(nil))
             .map { workouts, stats in
-                WatchContext(workouts: workouts, lastTimeSets: stats?.lastTimeSets(for: workouts))
+                WatchContext(
+                    workouts: workouts,
+                    lastTimeSets: stats?.lastTimeSets(for: workouts),
+                    trainingHistory: stats?.latestTrainingHistory()
+                )
             }
             .removeDuplicates()
             .combineLatest(resends.prepend(()))

@@ -15,6 +15,8 @@ struct StatusMessageView<Actions: View>: View {
 
     // MARK: - Properties
     var systemImage: String?
+    /// A picture to show instead of the icon where there's room for it.
+    var imageName: String?
     let title: String
     let message: String
     /// Identifies the title and message, which VoiceOver reads as one element.
@@ -25,6 +27,7 @@ struct StatusMessageView<Actions: View>: View {
     var body: some View {
         let content = StatusMessageContent(
             systemImage: systemImage,
+            imageName: imageName,
             title: title,
             message: message,
             accessibilityID: accessibilityID,
@@ -34,8 +37,10 @@ struct StatusMessageView<Actions: View>: View {
         ViewThatFits(in: .vertical) {
             content
 
+            content.withoutPicture
+
             // A few points too tall: reach into the bottom margin, as a scroll view does.
-            content
+            content.withoutPicture
                 .padding(.bottom, -10)
 
             ScrollView {
@@ -53,13 +58,21 @@ private struct StatusMessageContent<Actions: View>: View {
 
     // MARK: - Properties
     var systemImage: String?
+    var imageName: String?
     let title: String
     let message: String
     let accessibilityID: String
     let actions: Actions
 
-    var withoutIcon: Self {
+    /// With the icon in its place.
+    var withoutPicture: Self {
         var content = self
+        content.imageName = nil
+        return content
+    }
+
+    var withoutIcon: Self {
+        var content = withoutPicture
         content.systemImage = nil
         return content
     }
@@ -68,7 +81,13 @@ private struct StatusMessageContent<Actions: View>: View {
     var body: some View {
         VStack {
             VStack(spacing: 4) {
-                if let systemImage {
+                if let imageName {
+                    Image(imageName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 56)
+                        .accessibilityHidden(true)
+                } else if let systemImage {
                     Image(systemName: systemImage)
                         .font(.title2)
                         .foregroundStyle(.accent)
@@ -96,8 +115,14 @@ private struct StatusMessageContent<Actions: View>: View {
 
 // MARK: - Without Actions
 extension StatusMessageView where Actions == EmptyView {
-    init(systemImage: String, title: String, message: String, accessibilityID: String) {
-        self.init(systemImage: systemImage, title: title, message: message, accessibilityID: accessibilityID) {}
+    init(systemImage: String, imageName: String? = nil, title: String, message: String, accessibilityID: String) {
+        self.init(
+            systemImage: systemImage,
+            imageName: imageName,
+            title: title,
+            message: message,
+            accessibilityID: accessibilityID
+        ) {}
     }
 }
 

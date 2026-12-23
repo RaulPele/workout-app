@@ -17,8 +17,17 @@ extension WorkoutManager {
             duration: workout?.duration,
             exercises: exercisesToSave,
             activeEnergy: workout.map(Self.activeEnergy),
-            averageHeartRate: averageHeartRate
+            averageHeartRate: averageHeartRate,
+            celebration: celebration
         )
+    }
+
+    /// The history has the workout by the time the summary shows.
+    private var celebration: WorkoutCelebration? {
+        guard exercisesToSave.contains(where: { !$0.sets.isEmpty }),
+              let trainingHistory,
+              let streak = trainingHistory.streak().current else { return nil }
+        return WorkoutCelebration(streakDay: streak.length, stage: trainingHistory.stage)
     }
 
     // MARK: - Private Methods

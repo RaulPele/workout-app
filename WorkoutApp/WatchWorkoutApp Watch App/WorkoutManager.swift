@@ -21,6 +21,8 @@ class WorkoutManager: NSObject {
     @ObservationIgnored private let progressStore: any WorkoutProgressStoring
     @ObservationIgnored private var templatesTask: Task<Void, Never>?
     @ObservationIgnored private var lastTimeSetsTask: Task<Void, Never>?
+    @ObservationIgnored private var trainingHistoryTask: Task<Void, Never>?
+    @ObservationIgnored private let recentWorkoutsStore: RecentWorkoutsStore
     @ObservationIgnored private var restTask: Task<Void, Never>?
     @ObservationIgnored private var isFinalizing = false
     @ObservationIgnored private var recoveryTask: Task<Void, Never>?
@@ -39,6 +41,9 @@ class WorkoutManager: NSObject {
     var workoutTemplates = [Workout]()
     /// What was logged the last time each exercise was done, as the iPhone last sent it.
     private(set) var lastTimeSets = LastTimeSets.empty
+    /// The latest streak's workouts, with the ones the iPhone doesn't know about yet. `nil` until it has sent
+    /// its own.
+    private(set) var trainingHistory: TrainingHistory?
     /// Progress of the active workout. Owned here, not by a view, so every end path
     /// can save the logged exercises. Persisted on every change for crash recovery.
     private(set) var progress: WorkoutProgress? {
@@ -66,13 +71,16 @@ class WorkoutManager: NSObject {
     // MARK: - Initializers
     init(
         phoneCommunicator: any PhoneCommunicatorProtocol = PhoneCommunicator(),
-        progressStore: any WorkoutProgressStoring = FileWorkoutProgressStore()
+        progressStore: any WorkoutProgressStoring = FileWorkoutProgressStore(),
+        recentWorkoutsStore: RecentWorkoutsStore = RecentWorkoutsStore()
     ) {
         self.phoneCommunicator = phoneCommunicator
         self.progressStore = progressStore
+        self.recentWorkoutsStore = recentWorkoutsStore
         super.init()
         subscribeToTemplates()
         subscribeToLastTimeSets()
+        subscribeToTrainingHistory()
     }
 
     // MARK: - Computed Properties
@@ -350,6 +358,24 @@ class WorkoutManager: NSObject {
         }
     }
 
+    private func subscribeToTrainingHistory() {
+        let histories = phoneCommunicator.trainingHistoryPublisher.values
+        trainingHistoryTask = Task { [weak self] in
+            for await history in histories {
+                guard let self, let history else { continue }
+                recentWorkoutsStore.removeAll(where: history.includes)
+                trainingHistory = history.adding(recentWorkoutsStore.dates)
+            }
+        }
+    }
+
+    /// Counts the workout towards the streak right away. The iPhone may be out of reach for hours.
+    private func addToTrainingHistory(endDate: Date) {
+        guard exercisesToSave.contains(where: { !$0.sets.isEmpty }) else { return }
+        recentWorkoutsStore.add(endDate)
+        trainingHistory = trainingHistory?.adding([endDate])
+    }
+
     private func beginSaving() {
         cancelRestTimer()
         exercisesToSave = progress?.exercisesToSave ?? []
@@ -378,6 +404,7 @@ class WorkoutManager: NSObject {
 
         workout = savedWorkout
         sendWorkoutSession(workout: savedWorkout, endDate: endDate)
+        addToTrainingHistory(endDate: endDate)
         progressStore.clear() // sent (or nothing to send); don't offer it for recovery
         lifecycle = didSave ? .finished : .saveFailed(message: "This workout couldn't be saved to Apple Health.")
     }
