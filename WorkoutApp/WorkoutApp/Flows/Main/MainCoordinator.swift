@@ -74,8 +74,7 @@ struct MainCoordinatorView: View {
     // MARK: - Private Methods
     /// Session detail on the Progress tab, in place of whatever was open there.
     private func showSession(_ session: WorkoutSession) {
-        progressNavigationManager.popToRoot()
-        progressNavigationManager.push(WorkoutRoute(workout: session))
+        progressNavigationManager.showSession(session)
         selectedTab = .progress
     }
 }
@@ -174,6 +173,8 @@ private struct ProgressWrapper: View {
                     heartRateProvider: heartRateProvider,
                     navigationManager: navigationManager
                 )
+                // A new session at the same place in the stack gets its own view model.
+                .id(route.workout.id)
                 .navigationTransition(.zoom(sourceID: route.workout.id, in: transitionNamespace))
             }
             .exerciseDetailDestination()
