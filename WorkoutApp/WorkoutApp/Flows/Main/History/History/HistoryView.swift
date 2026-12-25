@@ -19,7 +19,7 @@ struct HistoryView: View {
 
     // MARK: - Body
     var body: some View {
-        ScrollView {
+        RefreshableScrollView(onRefresh: viewModel.load) {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Sessions")
@@ -80,9 +80,6 @@ struct HistoryView: View {
         .navigationTitle("Sessions")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
-        .refreshable {
-            await viewModel.load()
-        }
         .task {
             await viewModel.load()
         }

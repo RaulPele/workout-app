@@ -21,7 +21,7 @@ struct ProgressOverviewView: View {
 
     // MARK: - Body
     var body: some View {
-        ScrollView {
+        RefreshableScrollView(onRefresh: viewModel.reload) {
             VStack(alignment: .leading, spacing: 14) {
                 ProgressHeaderView(onAllSessions: viewModel.handleAllSessionsTapped)
 
@@ -84,9 +84,6 @@ struct ProgressOverviewView: View {
         // The header replaces the bar; the title still names this screen in the back menu.
         .navigationTitle("Progress")
         .toolbar(.hidden, for: .navigationBar)
-        .refreshable {
-            await viewModel.reload()
-        }
         .task {
             await viewModel.load()
         }
