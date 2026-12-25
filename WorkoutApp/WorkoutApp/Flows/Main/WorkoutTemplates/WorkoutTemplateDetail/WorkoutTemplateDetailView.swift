@@ -91,6 +91,8 @@ struct WorkoutTemplateDetailView: View {
         } message: {
             Text("It's also removed from your Apple Watch. Past sessions stay in History.")
         }
+        .deletionFeedback(for: viewModel.deletionCount)
+        .errorFeedback(for: viewModel.errorMessage)
         .alert("Something Went Wrong", isPresented: Binding(presenting: $viewModel.errorMessage)) {
             Button("OK") {}
         } message: {

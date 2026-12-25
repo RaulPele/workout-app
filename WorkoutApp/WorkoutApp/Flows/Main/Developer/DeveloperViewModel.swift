@@ -28,6 +28,9 @@ final class DeveloperViewModel {
     var selectedTemplateID: UUID?
     var finishesWithPR = true
     var isConfirmingRemoval = false
+    var selectedMoment: DeveloperMoment = .hatch
+    /// The moment that's playing, full screen.
+    var replay: WorkoutCompleteViewModel?
     private(set) var isWorking = false
     private(set) var statusMessage: String?
     private(set) var sessions: [WorkoutSession] = []
@@ -67,6 +70,9 @@ final class DeveloperViewModel {
         )
         subscribe()
     }
+
+    /// A year of training for the moments to come from. Only ever in memory.
+    @ObservationIgnored private lazy var momentHistory = SampleHistory(weeks: 52)
 
     // MARK: - Computed Properties
     var hasSampleData: Bool {
@@ -257,6 +263,17 @@ final class DeveloperViewModel {
             )
             return "Removed \(sessionCount) sample sessions, \(sampleTemplates.count) workouts and \(sampleDefinitions.count) exercises."
         }
+    }
+
+    // MARK: - Replaying a Moment
+    /// Shows the chosen moment. "See the full session" only closes it: there's no such session.
+    func replaySelectedMoment() {
+        guard let content = selectedMoment.content(in: momentHistory) else {
+            statusMessage = "The made-up year has no \"\(selectedMoment.title)\"."
+            return
+        }
+        let close: () -> Void = { [weak self] in self?.replay = nil }
+        replay = WorkoutCompleteViewModel(content: content, onDone: close, onOpenSession: close)
     }
 
     // MARK: - Private Methods

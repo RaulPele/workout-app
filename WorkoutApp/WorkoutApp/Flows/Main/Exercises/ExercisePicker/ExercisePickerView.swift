@@ -92,6 +92,7 @@ struct ExercisePickerView: View {
             }
         }
         .animation(.snappy, value: viewModel.selectedIds.isEmpty)
+        .sensoryFeedback(.selection, trigger: viewModel.selectedIds)
         .fullScreenCover(isPresented: $viewModel.isCreatingExercise) {
             ExerciseEditorScreen(onSaved: viewModel.handleCreated)
         }

@@ -67,6 +67,19 @@ final class DragonAnimation {
         instance?.fire(trigger: TriggerProperty(path: reaction.move.rawValue))
     }
 
+    /// Calls `action` each time a finger pokes him, until the calling task is cancelled.
+    func onPoke(_ action: () -> Void) async {
+        guard let instance else { return }
+        do {
+            for try await _ in instance.stream(of: TriggerProperty(path: "tapped")) {
+                action()
+            }
+        } catch {
+            guard !Task.isCancelled else { return }
+            Self.logger.error("Failed to listen for pokes: \(error.localizedDescription)")
+        }
+    }
+
     // MARK: - Private Methods
     private func apply(_ dragon: Dragon, to instance: ViewModelInstance) {
         instance.setValue(of: EnumProperty(path: "stage"), to: dragon.stage.rawValue)

@@ -51,6 +51,7 @@ struct StepperField: View {
         .frame(maxWidth: .infinity)
         .background(Color.surfaceRaised, in: .rect(cornerRadius: 16, style: .continuous))
         .animation(.snappy, value: value)
+        .sensoryFeedback(.selection, trigger: value)
     }
 }
 

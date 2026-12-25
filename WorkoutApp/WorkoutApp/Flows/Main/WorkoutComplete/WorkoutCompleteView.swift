@@ -15,6 +15,8 @@ struct WorkoutCompleteView: View {
     // MARK: - Properties
     let viewModel: WorkoutCompleteViewModel
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @State private var hasAppeared = false
 
     private static let dragonSize: CGFloat = 215
@@ -83,7 +85,8 @@ struct WorkoutCompleteView: View {
             .bottomFadeBackground()
         }
         .background(Color.appBackground)
-        .sensoryFeedback(.success, trigger: hasAppeared)
+        // The dragon brings his own, in time with what he does. With Reduce Motion he holds still.
+        .sensoryFeedback(.success, trigger: hasAppeared) { _, _ in reduceMotion }
         .onAppear { hasAppeared = true }
     }
 }
