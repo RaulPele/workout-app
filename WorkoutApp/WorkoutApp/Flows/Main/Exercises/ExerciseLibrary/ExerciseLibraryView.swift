@@ -17,7 +17,7 @@ struct ExerciseLibraryView: View {
 
     // MARK: - Body
     var body: some View {
-        ScrollView {
+        RefreshableScrollView(onRefresh: viewModel.load) {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 14) {
                     ExerciseLibraryHeaderView(onNewExercise: viewModel.handleNewExerciseTapped)
@@ -83,9 +83,6 @@ struct ExerciseLibraryView: View {
         // The header replaces the bar; the title still names this screen in the back menu.
         .navigationTitle("Exercises")
         .toolbar(.hidden, for: .navigationBar)
-        .refreshable {
-            await viewModel.load()
-        }
         .fullScreenCover(item: $viewModel.activeEditor) { editor in
             ExerciseEditorScreen(definition: editor.definition)
         }

@@ -21,7 +21,7 @@ struct HomeView: View {
 
     // MARK: - Body
     var body: some View {
-        ScrollView {
+        RefreshableScrollView(onRefresh: viewModel.reload) {
             VStack(alignment: .leading, spacing: 14) {
                 HomeHeaderView(dateLine: viewModel.dateLine, greeting: viewModel.greeting)
 
@@ -83,9 +83,6 @@ struct HomeView: View {
         // The header replaces the bar; the title still names this screen in the back menu.
         .navigationTitle("Home")
         .toolbar(.hidden, for: .navigationBar)
-        .refreshable {
-            await viewModel.reload()
-        }
         .fullScreenCover(isPresented: $viewModel.isCreatingWorkout) {
             WorkoutTemplateEditorScreen()
         }
