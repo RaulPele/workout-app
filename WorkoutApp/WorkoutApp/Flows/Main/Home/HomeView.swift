@@ -9,7 +9,7 @@ import SwiftUI
 
 // MARK: - HomeView
 /// The Home tab: the date and a greeting with the Account button, then the streak and "This week".
-/// With no sessions yet it points to the Watch, or offers a first workout when there are none.
+/// With no sessions yet the dragon's egg waits here, with what it takes to hatch him.
 struct HomeView: View {
 
     // MARK: - Properties
@@ -24,6 +24,8 @@ struct HomeView: View {
         RefreshableScrollView(onRefresh: viewModel.reload) {
             VStack(alignment: .leading, spacing: 14) {
                 HomeHeaderView(dateLine: viewModel.dateLine, greeting: viewModel.greeting)
+                    // The room the egg jumps in reaches up here, and would take the Account button's taps.
+                    .zIndex(1)
 
                 switch viewModel.content {
                 case .loading:
@@ -41,21 +43,10 @@ struct HomeView: View {
                     )
                     .frame(minHeight: viewportHeight * 0.7)
 
-                case .noWorkouts:
-                    EmptyStateView(
-                        title: "Build your first workout",
-                        message: "Pick exercises, set your sets and reps, and it syncs to your Apple Watch.",
-                        systemImage: "dumbbell",
-                        actionTitle: "Create a Workout",
-                        action: viewModel.handleCreateWorkoutTapped
-                    )
-                    .frame(minHeight: viewportHeight * 0.7)
-
-                case .noSessions:
-                    EmptyStateView(
-                        title: "Start on your Apple Watch",
-                        message: "Your workouts are on your Watch. Pick one there, and your week shows up here when you finish.",
-                        systemImage: "applewatch"
+                case .noWorkouts, .noSessions:
+                    HomeFirstWorkoutView(
+                        hasWorkouts: viewModel.content == .noSessions,
+                        onCreate: viewModel.handleCreateWorkoutTapped
                     )
                     .frame(minHeight: viewportHeight * 0.7)
 
