@@ -38,11 +38,13 @@ struct RootCoordinatorView: View {
                     currentFlow = .healthKitAuthorization
                 }
             case .healthKitAuthorization:
-                HealthKitAuthorizationWrapper(
-                    healthKitManager: dependencyContainer.healthKitManager,
-                    onFinished: {
-                        currentFlow = .main
-                    }
+                HealthKitAuthorization.ContentView(
+                    viewModel: HealthKitAuthorization.ContentView.ViewModel(
+                        healthKitManager: dependencyContainer.healthKitManager,
+                        onFinished: {
+                            currentFlow = .main
+                        }
+                    )
                 )
             case .main:
                 MainCoordinatorView()
@@ -76,25 +78,5 @@ private struct LoadingView: View {
         ProgressView()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.appBackground)
-    }
-}
-
-// MARK: - HealthKitAuthorizationWrapper
-private struct HealthKitAuthorizationWrapper: View {
-    let healthKitManager: any HealthKitManagerProtocol
-    let onFinished: () -> Void
-    @State private var viewModel: HealthKitAuthorization.ContentView.ViewModel
-
-    init(healthKitManager: any HealthKitManagerProtocol, onFinished: @escaping () -> Void) {
-        self.healthKitManager = healthKitManager
-        self.onFinished = onFinished
-        self._viewModel = State(initialValue: HealthKitAuthorization.ContentView.ViewModel(healthKitManager: healthKitManager))
-    }
-
-    var body: some View {
-        HealthKitAuthorization.ContentView(viewModel: viewModel)
-            .onAppear {
-                viewModel.onFinished = onFinished
-            }
     }
 }

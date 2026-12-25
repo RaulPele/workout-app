@@ -17,22 +17,23 @@ extension HealthKitAuthorization.ContentView {
         let healthKitManager: any HealthKitManagerProtocol
         var authorizationTask: Task<Void, Never>?
         
-        var onFinished: (() -> Void)?
+        private let onFinished: () -> Void
         
         private let logger = CustomLogger(
             subsystem: Bundle.main.bundleIdentifier ?? "WorkoutApp",
             category: "HealthKitAuthorizationViewModel"
         )
         
-        init(healthKitManager: any HealthKitManagerProtocol) {
+        init(healthKitManager: any HealthKitManagerProtocol, onFinished: @escaping () -> Void) {
             self.healthKitManager = healthKitManager
+            self.onFinished = onFinished
         }
         
         func checkAuthorizationStatus() {
             guard !isLoading else { return }
             
             if healthKitManager.isAuthorizedToShare() {
-                onFinished?()
+                onFinished()
             }
         }
         
@@ -46,7 +47,7 @@ extension HealthKitAuthorization.ContentView {
                     try await self?.healthKitManager.requestPermissions(fromWatch: false)
                     
                     if self?.healthKitManager.isAuthorizedToShare() == true {
-                        self?.onFinished?()
+                        self?.onFinished()
                     }
                 } catch {
                     self?.logger.error("Error while requesting HealthKit permissions: \(error.localizedDescription)")

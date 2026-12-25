@@ -13,12 +13,17 @@ import SwiftUI
 struct YourDragonView: View {
 
     // MARK: - Properties
-    @Bindable var viewModel: YourDragonViewModel
+    @State private var viewModel: YourDragonViewModel
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var scrollPosition = ScrollPosition(edge: .top)
+
+    // MARK: - Initializers
+    init(viewModel: YourDragonViewModel) {
+        self._viewModel = State(initialValue: viewModel)
+    }
 
     // MARK: - Body
     var body: some View {
