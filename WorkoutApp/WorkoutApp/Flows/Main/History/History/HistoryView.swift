@@ -10,12 +10,19 @@ import SwiftUI
 // MARK: - HistoryView
 /// The Sessions list, pushed from Progress's "All sessions": sessions logged on the watch, a card
 /// per week with its totals, newest first, under the screen's title, with a filter by workout.
-/// The system back button returns to Progress.
+/// The system back button returns to Progress. Its rows zoom into Session detail through the stack
+/// root's namespace.
 struct HistoryView: View {
 
     // MARK: - Properties
-    @Bindable var viewModel: HistoryViewModel
-    let transitionNamespace: Namespace.ID
+    @State private var viewModel: HistoryViewModel
+    private let transitionNamespace: Namespace.ID
+
+    // MARK: - Initializers
+    init(viewModel: HistoryViewModel, transitionNamespace: Namespace.ID) {
+        self._viewModel = State(initialValue: viewModel)
+        self.transitionNamespace = transitionNamespace
+    }
 
     // MARK: - Body
     var body: some View {
