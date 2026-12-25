@@ -27,7 +27,8 @@ struct ActiveSetView: View {
 #Preview {
     ActiveSetView(
         viewModel: ExerciseTrackingViewModel(
-            workoutManager: .preview(progress: WorkoutProgress(template: .mockedWorkoutTemplate, startDate: .now))
+            workoutManager: .preview(progress: WorkoutProgress(template: .mockedWorkoutTemplate, startDate: .now)),
+            workoutLibrary: .preview
         )
     )
 }

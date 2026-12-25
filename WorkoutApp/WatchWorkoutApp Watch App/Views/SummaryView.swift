@@ -18,6 +18,7 @@ struct SummaryView: View {
 
     // MARK: - Properties
     @Environment(WorkoutManager.self) private var workoutManager
+    @Environment(WorkoutLibrary.self) private var workoutLibrary
     /// Held here because Done resets the workout: without it the sheet would go back to "Saving workout"
     /// while it closes.
     @State private var content: Content = .saving
@@ -55,7 +56,7 @@ struct SummaryView: View {
         case .saving:
             content = .saving
         case .finished:
-            content = .saved(workoutManager.summary)
+            content = .saved(workoutManager.summary(trainingHistory: workoutLibrary.trainingHistory))
         case .saveFailed:
             content = .notSaved(hasLoggedSets: !workoutManager.exercisesToSave.isEmpty)
         case .idle, .starting, .failedToStart, .active:

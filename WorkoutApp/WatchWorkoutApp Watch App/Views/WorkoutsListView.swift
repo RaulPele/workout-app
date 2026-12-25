@@ -12,32 +12,33 @@ struct WorkoutsListView: View {
 
     // MARK: - Properties
     @Environment(WorkoutManager.self) private var workoutManager
+    @Environment(WorkoutLibrary.self) private var workoutLibrary
     @Environment(\.scenePhase) private var scenePhase
     /// Decides what today is, so a streak that ends at midnight goes away.
     @State private var now = Date.now
 
     private var streakText: String? {
         guard !WKInterfaceDevice.current().hasSmallScreen,
-              let streak = workoutManager.trainingHistory?.streak(now: now).current else { return nil }
+              let streak = workoutLibrary.trainingHistory?.streak(now: now).current else { return nil }
         return "\(streak.length.formatted())-day streak"
     }
 
     /// The egg waits for a first workout. Without workouts but with a history, he has hatched already.
     private var isWaitingToHatch: Bool {
-        (workoutManager.trainingHistory?.stage ?? .egg) == .egg
+        (workoutLibrary.trainingHistory?.stage ?? .egg) == .egg
     }
 
     // MARK: - Body
     var body: some View {
         Group {
-            if !workoutManager.workoutTemplates.isEmpty {
+            if !workoutLibrary.workoutTemplates.isEmpty {
                 ScrollView {
                     VStack {
                         if let streakText {
                             StreakLineView(text: streakText, accessibilityID: WatchAccessibilityID.Workouts.streak)
                         }
 
-                        ForEach(workoutManager.workoutTemplates) { workout in
+                        ForEach(workoutLibrary.workoutTemplates) { workout in
                             WorkoutCardView(workout: workout)
                                 .scrollFocusEffect()
                         }
@@ -45,9 +46,9 @@ struct WorkoutsListView: View {
                     .scrollTargetLayout()
                 }
                 .scrollTargetBehavior(.viewAligned)
-            } else if workoutManager.isLoading {
+            } else if workoutLibrary.isLoading {
                 LoadingMessageView(message: "Loading workouts", accessibilityID: WatchAccessibilityID.Workouts.loading)
-            } else if workoutManager.loadError != nil {
+            } else if workoutLibrary.loadError != nil {
                 StatusMessageView(
                     systemImage: "iphone.slash",
                     title: "Unable to load",
@@ -55,7 +56,7 @@ struct WorkoutsListView: View {
                     accessibilityID: WatchAccessibilityID.Workouts.loadError
                 ) {
                     Button("Retry") {
-                        Task { await workoutManager.loadWorkoutTemplates() }
+                        Task { await workoutLibrary.loadWorkoutTemplates() }
                     }
                     .buttonStyle(.primaryAction)
                     .accessibilityIdentifier(WatchAccessibilityID.Workouts.retry)
@@ -75,14 +76,14 @@ struct WorkoutsListView: View {
         .onChange(of: scenePhase) {
             now = .now
         }
-        .onChange(of: workoutManager.trainingHistory) {
+        .onChange(of: workoutLibrary.trainingHistory) {
             now = .now
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
             now = .now
         }
         .task {
-            await workoutManager.loadWorkoutTemplates()
+            await workoutLibrary.loadWorkoutTemplates()
         }
         .sheet(item: interruptedWorkoutBinding) { interrupted in
             UnfinishedWorkoutView(
@@ -113,12 +114,8 @@ struct WorkoutsListView: View {
 #Preview("With Templates") {
     NavigationStack {
         WorkoutsListView()
-            .environment(
-                WorkoutManager(
-                    phoneCommunicator: MockedPhoneCommunicator(),
-                    progressStore: InMemoryWorkoutProgressStore()
-                )
-            )
+            .environment(WorkoutManager.preview(progress: nil))
+            .environment(WorkoutLibrary.preview)
     }
 }
 #endif

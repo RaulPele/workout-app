@@ -1,6 +1,6 @@
 //
 //  Date+Extensions.swift
-//  WatchWorkoutApp Watch App
+//  WorkoutApp
 //
 
 import Foundation

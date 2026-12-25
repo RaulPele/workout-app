@@ -23,6 +23,7 @@ final class ExerciseTrackingViewModel {
     var showingSwapSheet = false
     @ObservationIgnored private var pendingSet: (reps: Int, weight: Double)?
     private let workoutManager: WorkoutManager
+    private let workoutLibrary: WorkoutLibrary
 
     // MARK: - Computed Properties
     var exercise: Exercise? {
@@ -48,7 +49,7 @@ final class ExerciseTrackingViewModel {
     /// The same set from the last time the exercise was done, or `nil` when it's new.
     var lastTimeSet: LastTimeSet? {
         guard let progress, let exercise else { return nil }
-        return workoutManager.lastTimeSets.set(progress.currentSetNumberInWorkout, of: exercise)
+        return workoutLibrary.lastTimeSets.set(progress.currentSetNumberInWorkout, of: exercise)
     }
 
     var restStartDate: Date? {
@@ -78,15 +79,16 @@ final class ExerciseTrackingViewModel {
     }
 
     // MARK: - Initializers
-    init(workoutManager: WorkoutManager) {
+    init(workoutManager: WorkoutManager, workoutLibrary: WorkoutLibrary) {
         self.workoutManager = workoutManager
+        self.workoutLibrary = workoutLibrary
     }
 
     // MARK: - Public Methods
     func openLogSheet() {
         guard let progress, let exercise, phase == .active else { return }
         currentReps = Double(exercise.setData.reps)
-        currentWeight = workoutManager.lastTimeSets.startingWeight(
+        currentWeight = workoutLibrary.lastTimeSets.startingWeight(
             forSet: progress.currentSetNumberInWorkout,
             of: exercise,
             after: progress.lastLoggedWeight,

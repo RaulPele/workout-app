@@ -46,11 +46,9 @@
 		DE1E5CDA2EFC3D0400EF4D55 /* NavigationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE1E5CD72EFC3D0400EF4D55 /* NavigationManager.swift */; };
 		DE1E5CDB2EFC3D0400EF4D55 /* NavigationRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE1E5CD82EFC3D0400EF4D55 /* NavigationRoutes.swift */; };
 		DE1E5CDC2EFC3E0400EF4D55 /* NavigationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE1E5CD72EFC3D0400EF4D55 /* NavigationManager.swift */; };
-		DE1E5CE02EFC3E0800EF4D55 /* Date+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE1E5CDF2EFC3E0700EF4D55 /* Date+Extensions.swift */; };
 		DE3252AB2C482D3800B3B6F0 /* CustomLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE3252AA2C482D3800B3B6F0 /* CustomLogger.swift */; };
 		DE3252AC2C482D5000B3B6F0 /* CustomLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE3252AA2C482D3800B3B6F0 /* CustomLogger.swift */; };
 		DE33540129F08420002D4891 /* DependencyContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE33540029F08420002D4891 /* DependencyContainer.swift */; };
-		DE3D0A4C2A0D511400EF23CB /* WorkoutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE3D0A4B2A0D511400EF23CB /* WorkoutManager.swift */; };
 		DE3D0A4E2A0D66BC00EF23CB /* ControlsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE3D0A4D2A0D66BC00EF23CB /* ControlsView.swift */; };
 		DE3D0A532A0D773E00EF23CB /* ElapsedTimeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE3D0A522A0D773E00EF23CB /* ElapsedTimeView.swift */; };
 		DE3D0A552A0D797900EF23CB /* ActivityRingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE3D0A542A0D797900EF23CB /* ActivityRingsView.swift */; };
@@ -122,11 +120,7 @@
 		DE2026051901000000000002 /* FeatureFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE2026051901000000000001 /* FeatureFlags.swift */; };
 		DE2026051901000000000004 /* UserExerciseLibraryRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE2026051901000000000003 /* UserExerciseLibraryRepository.swift */; };
 		5A7A3A00000000000000000E /* DragonStateRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7A3A00000000000000000D /* DragonStateRepository.swift */; };
-		BB0000012E00000000A00002 /* WorkoutProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000012E00000000A00001 /* WorkoutProgress.swift */; };
-		BB0000012E00000000A00004 /* ExercisePhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000012E00000000A00003 /* ExercisePhase.swift */; };
-		BB0000012E00000000A00007 /* WorkoutLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000012E00000000A00006 /* WorkoutLifecycle.swift */; };
 		BB0000012E00000000A00009 /* WorkoutStartErrorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000012E00000000A00008 /* WorkoutStartErrorView.swift */; };
-		BB0000012E00000000A0000B /* WorkoutProgressStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000012E00000000A0000A /* WorkoutProgressStore.swift */; };
 		BB0000012E00000000A0000D /* WatchAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000012E00000000A0000C /* WatchAppDelegate.swift */; };
 		C0DE5A1E0000000000000003 /* IconButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E0000000000000002 /* IconButtonStyle.swift */; };
 		C0DE5A1E0000000000000005 /* ProfileButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE5A1E0000000000000004 /* ProfileButton.swift */; };
@@ -194,10 +188,8 @@
 		DE1E5CD52EFB541100EF4D55 /* WorkoutAppApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutAppApp.swift; sourceTree = "<group>"; };
 		DE1E5CD72EFC3D0400EF4D55 /* NavigationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationManager.swift; sourceTree = "<group>"; };
 		DE1E5CD82EFC3D0400EF4D55 /* NavigationRoutes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationRoutes.swift; sourceTree = "<group>"; };
-		DE1E5CDF2EFC3E0700EF4D55 /* Date+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Date+Extensions.swift"; sourceTree = "<group>"; };
 		DE3252AA2C482D3800B3B6F0 /* CustomLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomLogger.swift; sourceTree = "<group>"; };
 		DE33540029F08420002D4891 /* DependencyContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DependencyContainer.swift; sourceTree = "<group>"; };
-		DE3D0A4B2A0D511400EF23CB /* WorkoutManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutManager.swift; sourceTree = "<group>"; };
 		DE3D0A4D2A0D66BC00EF23CB /* ControlsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlsView.swift; sourceTree = "<group>"; };
 		DE3D0A522A0D773E00EF23CB /* ElapsedTimeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElapsedTimeView.swift; sourceTree = "<group>"; };
 		DE3D0A542A0D797900EF23CB /* ActivityRingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityRingsView.swift; sourceTree = "<group>"; };
@@ -259,11 +251,7 @@
 		DE2026051901000000000001 /* FeatureFlags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureFlags.swift; sourceTree = "<group>"; };
 		DE2026051901000000000003 /* UserExerciseLibraryRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserExerciseLibraryRepository.swift; sourceTree = "<group>"; };
 		5A7A3A00000000000000000D /* DragonStateRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DragonStateRepository.swift; sourceTree = "<group>"; };
-		BB0000012E00000000A00001 /* WorkoutProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutProgress.swift; sourceTree = "<group>"; };
-		BB0000012E00000000A00003 /* ExercisePhase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePhase.swift; sourceTree = "<group>"; };
-		BB0000012E00000000A00006 /* WorkoutLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutLifecycle.swift; sourceTree = "<group>"; };
 		BB0000012E00000000A00008 /* WorkoutStartErrorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutStartErrorView.swift; sourceTree = "<group>"; };
-		BB0000012E00000000A0000A /* WorkoutProgressStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutProgressStore.swift; sourceTree = "<group>"; };
 		BB0000012E00000000A0000C /* WatchAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchAppDelegate.swift; sourceTree = "<group>"; };
 		C0DE5A1E0000000000000002 /* IconButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconButtonStyle.swift; sourceTree = "<group>"; };
 		C0DE5A1E0000000000000004 /* ProfileButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileButton.swift; sourceTree = "<group>"; };
@@ -287,6 +275,7 @@
 		5A7A3A000000000000000008 /* Exceptions for "Formatting" folder in "WatchWorkoutApp Watch App" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"Date+Extensions.swift",
 				"TimeInterval+Formatting.swift",
 				"Workout+Summary.swift",
 				"WorkoutSession+Summary.swift",
@@ -322,6 +311,8 @@
 		5A7A3A00000000000000000A /* Dragon */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Dragon; sourceTree = "<group>"; };
 		5A7A3A000000000000000012 /* WorkoutComplete */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WorkoutComplete; sourceTree = "<group>"; };
 		5A7A3A000000000000000013 /* WatchSync */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WatchSync; sourceTree = "<group>"; };
+		5A7A3A000000000000000015 /* ActiveWorkout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ActiveWorkout; sourceTree = "<group>"; };
+		5A7A3A000000000000000016 /* Workout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Workout; sourceTree = "<group>"; };
 		5A7A3A00000000000000000B /* Dragon */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Dragon; sourceTree = "<group>"; };
 		5A7A3A00000000000000000C /* Dragon */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Dragon; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -348,17 +339,6 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		BB0000012E00000000A00005 /* Workout */ = {
-			isa = PBXGroup;
-			children = (
-				BB0000012E00000000A0000A /* WorkoutProgressStore.swift */,
-				BB0000012E00000000A00006 /* WorkoutLifecycle.swift */,
-				BB0000012E00000000A00001 /* WorkoutProgress.swift */,
-				BB0000012E00000000A00003 /* ExercisePhase.swift */,
-			);
-			path = Workout;
-			sourceTree = "<group>";
-		};
 		AA0000012D000000000C0001 /* ActiveWorkout */ = {
 			isa = PBXGroup;
 			children = (
@@ -511,8 +491,7 @@
 			isa = PBXGroup;
 			children = (
 				BB0000012E00000000A0000C /* WatchAppDelegate.swift */,
-				BB0000012E00000000A00005 /* Workout */,
-				DE3D0A4B2A0D511400EF23CB /* WorkoutManager.swift */,
+				5A7A3A000000000000000016 /* Workout */,
 				DE3D0A512A0D66ED00EF23CB /* Views */,
 				5A7A3A000000000000000006 /* Hearth */,
 				DEAF7F492A0D356D00682ACD /* WatchWorkoutApp-Watch-App-Info.plist */,
@@ -521,7 +500,6 @@
 				DEAF7F3D2A0D353400682ACD /* Assets.xcassets */,
 				DEAF7F3F2A0D353400682ACD /* Preview Content */,
 				DED4576B2A1E6CDA00066DAE /* PhoneCommunicator.swift */,
-				DE1E5CDF2EFC3E0700EF4D55 /* Date+Extensions.swift */,
 				F7D4726D412847A6AAF6DFF1 /* WatchNavigationRoutes.swift */,
 			);
 			path = "WatchWorkoutApp Watch App";
@@ -638,6 +616,7 @@
 				DEA0AE00000000000000000D /* Auth */,
 				DEE2FBE62A1787970062437A /* Managers */,
 				5A7A3A000000000000000001 /* Stats */,
+				5A7A3A000000000000000015 /* ActiveWorkout */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -757,6 +736,8 @@
 			fileSystemSynchronizedGroups = (
 				5A7A3A000000000000000006 /* Hearth */,
 				5A7A3A000000000000000013 /* WatchSync */,
+				5A7A3A000000000000000015 /* ActiveWorkout */,
+				5A7A3A000000000000000016 /* Workout */,
 			);
 			name = "WatchWorkoutApp Watch App";
 			productName = "WatchWorkoutApp Watch App";
@@ -796,6 +777,7 @@
 				5A7A3A00000000000000000B /* Dragon */,
 				5A7A3A00000000000000000C /* Dragon */,
 				5A7A3A000000000000000013 /* WatchSync */,
+				5A7A3A000000000000000015 /* ActiveWorkout */,
 			);
 			name = WorkoutApp;
 			packageProductDependencies = (
@@ -876,11 +858,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BB0000012E00000000A0000D /* WatchAppDelegate.swift in Sources */,
-				BB0000012E00000000A0000B /* WorkoutProgressStore.swift in Sources */,
 				BB0000012E00000000A00009 /* WorkoutStartErrorView.swift in Sources */,
-				BB0000012E00000000A00007 /* WorkoutLifecycle.swift in Sources */,
-				BB0000012E00000000A00002 /* WorkoutProgress.swift in Sources */,
-				BB0000012E00000000A00004 /* ExercisePhase.swift in Sources */,
 				DEAF7F4B2A0D3AEC00682ACD /* WorkoutsListView.swift in Sources */,
 				DED4576C2A1E6CDA00066DAE /* PhoneCommunicator.swift in Sources */,
 				DE3D0A532A0D773E00EF23CB /* ElapsedTimeView.swift in Sources */,
@@ -889,7 +867,6 @@
 				DE6D676C2A472B9800A78BBD /* Constants.swift in Sources */,
 				DED457702A1E724300066DAE /* Workout.swift in Sources */,
 				DE5041FF2A21054600B7D498 /* ExerciseSet.swift in Sources */,
-				DE3D0A4C2A0D511400EF23CB /* WorkoutManager.swift in Sources */,
 				DE5042032A21055D00B7D498 /* WorkoutSession + Mocked.swift in Sources */,
 				DEAF7F3A2A0D353200682ACD /* WatchWorkoutAppApp.swift in Sources */,
 				DE3252AC2C482D5000B3B6F0 /* CustomLogger.swift in Sources */,
@@ -912,7 +889,6 @@
 				DE5042022A21055A00B7D498 /* WorkoutSession.swift in Sources */,
 				DE3D0A572A0D79D300EF23CB /* SummaryView.swift in Sources */,
 				DE1E5CDC2EFC3E0400EF4D55 /* NavigationManager.swift in Sources */,
-				DE1E5CE02EFC3E0800EF4D55 /* Date+Extensions.swift in Sources */,
 				7E8E940844B64EEC963A6E56 /* WatchNavigationRoutes.swift in Sources */,
 				AA0000012D000000000B0001 /* ActiveWorkoutView.swift in Sources */,
 				AA0000012D000000000B0002 /* ActiveWorkoutViewModel.swift in Sources */,

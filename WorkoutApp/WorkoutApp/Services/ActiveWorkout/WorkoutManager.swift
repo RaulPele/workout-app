@@ -1,14 +1,12 @@
 //
 //  WorkoutManager.swift
-//  WatchWorkoutApp Watch App
+//  WorkoutApp
 //
 //  Created by Raul Pele on 11.05.2023.
 //
 
 import Foundation
 import HealthKit
-import Combine
-import WatchKit
 
 @MainActor @Observable
 class WorkoutManager: NSObject {
@@ -17,33 +15,22 @@ class WorkoutManager: NSObject {
     @ObservationIgnored let healthStore = HKHealthStore()
     @ObservationIgnored private var session: HKWorkoutSession?
     @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
-    @ObservationIgnored let phoneCommunicator: any PhoneCommunicatorProtocol
+    @ObservationIgnored private let hapticPlayer: any WorkoutHapticPlaying
+    @ObservationIgnored private let sessionDelivery: any WorkoutSessionDelivering
     @ObservationIgnored private let progressStore: any WorkoutProgressStoring
-    @ObservationIgnored private var templatesTask: Task<Void, Never>?
-    @ObservationIgnored private var lastTimeSetsTask: Task<Void, Never>?
-    @ObservationIgnored private var trainingHistoryTask: Task<Void, Never>?
-    @ObservationIgnored private let recentWorkoutsStore: RecentWorkoutsStore
     @ObservationIgnored private var restTask: Task<Void, Never>?
     @ObservationIgnored private var isFinalizing = false
     @ObservationIgnored private var recoveryTask: Task<Void, Never>?
     private static let startFailureMessage = "Check that Health access is allowed for this app, then try again."
     @ObservationIgnored private let logger = CustomLogger(
-        subsystem: "com.raulpele.WatchWorkoutApp",
+        subsystem: Bundle.main.bundleIdentifier ?? Constants.appName,
         category: "WorkoutManager"
     )
 
     private(set) var lifecycle: WorkoutLifecycle = .idle
     private(set) var running = false
-    private(set) var isLoading = false
-    private(set) var loadError: Error?
 
     // MARK: - Workout exercises
-    var workoutTemplates = [Workout]()
-    /// What was logged the last time each exercise was done, as the iPhone last sent it.
-    private(set) var lastTimeSets = LastTimeSets.empty
-    /// The latest streak's workouts, with the ones the iPhone doesn't know about yet. `nil` until it has sent
-    /// its own.
-    private(set) var trainingHistory: TrainingHistory?
     /// Progress of the active workout. Owned here, not by a view, so every end path
     /// can save the logged exercises. Persisted on every change for crash recovery.
     private(set) var progress: WorkoutProgress? {
@@ -59,7 +46,7 @@ class WorkoutManager: NSObject {
     /// Saved progress whose HealthKit session couldn't be recovered (e.g. the app was
     /// force-quit). The user can resume it in a new session or discard it.
     private(set) var interruptedProgress: WorkoutProgress?
-    /// Exercises captured when the workout ended; these are what get sent to the phone.
+    /// Exercises captured when the workout ended; these are what get delivered.
     private(set) var exercisesToSave: [PerformedExercise] = []
 
     // MARK: - Workout metrics
@@ -70,17 +57,14 @@ class WorkoutManager: NSObject {
 
     // MARK: - Initializers
     init(
-        phoneCommunicator: any PhoneCommunicatorProtocol = PhoneCommunicator(),
-        progressStore: any WorkoutProgressStoring = FileWorkoutProgressStore(),
-        recentWorkoutsStore: RecentWorkoutsStore = RecentWorkoutsStore()
+        hapticPlayer: any WorkoutHapticPlaying,
+        sessionDelivery: any WorkoutSessionDelivering,
+        progressStore: any WorkoutProgressStoring = FileWorkoutProgressStore()
     ) {
-        self.phoneCommunicator = phoneCommunicator
+        self.hapticPlayer = hapticPlayer
+        self.sessionDelivery = sessionDelivery
         self.progressStore = progressStore
-        self.recentWorkoutsStore = recentWorkoutsStore
         super.init()
-        subscribeToTemplates()
-        subscribeToLastTimeSets()
-        subscribeToTrainingHistory()
     }
 
     // MARK: - Computed Properties
@@ -139,13 +123,13 @@ class WorkoutManager: NSObject {
     func pauseWorkout() {
         guard let session else { return }
         session.pause()
-        WKInterfaceDevice.current().play(.stop)
+        hapticPlayer.play(.stop)
     }
 
     func resumeWorkout() {
         guard let session else { return }
         session.resume()
-        WKInterfaceDevice.current().play(.start)
+        hapticPlayer.play(.start)
     }
 
     /// The single end path, used by Controls and the final set. Captures the logged
@@ -161,7 +145,7 @@ class WorkoutManager: NSObject {
         }
     }
 
-    /// Ends the running workout without saving it: nothing goes to Apple Health or the phone, and the
+    /// Ends the running workout without saving it: nothing goes to Apple Health or is delivered, and the
     /// logged sets are deleted. Skips the summary.
     func discardActiveWorkout() {
         guard lifecycle.isInProgress else { return }
@@ -214,27 +198,12 @@ class WorkoutManager: NSObject {
         guard lifecycle.isInProgress, progress?.isResting == true else { return }
         cancelRestTimer()
         progress?.finishRest(at: .now)
-        WKInterfaceDevice.current().play(.start)
+        hapticPlayer.play(.start)
     }
 
     func swapCurrentExercise(with exercise: Exercise) {
         guard lifecycle.isInProgress else { return }
         progress?.swapCurrentExercise(with: exercise)
-    }
-
-    func loadWorkoutTemplates() async {
-        isLoading = true
-        loadError = nil
-        do {
-            let templates = try await phoneCommunicator.requestWorkoutTemplates()
-            workoutTemplates = templates
-        } catch {
-            logger.error("Error while loading workouts on watch: \(error.localizedDescription)")
-            if workoutTemplates.isEmpty {
-                loadError = error
-            }
-        }
-        isLoading = false
     }
 
     /// Starts a HealthKit session for `template`, keeping any progress already logged
@@ -269,7 +238,7 @@ class WorkoutManager: NSObject {
         } catch {
             logger.error("Error while creating session: \(error.localizedDescription)")
             lifecycle = .failedToStart(message: Self.startFailureMessage)
-            WKInterfaceDevice.current().play(.failure)
+            hapticPlayer.play(.failure)
             return
         }
 
@@ -282,7 +251,7 @@ class WorkoutManager: NSObject {
             try await newBuilder.beginCollection(at: startDate)
             guard lifecycle == .starting, session === newSession else { return } // discarded while starting
             lifecycle = .active
-            WKInterfaceDevice.current().play(.start)
+            hapticPlayer.play(.start)
         } catch {
             logger.error("Error in builder's beginCollection method: \(error.localizedDescription)")
             // Ended or discarded while starting; that path owns it.
@@ -290,7 +259,7 @@ class WorkoutManager: NSObject {
             detachSession()
             newSession.end()
             lifecycle = .failedToStart(message: Self.startFailureMessage)
-            WKInterfaceDevice.current().play(.failure)
+            hapticPlayer.play(.failure)
         }
     }
 
@@ -346,49 +315,13 @@ class WorkoutManager: NSObject {
         heartRate = 0
     }
 
-    private func subscribeToTemplates() {
-        let templates = phoneCommunicator.templatesPublisher.values
-        templatesTask = Task { [weak self] in
-            for await value in templates {
-                self?.workoutTemplates = value
-            }
-        }
-    }
-
-    private func subscribeToLastTimeSets() {
-        let lastTimeSets = phoneCommunicator.lastTimeSetsPublisher.values
-        lastTimeSetsTask = Task { [weak self] in
-            for await value in lastTimeSets {
-                self?.lastTimeSets = value
-            }
-        }
-    }
-
-    private func subscribeToTrainingHistory() {
-        let histories = phoneCommunicator.trainingHistoryPublisher.values
-        trainingHistoryTask = Task { [weak self] in
-            for await history in histories {
-                guard let self, let history else { continue }
-                recentWorkoutsStore.removeAll(where: history.includes)
-                trainingHistory = history.adding(recentWorkoutsStore.dates)
-            }
-        }
-    }
-
-    /// Counts the workout towards the streak right away. The iPhone may be out of reach for hours.
-    private func addToTrainingHistory(endDate: Date) {
-        guard exercisesToSave.contains(where: { !$0.sets.isEmpty }) else { return }
-        recentWorkoutsStore.add(endDate)
-        trainingHistory = trainingHistory?.adding([endDate])
-    }
-
     private func beginSaving() {
         cancelRestTimer()
         exercisesToSave = progress?.exercisesToSave ?? []
         lifecycle = .saving
     }
 
-    /// Saves the workout to HealthKit and sends the logged exercises to the phone.
+    /// Saves the workout to HealthKit and delivers the logged exercises.
     /// Always leaves the summary in `.finished` or `.saveFailed` so it can be dismissed.
     private func finalize(endDate: Date) async {
         guard lifecycle == .saving, !isFinalizing else { return }
@@ -409,18 +342,17 @@ class WorkoutManager: NSObject {
         }
 
         workout = savedWorkout
-        sendWorkoutSession(workout: savedWorkout, endDate: endDate)
-        addToTrainingHistory(endDate: endDate)
-        progressStore.clear() // sent (or nothing to send); don't offer it for recovery
+        deliverWorkoutSession(workout: savedWorkout, endDate: endDate)
+        progressStore.clear() // delivered (or nothing to deliver); don't offer it for recovery
         lifecycle = didSave ? .finished : .saveFailed(message: "This workout couldn't be saved to Apple Health.")
-        WKInterfaceDevice.current().play(didSave ? .success : .failure)
+        hapticPlayer.play(didSave ? .success : .failure)
     }
 
-    /// Sends the session to the phone even if the HealthKit save failed, so logged sets aren't lost.
-    private func sendWorkoutSession(workout: HKWorkout?, endDate: Date) {
+    /// Delivers the session even if the HealthKit save failed, so logged sets aren't lost.
+    private func deliverWorkoutSession(workout: HKWorkout?, endDate: Date) {
         guard let progress else { return }
         guard workout != nil || !exercisesToSave.isEmpty else {
-            logger.info("No workout saved and no sets logged; nothing to send to phone")
+            logger.info("No workout saved and no sets logged; nothing to deliver")
             return
         }
 
@@ -438,8 +370,8 @@ class WorkoutManager: NSObject {
         workoutSession.averageHeartRate = workout?.averageHeartRate
         workoutSession.totalCalories = workout?.totalCalories
 
-        logger.info("Sent workout session with id: \(workoutSession.id) and \(exercisesToSave.count) exercises to phone")
-        phoneCommunicator.send(workoutSession: workoutSession)
+        logger.info("Delivering workout session with id: \(workoutSession.id) and \(exercisesToSave.count) exercises")
+        sessionDelivery.deliver(workoutSession)
     }
 }
 
@@ -449,7 +381,8 @@ extension WorkoutManager {
     /// A manager with an in-progress workout and no HealthKit session, for previews.
     static func preview(progress: WorkoutProgress?) -> WorkoutManager {
         let workoutManager = WorkoutManager(
-            phoneCommunicator: MockedPhoneCommunicator(),
+            hapticPlayer: MockedWorkoutHapticPlayer(),
+            sessionDelivery: MockedWorkoutSessionDelivery(),
             progressStore: InMemoryWorkoutProgressStore()
         )
         workoutManager.progress = progress
