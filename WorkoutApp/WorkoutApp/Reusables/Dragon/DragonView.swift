@@ -12,7 +12,8 @@ import SwiftUI
 /// embers. `size` is the square he stands in at his tallest. The room above him for jumps and
 /// sparks reaches past it, so clip him only where he can't jump.
 ///
-/// He stops while nobody can see him. With Reduce Motion he holds still and doesn't react.
+/// What he does is felt too: the phone rumbles with the hatch, the fire and the landings. He stops
+/// while nobody can see him. With Reduce Motion he holds still and doesn't react.
 struct DragonView: View {
 
     // MARK: - Properties
@@ -25,11 +26,14 @@ struct DragonView: View {
     var previousStage: DragonStage?
     /// Whether a tap pokes him.
     var isPokable = false
+    /// Whether his moves are felt. Not for one who only decorates a card.
+    var hasHaptics = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var animation = DragonAnimation()
+    @State private var haptics = DragonHapticPlayer()
     @State private var isOnScreen = false
     @State private var isScrolledIntoView = true
     /// The look he holds still in, with Reduce Motion.
@@ -81,13 +85,25 @@ struct DragonView: View {
             .accessibilityLabel(dragon.accessibilityLabel)
             .accessibilityAddTraits(.isImage)
             .onAppear { isOnScreen = true }
-            .onDisappear { isOnScreen = false }
+            .onDisappear {
+                isOnScreen = false
+                haptics.stop()
+            }
             .onScrollVisibilityChange(threshold: 0.05) { isScrolledIntoView = $0 }
             .task {
                 await animation.load(firstLook)
             }
             .task(id: animation.rive != nil) {
                 await greet()
+            }
+            .task(id: animation.rive != nil) {
+                guard isPokable, hasHaptics else { return }
+                await animation.onPoke {
+                    // A poke doesn't interrupt what he's doing, on screen or in the hand.
+                    if !haptics.isPlaying {
+                        haptics.play(.poke)
+                    }
+                }
             }
             .task(id: HoldRequest(dragon: dragon, canMove: animation.rive != nil && isVisible && reduceMotion)) {
                 await holdStill()
@@ -97,7 +113,7 @@ struct DragonView: View {
             }
             .onChange(of: reaction) { _, reaction in
                 if let reaction, !reduceMotion {
-                    animation.play(reaction)
+                    play(reaction)
                 }
             }
     }
@@ -107,15 +123,29 @@ struct DragonView: View {
     /// reaction he came with once he's had a moment to settle.
     private func greet() async {
         guard animation.rive != nil else { return }
+        if hasHaptics, !reduceMotion, isGrowing || reaction != nil {
+            haptics.prepare()
+        }
         if isGrowing {
             try? await Task.sleep(for: .seconds(0.8))
             guard !Task.isCancelled else { return }
         }
         animation.update(to: dragon)
+        if isGrowing, hasHaptics, let previousStage,
+           let score = DragonHapticScore.growth(from: previousStage, to: dragon.stage) {
+            haptics.play(score)
+        }
         guard let reaction, !reduceMotion else { return }
         try? await Task.sleep(for: .seconds(0.4))
         if !Task.isCancelled {
-            animation.play(reaction)
+            play(reaction)
+        }
+    }
+
+    private func play(_ reaction: DragonReaction) {
+        animation.play(reaction)
+        if hasHaptics {
+            haptics.play(.move(reaction.move, at: dragon.stage))
         }
     }
 

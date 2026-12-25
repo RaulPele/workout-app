@@ -95,6 +95,8 @@ struct ExerciseLibraryView: View {
         } message: {
             Text("Workouts that use it keep their copy.")
         }
+        .deletionFeedback(for: viewModel.deletionCount)
+        .errorFeedback(for: viewModel.errorMessage)
         .alert("Something Went Wrong", isPresented: Binding(presenting: $viewModel.errorMessage)) {
             Button("OK") {}
         } message: {

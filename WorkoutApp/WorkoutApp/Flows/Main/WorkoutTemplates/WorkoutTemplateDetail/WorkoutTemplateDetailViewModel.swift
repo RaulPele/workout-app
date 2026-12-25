@@ -18,6 +18,8 @@ final class WorkoutTemplateDetailViewModel {
     var isEditorPresented = false
     var isConfirmingDeletion = false
     var errorMessage: String?
+    /// Goes up with each deletion, for its haptic.
+    private(set) var deletionCount = 0
     private(set) var workout: Workout?
     private(set) var hasLoaded = false
     /// "Volume per session". `nil` until the sessions have loaded.
@@ -82,6 +84,7 @@ final class WorkoutTemplateDetailViewModel {
         Task {
             do {
                 try await workoutRepository.delete(entity: workout)
+                deletionCount += 1
                 navigationManager?.pop()
             } catch {
                 errorMessage = "\(workout.name) couldn't be deleted. Try again."

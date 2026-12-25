@@ -137,11 +137,15 @@ class WorkoutManager: NSObject {
     }
 
     func pauseWorkout() {
-        session?.pause()
+        guard let session else { return }
+        session.pause()
+        WKInterfaceDevice.current().play(.stop)
     }
 
     func resumeWorkout() {
-        session?.resume()
+        guard let session else { return }
+        session.resume()
+        WKInterfaceDevice.current().play(.start)
     }
 
     /// The single end path, used by Controls and the final set. Captures the logged
@@ -265,6 +269,7 @@ class WorkoutManager: NSObject {
         } catch {
             logger.error("Error while creating session: \(error.localizedDescription)")
             lifecycle = .failedToStart(message: Self.startFailureMessage)
+            WKInterfaceDevice.current().play(.failure)
             return
         }
 
@@ -285,6 +290,7 @@ class WorkoutManager: NSObject {
             detachSession()
             newSession.end()
             lifecycle = .failedToStart(message: Self.startFailureMessage)
+            WKInterfaceDevice.current().play(.failure)
         }
     }
 
@@ -407,6 +413,7 @@ class WorkoutManager: NSObject {
         addToTrainingHistory(endDate: endDate)
         progressStore.clear() // sent (or nothing to send); don't offer it for recovery
         lifecycle = didSave ? .finished : .saveFailed(message: "This workout couldn't be saved to Apple Health.")
+        WKInterfaceDevice.current().play(didSave ? .success : .failure)
     }
 
     /// Sends the session to the phone even if the HealthKit save failed, so logged sets aren't lost.

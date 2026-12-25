@@ -10,7 +10,8 @@ import SwiftUI
 
 // MARK: - DeveloperView
 /// DEBUG-only tools for checking stats on a device with no real workouts: add sample workouts and
-/// history, set up a streak, finish a workout now, remove what was added, and read out the stats engine.
+/// history, set up a streak, finish a workout now, replay the dragon's moments and the achievements,
+/// remove what was added, and read out the stats engine.
 struct DeveloperView: View {
 
     // MARK: - Properties
@@ -85,6 +86,17 @@ struct DeveloperView: View {
                     DeveloperFinishOptionsView(viewModel: viewModel)
                 }
 
+                DeveloperActionCardView(
+                    title: "Replay a moment",
+                    message: "Workout complete with a made-up workout, to see and feel the dragon's transitions and each milestone. Saves nothing.",
+                    buttonTitle: "Play \(viewModel.selectedMoment.title)",
+                    isDisabled: viewModel.isWorking
+                ) {
+                    viewModel.replaySelectedMoment()
+                } content: {
+                    DeveloperMomentOptionsView(selection: $viewModel.selectedMoment)
+                }
+
                 Button("Remove sample data") {
                     viewModel.isConfirmingRemoval = true
                 }
@@ -110,6 +122,9 @@ struct DeveloperView: View {
         }
         .task {
             await viewModel.load()
+        }
+        .fullScreenCover(item: $viewModel.replay) { replay in
+            WorkoutCompleteView(viewModel: replay)
         }
         .alert("Remove sample data?", isPresented: $viewModel.isConfirmingRemoval) {
             Button("Remove", role: .destructive) {
