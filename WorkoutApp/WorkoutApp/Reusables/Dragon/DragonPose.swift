@@ -8,14 +8,14 @@
 import Foundation
 
 // MARK: - DragonPose
-/// What the dragon is doing in a picture that gets shared. The raw values are in the images' names.
-enum DragonPose: String, CaseIterable, Identifiable, Sendable {
+/// What the dragon is doing in a picture that gets shared.
+enum DragonPose: CaseIterable, Identifiable, Sendable {
     /// A wink and a flex.
     case flex
     /// The flex, breathing fire.
-    case flexWithFire = "flex-fire"
+    case flexWithFire
     /// Up in the air, breathing fire.
-    case flightWithFire = "flight-fire"
+    case flightWithFire
     /// Feet on the ground, breathing fire.
     case fireball
     /// Just hatched, or just grown into this stage.
