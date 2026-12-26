@@ -12,6 +12,13 @@ struct PhoneWorkoutDriver {
 
     var app: XCUIApplication { phone.app }
 
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    /// A notification that comes down from the top of the screen, from any app.
+    var banner: XCUIElement {
+        springboard.descendants(matching: .any)["NotificationShortLookView"].firstMatch
+    }
+
     init(test: XCTestCase) {
         self.phone = PhoneApp(test: test)
         self.test = test
@@ -79,14 +86,42 @@ struct PhoneWorkoutDriver {
         // A failed start opens the same screen, then says so.
         test.idle(3)
         // Taps by position don't set off the handler above, they just miss.
-        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts["Health and Fitness Data"]
+        let alert = springboard.alerts["Health and Fitness Data"]
         if alert.exists { alert.buttons["OK"].tap() }
         guard !element(ID.failedAction).exists else {
             throw test.failure("The workout couldn't start", app: app)
         }
     }
 
+    // MARK: - After a crash
+    /// Brings the app forward after it crashed during a workout, and gets back into it: it either carries on by
+    /// itself, or is offered as unfinished. Returns which.
+    func returnAfterCrash() throws -> String {
+        app.activate()
+        let resume = element(ID.resumeUnfinished)
+        guard test.waitUntil(timeout: Timeout.healthKit, { isOpen || resume.exists }) else {
+            throw test.failure("The workout wasn't there after the crash", app: app)
+        }
+        if isOpen { return "carried on by itself" }
+        test.attachScreenshot("Unfinished workout")
+        resume.tap()
+        try waitForStart()
+        return "offered as unfinished"
+    }
+
     // MARK: - Workout
+    /// Seconds in the workout's clock ("2 minutes, 43 seconds") or the rest's countdown ("43 seconds left of
+    /// 1 minute, 30 seconds").
+    func seconds(in id: String) -> TimeInterval? {
+        let units: [(name: String, seconds: Int)] = [("hour", 3600), ("minute", 60), ("second", 1)]
+        let parts = value(of: id).prefix(upTo: " left of").split(separator: ",").compactMap { part -> Int? in
+            guard let number = part.split(whereSeparator: { !$0.isNumber }).first.flatMap({ Int($0) }),
+                  let unit = units.first(where: { part.contains($0.name) }) else { return nil }
+            return number * unit.seconds
+        }
+        return parts.isEmpty ? nil : TimeInterval(parts.reduce(0, +))
+    }
+
     /// Whether the workout is up, full screen.
     var isOpen: Bool {
         element(ID.end).exists
@@ -119,6 +154,13 @@ struct PhoneWorkoutDriver {
             return false
         }
         guard logged else { throw test.failure("Set \(number) wasn't logged", app: app) }
+        if number == 1 { allowNotifications() }
+    }
+
+    /// The first rest ever asks whether the app may send notifications, for the rest alert.
+    private func allowNotifications() {
+        let allow = springboard.alerts.buttons["Allow"]
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
     }
 
     func skipRestIfNeeded() throws {
@@ -142,8 +184,6 @@ struct PhoneWorkoutDriver {
     /// Taps something in the top part of the screen, once no notification is in the way: a tap that lands on
     /// one opens the app it came from. One can still arrive in between, so Do Not Disturb should be on too.
     func tapBelowBanners(_ element: XCUIElement) throws {
-        let banner = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-            .descendants(matching: .any)["NotificationShortLookView"].firstMatch
         guard banner.waitForNonExistence(timeout: Timeout.ui) else {
             throw test.failure("A notification covers the app. Turn on Do Not Disturb, then rerun.", app: app)
         }
@@ -152,5 +192,12 @@ struct PhoneWorkoutDriver {
 
     func element(_ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+}
+
+private extension String {
+    /// Everything before `text`, or all of it when it isn't there.
+    func prefix(upTo text: String) -> Substring {
+        self[..<(range(of: text)?.lowerBound ?? endIndex)]
     }
 }

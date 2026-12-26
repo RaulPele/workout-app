@@ -19,18 +19,21 @@ final class MockedLiveWorkout: LiveWorkout {
     private(set) var lifecycle: WorkoutLifecycle
     private(set) var progress: WorkoutProgress?
     private(set) var isPaused: Bool
-    let currentHeartRate: Int?
+    private(set) var currentHeartRate: Int?
+    private(set) var interruptedProgress: WorkoutProgress?
     private(set) var workoutStartDate: Date?
 
     // MARK: - Initializers
     init(
         progress: WorkoutProgress? = nil,
+        interruptedProgress: WorkoutProgress? = nil,
         lifecycle: WorkoutLifecycle? = nil,
         isPaused: Bool = false,
         heartRate: Int? = nil,
         elapsed: TimeInterval = 432
     ) {
         self.progress = progress
+        self.interruptedProgress = interruptedProgress
         self.lifecycle = lifecycle ?? (progress == nil ? .idle : .active)
         self.isPaused = isPaused
         self.currentHeartRate = heartRate
@@ -50,6 +53,28 @@ final class MockedLiveWorkout: LiveWorkout {
 
     func discardWorkout() {
         reset()
+    }
+
+    func putBackInterruptedWorkout() {
+        interruptedProgress = progress
+        reset()
+    }
+
+    func recoverActiveWorkout() async {}
+
+    func waitForRecovery() async {}
+
+    func resumeInterruptedWorkout(_ interrupted: WorkoutProgress) {
+        interruptedProgress = nil
+        progress = interrupted
+    }
+
+    func discardUnfinishedWorkout() {
+        interruptedProgress = nil
+    }
+
+    func forgetHeartRate() {
+        currentHeartRate = nil
     }
 
     func logSet(reps: Int, weight: Double) {

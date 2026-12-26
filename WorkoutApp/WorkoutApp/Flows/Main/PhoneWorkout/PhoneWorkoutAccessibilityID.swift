@@ -38,4 +38,9 @@ enum PhoneWorkoutAccessibilityID {
     static let saveWorkout = "phone.end.save"
     static let discardWorkout = "phone.end.discard"
     static let failedAction = "phone.failed.action"
+
+    // MARK: - Unfinished workout
+    static let unfinishedMessage = "phone.unfinished.message"
+    static let resumeUnfinished = "phone.unfinished.resume"
+    static let discardUnfinished = "phone.unfinished.discard"
 }

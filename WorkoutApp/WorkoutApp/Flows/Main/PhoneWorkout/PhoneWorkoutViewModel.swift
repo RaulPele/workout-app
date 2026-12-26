@@ -314,10 +314,14 @@ final class PhoneWorkoutViewModel: Identifiable {
         Task { await workout.startWorkout(template: template) }
     }
 
-    /// Gives up on a workout that couldn't start.
+    /// Gives up on a workout that couldn't start. The sets of one that was resumed are kept.
     func handleBackTapped() {
         discardedProgress = progress
-        workout.discardWorkout()
+        if loggedSetCount > 0 {
+            workout.putBackInterruptedWorkout()
+        } else {
+            workout.discardWorkout()
+        }
     }
 
     // MARK: - Ending
