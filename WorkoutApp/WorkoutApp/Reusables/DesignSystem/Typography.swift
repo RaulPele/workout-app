@@ -12,6 +12,10 @@ import UIKit
 /// The Hearth type scale. Titles and numbers use Bricolage Grotesque, everything else SF Pro.
 /// Apply with `.appFont(_:)`; every style scales with Dynamic Type.
 enum AppTextStyle: CaseIterable {
+    /// The rest's countdown on the iPhone. Bricolage ExtraBold 76.
+    case countdown
+    /// The weight and reps about to be logged on the iPhone. Bricolage ExtraBold 54.
+    case logNumber
     /// Hero numbers, such as a workout's total volume. Bricolage ExtraBold 34.
     case display
     /// Screen titles. Bricolage ExtraBold 30.
@@ -33,6 +37,8 @@ enum AppTextStyle: CaseIterable {
     /// The size at the default Dynamic Type setting.
     var baseSize: CGFloat {
         switch self {
+        case .countdown: 76
+        case .logNumber: 54
         case .display: 34
         case .largeTitle: 30
         case .title: 20
@@ -47,7 +53,7 @@ enum AppTextStyle: CaseIterable {
     /// The system text style whose Dynamic Type curve this style follows.
     var relativeTextStyle: UIFont.TextStyle {
         switch self {
-        case .display, .largeTitle: .largeTitle
+        case .countdown, .logNumber, .display, .largeTitle: .largeTitle
         case .title, .title2: .title3
         case .stat: .title2
         case .headline: .headline
@@ -58,7 +64,7 @@ enum AppTextStyle: CaseIterable {
 
     var usesDisplayFont: Bool {
         switch self {
-        case .display, .largeTitle, .title, .title2, .stat: true
+        case .countdown, .logNumber, .display, .largeTitle, .title, .title2, .stat: true
         case .headline, .body, .caption: false
         }
     }
@@ -66,14 +72,17 @@ enum AppTextStyle: CaseIterable {
     /// Weight on the 100–900 scale (the font's `wght` axis).
     var weight: CGFloat {
         switch self {
-        case .display, .largeTitle, .stat: 800
+        case .countdown, .logNumber, .display, .largeTitle, .stat: 800
         case .title, .title2, .headline: 600
         case .body, .caption: 400
         }
     }
 
     var usesTabularDigits: Bool {
-        self == .display || self == .stat
+        switch self {
+        case .countdown, .logNumber, .display, .stat: true
+        case .largeTitle, .title, .title2, .headline, .body, .caption: false
+        }
     }
 
     // MARK: - Font

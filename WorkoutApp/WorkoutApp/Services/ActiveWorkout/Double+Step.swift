@@ -1,6 +1,6 @@
 //
 //  Double+Step.swift
-//  WatchWorkoutApp Watch App
+//  WorkoutApp
 //
 //  Created by Raul Pele on 22.12.2026.
 //

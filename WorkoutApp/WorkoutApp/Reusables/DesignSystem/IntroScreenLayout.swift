@@ -106,7 +106,7 @@ extension IntroScreenLayout where Hero == IntroHeroView, Content == EmptyView {
     } content: {
         VStack(alignment: .leading, spacing: 14) {
             FeatureRowView(title: "Build your own workouts", systemImage: "dumbbell")
-            FeatureRowView(title: "Train from your Apple Watch", systemImage: "applewatch")
+            FeatureRowView(title: "Train from your iPhone or Apple Watch", systemImage: "applewatch")
         }
         .padding(.horizontal, 8)
     } footer: {

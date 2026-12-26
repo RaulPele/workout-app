@@ -10,7 +10,7 @@ import Foundation
 import Observation
 
 // MARK: - WorkoutCompletePresenter
-/// Decides when Workout complete has something to show: sessions that came in from the Watch and
+/// Decides when Workout complete has something to show: sessions finished on the Watch or on this iPhone
 /// that haven't been shown yet. Those are saved with the dragon's state, so a workout that arrived
 /// while the app was closed is shown the next time it's open.
 @MainActor

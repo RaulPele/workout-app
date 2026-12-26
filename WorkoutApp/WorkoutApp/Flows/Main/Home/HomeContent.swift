@@ -16,22 +16,31 @@ enum HomeContent: Equatable {
     case loadError(message: String)
     /// No workouts and no sessions: build a workout first.
     case noWorkouts
-    /// Workouts but no session yet: start one on the Watch.
-    case noSessions
-    /// At least one session ever: the streak card and the "This week" card. `offersNewWorkout`
-    /// when there are no workouts left to start on the Watch.
-    case week(HomeWeekSummary, streak: HomeStreakSummary, dragon: Dragon, offersNewWorkout: Bool)
+    /// Workouts but no session yet: start one. `upNext` is `nil` when the workouts couldn't be loaded.
+    case noSessions(upNext: Workout?)
+    /// At least one session ever: the streak card, the "This week" card and the workout to do next.
+    /// `offersNewWorkout` when there are no workouts left to start.
+    case week(HomeWeekSummary, streak: HomeStreakSummary, dragon: Dragon, upNext: Workout?, offersNewWorkout: Bool)
+
+    // MARK: - Computed Properties
+    /// The workout Start starts.
+    var upNext: Workout? {
+        switch self {
+        case .noSessions(let upNext), .week(_, _, _, let upNext, _): upNext
+        case .loading, .loadError, .noWorkouts: nil
+        }
+    }
 
     // MARK: - Initializers
     /// - Parameters:
     ///   - stats: `nil` until the first stats arrive.
     ///   - dragonState: what the dragon wears.
-    ///   - workoutCount: `nil` until the workouts have loaded, or when they couldn't be.
-    ///   - workoutsFailedToLoad: the workouts couldn't be loaded, so their count is unknown.
+    ///   - workouts: `nil` until they have loaded, or when they couldn't be.
+    ///   - workoutsFailedToLoad: the workouts couldn't be loaded, so nobody knows whether there are any.
     init(
         stats: WorkoutStats?,
         dragonState: DragonState,
-        workoutCount: Int?,
+        workouts: [Workout]?,
         workoutsFailedToLoad: Bool,
         loadErrorMessage: String?
     ) {
@@ -41,11 +50,11 @@ enum HomeContent: Equatable {
         }
 
         if stats.sessions.isEmpty {
-            if let workoutCount {
-                self = workoutCount == 0 ? .noWorkouts : .noSessions
+            if let workouts {
+                self = workouts.isEmpty ? .noWorkouts : .noSessions(upNext: Self.upNext(in: workouts, stats: stats))
             } else {
-                // Without the workouts' count, point to the Watch rather than offer a first workout.
-                self = workoutsFailedToLoad ? .noSessions : .loading
+                // There may well be workouts, so don't offer to build a first one.
+                self = workoutsFailedToLoad ? .noSessions(upNext: nil) : .loading
             }
         } else {
             let streak = stats.trainingStreak()
@@ -53,8 +62,24 @@ enum HomeContent: Equatable {
                 HomeWeekSummary(comparison: stats.weekComparison(), now: stats.now, calendar: stats.calendar),
                 streak: HomeStreakSummary(streak: streak, heat: StreakHeat(streak: streak), calendar: stats.calendar),
                 dragon: Dragon(stats: stats, state: dragonState),
-                offersNewWorkout: workoutCount == 0
+                upNext: workouts.flatMap { Self.upNext(in: $0, stats: stats) },
+                offersNewWorkout: workouts?.isEmpty == true
             )
         }
+    }
+
+    // MARK: - Private Methods
+    /// The workout done longest ago. One that was never done comes before all of those, and the first of the
+    /// list before the others that weren't.
+    private static func upNext(in workouts: [Workout], stats: WorkoutStats) -> Workout? {
+        workouts
+            .filter { !$0.exercises.isEmpty }
+            .enumerated()
+            .min { lhs, rhs in
+                let lhsDate = stats.lastDone(templateID: lhs.element.id) ?? .distantPast
+                let rhsDate = stats.lastDone(templateID: rhs.element.id) ?? .distantPast
+                return (lhsDate, lhs.offset) < (rhsDate, rhs.offset)
+            }?
+            .element
     }
 }

@@ -32,20 +32,29 @@ final class WorkoutTemplateDetailViewModel {
     @ObservationIgnored private var allWorkouts: [Workout] = []
     @ObservationIgnored private let workoutRepository: any WorkoutRepository
     @ObservationIgnored private let statsService: any WorkoutStatsServiceProtocol
+    @ObservationIgnored private let phoneWorkout: PhoneWorkoutPresenter
     @ObservationIgnored private var stats: WorkoutStats?
     @ObservationIgnored weak var navigationManager: WorkoutTemplatesNavigationManager?
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
+
+    // MARK: - Computed Properties
+    /// Not while another workout is running: that one is in the bar above the tabs.
+    var canStart: Bool {
+        !phoneWorkout.hasWorkout && workout?.exercises.isEmpty == false
+    }
 
     // MARK: - Initializers
     init(
         workoutId: UUID,
         workoutRepository: any WorkoutRepository,
         statsService: any WorkoutStatsServiceProtocol,
+        phoneWorkout: PhoneWorkoutPresenter,
         navigationManager: WorkoutTemplatesNavigationManager
     ) {
         self.workoutId = workoutId
         self.workoutRepository = workoutRepository
         self.statsService = statsService
+        self.phoneWorkout = phoneWorkout
         self.navigationManager = navigationManager
         subscribeToWorkouts()
         subscribeToStats()
@@ -58,6 +67,11 @@ final class WorkoutTemplateDetailViewModel {
     }
 
     // MARK: - Event Handlers
+    func handleStartTapped() {
+        guard let workout else { return }
+        phoneWorkout.start(workout)
+    }
+
     func handleEditTapped() {
         isEditorPresented = true
     }

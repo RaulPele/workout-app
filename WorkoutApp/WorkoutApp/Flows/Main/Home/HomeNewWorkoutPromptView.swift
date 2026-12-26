@@ -8,8 +8,8 @@
 import SwiftUI
 
 // MARK: - HomeNewWorkoutPromptView
-/// Under the week card when there are sessions but no workouts left to start on the Watch: a line
-/// saying so and "Create a Workout".
+/// Under the week card when there are sessions but no workouts left to start: a line saying
+/// so and "Create a Workout".
 struct HomeNewWorkoutPromptView: View {
 
     // MARK: - Properties
@@ -18,7 +18,7 @@ struct HomeNewWorkoutPromptView: View {
     // MARK: - Body
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("There are no workouts to start on your Apple Watch.")
+            Text("There are no workouts to start.")
                 .appFont(.caption)
                 .foregroundStyle(.textSecondary)
 

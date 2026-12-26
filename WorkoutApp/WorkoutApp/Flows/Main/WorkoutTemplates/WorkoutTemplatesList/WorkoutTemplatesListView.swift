@@ -61,7 +61,7 @@ struct WorkoutTemplatesList {
                 if viewModel.isEmpty {
                     EmptyStateView(
                         title: "Build your first workout",
-                        message: "Pick exercises, set your sets and reps, and it syncs to your Apple Watch.",
+                        message: "Pick exercises, sets and reps, then start it here or on your Apple Watch.",
                         systemImage: "dumbbell",
                         actionTitle: "New Workout",
                         action: viewModel.handleAddButtonTapped

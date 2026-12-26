@@ -11,9 +11,9 @@ import Observation
 
 // MARK: - HomeViewModel
 /// The Home tab: the date and a greeting, the streak, and this week's workouts, time and volume
-/// against the same days last week, live from the stats engine. With no sessions yet it points to
-/// the Watch, or offers a first workout when there are none to start. The streak card pushes the
-/// dragon's screen in the tab's own stack.
+/// against the same days last week, live from the stats engine, and the workout to do next. With no
+/// sessions yet it offers to start one, or to build a first workout when there are none. The streak card
+/// pushes the dragon's screen in the tab's own stack.
 @MainActor
 @Observable
 final class HomeViewModel {
@@ -33,8 +33,9 @@ final class HomeViewModel {
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private var stats: WorkoutStats?
     @ObservationIgnored private var dragonState = DragonState()
-    /// `nil` until the workouts have loaded.
-    @ObservationIgnored private var workoutCount: Int?
+    @ObservationIgnored private let phoneWorkout: PhoneWorkoutPresenter
+    /// `nil` until they have loaded.
+    @ObservationIgnored private var workouts: [Workout]?
     @ObservationIgnored private var workoutsFailedToLoad = false
     @ObservationIgnored private var loadErrorMessage: String?
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
@@ -50,17 +51,24 @@ final class HomeViewModel {
         now.formatted(Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone).weekday(.wide).day().month(.wide))
     }
 
+    /// Not while a workout is running: that one is in the bar above the tabs.
+    var canStart: Bool {
+        !phoneWorkout.hasWorkout
+    }
+
     // MARK: - Initializers
     init(
         statsService: any WorkoutStatsServiceProtocol,
         workoutRepository: any WorkoutRepository,
         dragonRepository: any DragonStateRepositoryProtocol,
+        phoneWorkout: PhoneWorkoutPresenter,
         navigationManager: HomeNavigationManager?,
         calendar: Calendar = .current
     ) {
         self.statsService = statsService
         self.workoutRepository = workoutRepository
         self.dragonRepository = dragonRepository
+        self.phoneWorkout = phoneWorkout
         self.navigationManager = navigationManager
         self.calendar = calendar
         self.now = .now
@@ -79,7 +87,7 @@ final class HomeViewModel {
             try? await dragonRepository.loadData()
             await reloadStats()
         }
-        if workoutCount == nil {
+        if workouts == nil {
             await reloadWorkouts()
         }
     }
@@ -116,6 +124,12 @@ final class HomeViewModel {
 
     func handleCreateWorkoutTapped() {
         isCreatingWorkout = true
+    }
+
+    /// Starts the workout that's up next.
+    func handleStartTapped() {
+        guard let upNext = content.upNext else { return }
+        phoneWorkout.start(upNext)
     }
 
     func handleDragonTapped() {
@@ -170,7 +184,7 @@ final class HomeViewModel {
             .receive(on: RunLoop.main)
             .sink { [weak self] workouts in
                 guard let self else { return }
-                workoutCount = workouts.count
+                self.workouts = workouts
                 workoutsFailedToLoad = false
                 updateContent()
             }
@@ -196,7 +210,7 @@ final class HomeViewModel {
         let updated = HomeContent(
             stats: stats,
             dragonState: dragonState,
-            workoutCount: workoutCount,
+            workouts: workouts,
             workoutsFailedToLoad: workoutsFailedToLoad,
             loadErrorMessage: loadErrorMessage
         )

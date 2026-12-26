@@ -48,26 +48,22 @@ final class DeveloperViewModel {
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Initializers
-    /// `sessionInbox` defaults to one over `sessionRepository` in the inbox folder the watch's
-    /// sessions go through, so a finished workout takes the same store → drain → save path.
+    /// `sessionInbox` is the one the watch's sessions go through, so a finished workout takes the same
+    /// store → drain → save path.
     init(
         sessionRepository: any WorkoutSessionRepository,
         templateRepository: any WorkoutRepository,
         libraryRepository: any UserExerciseLibraryRepositoryProtocol,
         statsService: any WorkoutStatsServiceProtocol,
-        dragonRepository: any DragonStateRepositoryProtocol,
-        sampleStore: SampleDataStore = .shared,
-        sessionInbox: WorkoutSessionInbox? = nil
+        sessionInbox: WorkoutSessionInbox,
+        sampleStore: SampleDataStore = .shared
     ) {
         self.sessionRepository = sessionRepository
         self.templateRepository = templateRepository
         self.libraryRepository = libraryRepository
         self.statsService = statsService
         self.sampleStore = sampleStore
-        self.sessionInbox = sessionInbox ?? WorkoutSessionInbox(
-            repository: sessionRepository,
-            dragonRepository: dragonRepository
-        )
+        self.sessionInbox = sessionInbox
         subscribe()
     }
 

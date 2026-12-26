@@ -9,21 +9,11 @@ import SwiftUI
 
 // MARK: - HomeWeekCardView
 /// "This week": workouts, time and volume so far with their changes against the same days last
-/// week, over a bar per day. With nothing yet this week it keeps its zeros and empty days, and says
-/// where to start.
+/// week, over a bar per day. With nothing yet this week it keeps its zeros and empty days, and says so.
 struct HomeWeekCardView: View {
 
     // MARK: - Properties
     let summary: HomeWeekSummary
-    /// With nothing this week, also say to start one on the Watch. Off when there are no workouts
-    /// to start there.
-    var pointsToWatch = true
-
-    private var emptyWeekText: String {
-        pointsToWatch
-            ? "No workouts yet this week. Start one on your Apple Watch."
-            : "No workouts yet this week."
-    }
 
     // MARK: - Body
     var body: some View {
@@ -35,7 +25,7 @@ struct HomeWeekCardView: View {
             HomeWeekBarsView(days: summary.days, accessibilityLabel: summary.daysAccessibilityLabel)
 
             if !summary.hasWorkouts {
-                Label(emptyWeekText, systemImage: pointsToWatch ? "applewatch" : "calendar")
+                Label("No workouts yet this week.", systemImage: "calendar")
                     .appFont(.caption)
                     .foregroundStyle(.textSecondary)
                     .transition(.opacity)

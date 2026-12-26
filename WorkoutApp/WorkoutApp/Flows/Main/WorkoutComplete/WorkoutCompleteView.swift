@@ -8,7 +8,7 @@
 import SwiftUI
 
 // MARK: - WorkoutCompleteView
-/// Full screen, after a workout comes in from the Watch: the dragon's reaction, the workout in
+/// Full screen, after a workout is finished on the Watch or on this iPhone: the dragon's reaction, the workout in
 /// numbers, and what it did for the streak, the records and the achievements.
 struct WorkoutCompleteView: View {
 
