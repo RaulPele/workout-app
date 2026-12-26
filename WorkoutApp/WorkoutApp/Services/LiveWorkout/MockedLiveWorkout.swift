@@ -1,0 +1,98 @@
+//
+//  MockedLiveWorkout.swift
+//  WorkoutApp
+//
+//  Created by Raul Pele on 26.12.2026.
+//
+
+import Foundation
+import Observation
+
+// MARK: - MockedLiveWorkout
+/// A workout that runs in memory, for previews: sets can be logged, rests skipped and exercises swapped, but
+/// nothing reaches Apple Health or Sessions. Its clock starts at `elapsed`, and a rest doesn't end by itself.
+@MainActor
+@Observable
+final class MockedLiveWorkout: LiveWorkout {
+
+    // MARK: - Properties
+    private(set) var lifecycle: WorkoutLifecycle
+    private(set) var progress: WorkoutProgress?
+    private(set) var isPaused: Bool
+    let currentHeartRate: Int?
+    private(set) var workoutStartDate: Date?
+
+    // MARK: - Initializers
+    init(
+        progress: WorkoutProgress? = nil,
+        lifecycle: WorkoutLifecycle? = nil,
+        isPaused: Bool = false,
+        heartRate: Int? = nil,
+        elapsed: TimeInterval = 432
+    ) {
+        self.progress = progress
+        self.lifecycle = lifecycle ?? (progress == nil ? .idle : .active)
+        self.isPaused = isPaused
+        self.currentHeartRate = heartRate
+        self.workoutStartDate = progress == nil ? nil : .now.addingTimeInterval(-elapsed)
+    }
+
+    // MARK: - LiveWorkout
+    func elapsedTime(at date: Date) -> TimeInterval {
+        workoutStartDate.map { max(0, date.timeIntervalSince($0)) } ?? 0
+    }
+
+    func startWorkout(template: Workout) async {
+        progress = progress ?? WorkoutProgress(template: template, startDate: .now)
+        workoutStartDate = .now
+        lifecycle = .active
+    }
+
+    func discardWorkout() {
+        reset()
+    }
+
+    func logSet(reps: Int, weight: Double) {
+        if progress?.logSet(reps: reps, weight: weight, at: .now) == .workoutComplete {
+            endWorkout()
+        }
+    }
+
+    func finishRest() {
+        progress?.finishRest(at: .now)
+    }
+
+    func swapCurrentExercise(with exercise: Exercise) {
+        progress?.swapCurrentExercise(with: exercise)
+    }
+
+    func pauseWorkout() {
+        isPaused = true
+        progress?.pauseRest(at: .now)
+    }
+
+    func resumeWorkout() {
+        isPaused = false
+        progress?.resumeRest(at: .now)
+    }
+
+    func endWorkout() {
+        lifecycle = .finished
+    }
+
+    func discardActiveWorkout() {
+        reset()
+    }
+
+    func dismissSummary() {
+        reset()
+    }
+
+    // MARK: - Private Methods
+    private func reset() {
+        lifecycle = .idle
+        progress = nil
+        workoutStartDate = nil
+        isPaused = false
+    }
+}

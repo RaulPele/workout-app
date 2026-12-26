@@ -313,6 +313,8 @@
 		5A7A3A000000000000000013 /* WatchSync */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WatchSync; sourceTree = "<group>"; };
 		5A7A3A000000000000000015 /* ActiveWorkout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ActiveWorkout; sourceTree = "<group>"; };
 		5A7A3A000000000000000016 /* Workout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Workout; sourceTree = "<group>"; };
+		5A7A3A000000000000000017 /* PhoneWorkout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = PhoneWorkout; sourceTree = "<group>"; };
+		5A7A3A000000000000000018 /* LiveWorkout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = LiveWorkout; sourceTree = "<group>"; };
 		5A7A3A00000000000000000B /* Dragon */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Dragon; sourceTree = "<group>"; };
 		5A7A3A00000000000000000C /* Dragon */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Dragon; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -388,6 +390,7 @@
 				5A7A3A000000000000000009 /* Achievements */,
 				5A7A3A00000000000000000A /* Dragon */,
 				5A7A3A000000000000000012 /* WorkoutComplete */,
+				5A7A3A000000000000000017 /* PhoneWorkout */,
 				DE10523D2A02D99B00399C2B /* MainCoordinator.swift */,
 			);
 			path = Main;
@@ -617,6 +620,7 @@
 				DEE2FBE62A1787970062437A /* Managers */,
 				5A7A3A000000000000000001 /* Stats */,
 				5A7A3A000000000000000015 /* ActiveWorkout */,
+				5A7A3A000000000000000018 /* LiveWorkout */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -778,6 +782,8 @@
 				5A7A3A00000000000000000C /* Dragon */,
 				5A7A3A000000000000000013 /* WatchSync */,
 				5A7A3A000000000000000015 /* ActiveWorkout */,
+				5A7A3A000000000000000017 /* PhoneWorkout */,
+				5A7A3A000000000000000018 /* LiveWorkout */,
 			);
 			name = WorkoutApp;
 			packageProductDependencies = (

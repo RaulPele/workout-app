@@ -15,9 +15,9 @@ struct WorkoutCompleteContent {
     let session: WorkoutSession
     /// "Push Day, done."
     let title: String
-    /// "Synced from your Watch just now", or when it finished.
+    /// "Finished just now", or when it finished.
     let message: String
-    /// "Also synced: 2 more workouts"
+    /// "Also finished: 2 more workouts"
     let othersText: String?
     /// "Your egg hatched!"
     let growthText: String?
@@ -33,7 +33,7 @@ struct WorkoutCompleteContent {
     /// What he does about it. Growing is enough on its own.
     let move: DragonReaction.Move?
 
-    /// A workout that ended less than this long ago counts as just synced.
+    /// A workout that ended less than this long ago counts as just finished.
     private static let justNow: TimeInterval = 10 * 60
 
     // MARK: - Initializers
@@ -43,7 +43,7 @@ struct WorkoutCompleteContent {
         title = "\(news.session.workoutTemplate.name), done."
         message = Self.message(for: news.session, now: news.date, calendar: calendar)
         othersText = news.otherSessionCount > 0
-            ? "Also synced: \(news.otherSessionCount.formatted()) more \(news.otherSessionCount == 1 ? "workout" : "workouts")"
+            ? "Also finished: \(news.otherSessionCount.formatted()) more \(news.otherSessionCount == 1 ? "workout" : "workouts")"
             : nil
         self.stats = [
             news.session.resolvedDuration.map { StatItem(label: "Duration", value: $0.clockFormatted) },
@@ -75,7 +75,7 @@ struct WorkoutCompleteContent {
     // MARK: - Private Methods
     private static func message(for session: WorkoutSession, now: Date, calendar: Calendar) -> String {
         let end = session.sortDate
-        guard now.timeIntervalSince(end) >= justNow else { return "Synced from your Watch just now" }
+        guard now.timeIntervalSince(end) >= justNow else { return "Finished just now" }
 
         let style = Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone)
         let time = end.formatted(style.hour().minute())

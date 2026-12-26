@@ -449,13 +449,38 @@ suite_sync_reliability() {
     ui_test watch WatchSyncTests/testLastTimeFollowsTheLatestWorkout ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}
 }
 
-SUITES="smoke watch-redesign sessions-without-healthkit sync-reliability"
+# Branch feature/phone-workout: workouts started and logged on the iPhone.
+suite_phone_workout() {
+    if ui_test phone PhoneWorkoutTests/testDiscardingAShortWorkoutSavesNothing; then
+        ui_test phone PhoneHistoryTests/testDiscardedWorkoutStaysOutOfSessions \
+            "TEMPLATE=$(note_value template)" "WORKOUT_START=$(note_value workout_start)" "OBSERVE_SECONDS=30"
+    else
+        skip_step phone "the discarded workout isn't in Sessions" "the workout step failed"
+    fi
+
+    # The Sessions check goes by start time, and gives it two minutes either way.
+    pause_for 150 "keep the two workouts' start times apart"
+
+    if ui_test phone PhoneWorkoutTests/testLoggingAWholeWorkout ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
+        ui_test phone PhoneHistoryTests/testWatchSessionAppearsInHistory \
+            "TEMPLATE=$(note_value template)" "WORKOUT_START=$(note_value workout_start)" \
+            "EXPECTED_SETS=$(note_value expected_sets)" "EXPECT_ONCE=1" "HEALTH_TILES=always" "SYNC_TIMEOUT=30"
+        # Nothing may be left to save again at the next launch.
+        pull_files phone "Library/Application Support/PendingWorkoutSessions" expect-empty
+        pull_files phone "Library/Application Support/ActiveWorkout" expect-empty
+    else
+        skip_step phone "Sessions shows the workout once" "the workout step failed"
+    fi
+}
+
+SUITES="smoke watch-redesign sessions-without-healthkit sync-reliability phone-workout"
 describe_suite() {
     case "$1" in
         smoke) echo "Launches both installed apps once. Checks the devices, signing and test runners work." ;;
         watch-redesign) echo "worktree-refactor+watch-app: end from Controls keeps sets or discards, rest pauses with the workout, crash recovery." ;;
         sessions-without-healthkit) echo "fix/sessions-without-healthkit: a watch session shows in History before Health matches it." ;;
         sync-reliability) echo "fix/watch-sync-reliability: watch template list survives the iPhone app starting; inbox delivers workouts; \"Last time\" follows them." ;;
+        phone-workout) echo "feature/phone-workout: log a whole workout on the iPhone, discard one; each shows in Sessions once or not at all." ;;
     esac
 }
 
@@ -497,7 +522,7 @@ report "|---|---|---|---|---|"
 "suite_${SUITE//-/_}"
 
 report ""
-report "## Workouts this run started on the watch"
+report "## Workouts this run started"
 report ""
 report "Each is in Apple Health if it got as far as being ended; the outcomes below say how each one ended."
 report "Delete them in the Fitness or Health app if you don't want them. The tests never delete anything."

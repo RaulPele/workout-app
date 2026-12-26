@@ -25,6 +25,10 @@ protocol DependencyContainerProtocol {
     var heartRateProvider: any HeartRateProvider { get }
     /// What the dragon wears, and the workouts he still has to celebrate.
     var dragonStateRepository: any DragonStateRepositoryProtocol { get }
+    /// Takes every finished workout to `workoutRepository`, from the Watch or from this iPhone.
+    var workoutSessionInbox: WorkoutSessionInbox { get }
+    /// The workout running on this iPhone, one for the whole app.
+    @MainActor var liveWorkout: any LiveWorkout { get }
 }
 
 // MARK: - Live Implementation
@@ -41,7 +45,10 @@ struct DependencyContainer: DependencyContainerProtocol {
     let workoutStatsService: any WorkoutStatsServiceProtocol
     let heartRateProvider: any HeartRateProvider
     let dragonStateRepository: any DragonStateRepositoryProtocol
+    let workoutSessionInbox: WorkoutSessionInbox
+    let liveWorkout: any LiveWorkout
 
+    @MainActor
     static func live() -> DependencyContainer {
         let healthKitManager = HealthKitManager()
         let workoutRepository = WorkoutSessionAPIRepository()
@@ -50,11 +57,19 @@ struct DependencyContainer: DependencyContainerProtocol {
         let exerciseRepository = ExerciseRepository()
         let workoutTemplateRepository = WorkoutLocalRepository()
         let dragonStateRepository = DragonStateRepository()
+        let workoutSessionInbox = WorkoutSessionInbox(
+            repository: workoutRepository,
+            dragonRepository: dragonStateRepository
+        )
         let watchCommunicator = WatchCommunicator(
             workoutRepository: workoutTemplateRepository,
-            workoutSessionRepository: workoutRepository,
             statsService: workoutStatsService,
-            dragonStateRepository: dragonStateRepository
+            sessionInbox: workoutSessionInbox
+        )
+        let liveWorkout = WorkoutManager(
+            hapticPlayer: PhoneWorkoutHapticPlayer(),
+            sessionDelivery: InboxSessionDelivery(inbox: workoutSessionInbox),
+            endOrder: .saveFirst
         )
         let apiClient = APIClient(baseURL: Constants.apiBaseURL)
         let exerciseDefinitionRepository = ExerciseDefinitionRepository(apiClient: apiClient)
@@ -78,7 +93,9 @@ struct DependencyContainer: DependencyContainerProtocol {
             authService: authService,
             workoutStatsService: workoutStatsService,
             heartRateProvider: heartRateProvider,
-            dragonStateRepository: dragonStateRepository
+            dragonStateRepository: dragonStateRepository,
+            workoutSessionInbox: workoutSessionInbox,
+            liveWorkout: liveWorkout
         )
     }
 }
@@ -108,6 +125,10 @@ struct MockedDependencyContainer: DependencyContainerProtocol {
     let workoutStatsService: any WorkoutStatsServiceProtocol
     let heartRateProvider: any HeartRateProvider
     let dragonStateRepository: any DragonStateRepositoryProtocol
+    let workoutSessionInbox: WorkoutSessionInbox
+
+    /// A new, idle one each time: this container is also an environment default, made off the main actor.
+    @MainActor var liveWorkout: any LiveWorkout { MockedLiveWorkout() }
 
     /// The sample history (12 weeks) and its Push, Pull and Leg Day workouts by default. Pass `[]`
     /// for a user with no sessions or no workouts.
@@ -127,5 +148,10 @@ struct MockedDependencyContainer: DependencyContainerProtocol {
         self.workoutStatsService = MockedWorkoutStatsService(sessions: sessions)
         self.heartRateProvider = MockedHeartRateProvider()
         self.dragonStateRepository = MockedDragonStateRepository()
+        self.workoutSessionInbox = WorkoutSessionInbox(
+            repository: workoutRepository,
+            dragonRepository: dragonStateRepository,
+            directory: .temporaryDirectory.appending(path: "MockedWorkoutSessions", directoryHint: .isDirectory)
+        )
     }
 }

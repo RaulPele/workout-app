@@ -50,7 +50,7 @@ struct ProgressOverviewView: View {
                     } else {
                         EmptyStateView(
                             title: "No progress yet",
-                            message: "Finish a workout on your Apple Watch. Your volume, lifts and muscle groups show up here.",
+                            message: "Finish a workout. Your volume, lifts and muscle groups show up here.",
                             systemImage: "chart.xyaxis.line"
                         )
                         .frame(minHeight: viewportHeight * 0.7)

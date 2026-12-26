@@ -8,7 +8,8 @@
 import SwiftUI
 
 // MARK: - HomeView
-/// The Home tab: the date and a greeting with the Account button, then the streak and "This week".
+/// The Home tab: the date and a greeting with the Account button, then the streak, "This week" and the workout
+/// to do next.
 /// With no sessions yet the dragon's egg waits here, with what it takes to hatch him.
 struct HomeView: View {
 
@@ -43,17 +44,25 @@ struct HomeView: View {
                     )
                     .frame(minHeight: viewportHeight * 0.7)
 
-                case .noWorkouts, .noSessions:
+                case .noWorkouts:
+                    HomeFirstWorkoutView(step: .create, onAction: viewModel.handleCreateWorkoutTapped)
+                        .frame(minHeight: viewportHeight * 0.7)
+
+                case .noSessions(let upNext):
                     HomeFirstWorkoutView(
-                        hasWorkouts: viewModel.content == .noSessions,
-                        onCreate: viewModel.handleCreateWorkoutTapped
+                        step: .start(workoutName: viewModel.canStart ? upNext?.name : nil),
+                        onAction: viewModel.handleStartTapped
                     )
                     .frame(minHeight: viewportHeight * 0.7)
 
-                case .week(let summary, let streak, let dragon, let offersNewWorkout):
+                case .week(let summary, let streak, let dragon, let upNext, let offersNewWorkout):
                     HomeStreakCardView(summary: streak, dragon: dragon, onOpen: viewModel.handleDragonTapped)
 
-                    HomeWeekCardView(summary: summary, pointsToWatch: !offersNewWorkout)
+                    HomeWeekCardView(summary: summary)
+
+                    if let upNext, viewModel.canStart {
+                        HomeUpNextCardView(workout: upNext, onStart: viewModel.handleStartTapped)
+                    }
 
                     if offersNewWorkout {
                         HomeNewWorkoutPromptView(onCreate: viewModel.handleCreateWorkoutTapped)
@@ -71,6 +80,7 @@ struct HomeView: View {
         }
         .background(Color.appBackground)
         .animation(.snappy, value: viewModel.content)
+        .animation(.snappy, value: viewModel.canStart)
         // The header replaces the bar; the title still names this screen in the back menu.
         .navigationTitle("Home")
         .toolbar(.hidden, for: .navigationBar)
@@ -100,6 +110,7 @@ private struct HomePreview: View {
                 statsService: container.workoutStatsService,
                 workoutRepository: container.workoutTemplateRepository,
                 dragonRepository: container.dragonStateRepository,
+                phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, statsService: container.workoutStatsService),
                 navigationManager: nil
             ))
         }

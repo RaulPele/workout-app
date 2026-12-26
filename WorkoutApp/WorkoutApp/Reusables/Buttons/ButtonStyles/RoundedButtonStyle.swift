@@ -23,6 +23,8 @@ struct ButtonStyles {
         var borderColor: Color?
         /// `nil` for a capsule, or the radius of a rounded rectangle.
         var cornerRadius: CGFloat?
+        /// Higher for the one button a screen is about, such as Log set.
+        var minHeight: CGFloat = 52
 
         @Environment(\.isEnabled) private var isEnabled
 
@@ -42,7 +44,7 @@ struct ButtonStyles {
                 .appFont(.headline)
                 .foregroundStyle(isEnabled ? foregroundColor : Color.textDisabled)
                 .padding(.horizontal, 20)
-                .frame(maxWidth: .infinity, minHeight: 52)
+                .frame(maxWidth: .infinity, minHeight: minHeight)
                 .background(isEnabled ? backgroundColor : Color.track, in: shape)
                 .overlay {
                     if let borderColor {

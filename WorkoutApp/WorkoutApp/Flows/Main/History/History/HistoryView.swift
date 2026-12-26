@@ -8,7 +8,7 @@
 import SwiftUI
 
 // MARK: - HistoryView
-/// The Sessions list, pushed from Progress's "All sessions": sessions logged on the watch, a card
+/// The Sessions list, pushed from Progress's "All sessions": finished sessions, a card
 /// per week with its totals, newest first, under the screen's title, with a filter by workout.
 /// The system back button returns to Progress.
 struct HistoryView: View {
@@ -67,8 +67,8 @@ struct HistoryView: View {
             } else if viewModel.isEmpty {
                 EmptyStateView(
                     title: "No workouts yet",
-                    message: "Start a workout from your Apple Watch. Finished sessions show up here.",
-                    systemImage: "applewatch"
+                    message: "Start one here or on your Apple Watch. Finished sessions show up here.",
+                    systemImage: "dumbbell"
                 )
             } else if !viewModel.hasLoaded {
                 ProgressView()

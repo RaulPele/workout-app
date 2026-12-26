@@ -9,23 +9,42 @@ import SwiftUI
 
 // MARK: - HomeFirstWorkoutView
 /// Home before the first session: the dragon's egg and the next step towards hatching him. Build
-/// a workout, or start one on the Watch once there is one. It's one view for both, so the egg
-/// stays put when the first workout is saved.
+/// a workout, or start one once there is one. It's one view for both, so the egg stays put when the
+/// first workout is saved.
 struct HomeFirstWorkoutView: View {
 
+    // MARK: - Step
+    enum Step: Equatable {
+        case create
+        /// `nil` when there's no workout to offer, e.g. while one is running.
+        case start(workoutName: String?)
+    }
+
     // MARK: - Properties
-    let hasWorkouts: Bool
-    let onCreate: () -> Void
+    let step: Step
+    /// Creates or starts the workout.
+    let onAction: () -> Void
 
     // MARK: - Computed Properties
     private var title: String {
-        hasWorkouts ? "He's ready to hatch" : "Build your first workout"
+        switch step {
+        case .create: "Build your first workout"
+        case .start: "He's ready to hatch"
+        }
     }
 
     private var message: String {
-        hasWorkouts
-            ? "Start a workout on your Apple Watch and log at least one set."
-            : "Pick your exercises, sets and reps. Finish it on your Apple Watch and he hatches."
+        switch step {
+        case .create: "Pick your exercises, sets and reps. Finish it and he hatches."
+        case .start: "Start a workout here or on your Apple Watch, and log at least one set."
+        }
+    }
+
+    private var actionTitle: String? {
+        switch step {
+        case .create: "Create a Workout"
+        case .start(let workoutName): workoutName.map { "Start \($0)" }
+        }
     }
 
     // MARK: - Body
@@ -33,8 +52,8 @@ struct HomeFirstWorkoutView: View {
         EmptyStateView(
             title: title,
             message: message,
-            actionTitle: hasWorkouts ? nil : "Create a Workout",
-            action: hasWorkouts ? nil : onCreate
+            actionTitle: actionTitle,
+            action: onAction
         ) {
             HomeEggView()
         }
@@ -64,11 +83,11 @@ private struct HomeEggView: View {
 
 // MARK: - Previews
 #Preview("No workouts") {
-    HomeFirstWorkoutView(hasWorkouts: false) {}
+    HomeFirstWorkoutView(step: .create) {}
         .background(Color.appBackground)
 }
 
 #Preview("No sessions") {
-    HomeFirstWorkoutView(hasWorkouts: true) {}
+    HomeFirstWorkoutView(step: .start(workoutName: "Push Day")) {}
         .background(Color.appBackground)
 }

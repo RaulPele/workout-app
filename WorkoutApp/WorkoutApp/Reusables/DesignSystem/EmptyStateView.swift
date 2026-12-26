@@ -87,7 +87,7 @@ struct EmptyStateIconView: View {
 #Preview {
     EmptyStateView(
         title: "Build your first workout",
-        message: "Workouts you create here sync to your Apple Watch.",
+        message: "Pick exercises, sets and reps, then start it here or on your Apple Watch.",
         systemImage: "dumbbell",
         actionTitle: "New Workout",
         action: {}
