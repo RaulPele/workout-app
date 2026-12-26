@@ -26,14 +26,14 @@ final class PhoneWorkoutTests: XCTestCase {
 
         try driver.logSet(number: 1)
 
-        driver.element(ID.end).tap()
+        try driver.tapBelowBanners(driver.element(ID.end))
         try require(driver.element(ID.discardWorkout), "Discard", in: app)
         attachScreenshot("Save workout?")
         app.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(driver.element(ID.discardWorkout).waitForNonExistence(timeout: Timeout.ui))
         XCTAssertEqual(try driver.sets().logged, 1, "Closing the question should go back to the workout")
 
-        driver.element(ID.end).tap()
+        try driver.tapBelowBanners(driver.element(ID.end))
         try require(driver.element(ID.discardWorkout), "Discard", in: app).tap()
         XCTAssertTrue(driver.element(ID.end).waitForNonExistence(timeout: Timeout.ui), "Discard should close the workout")
         try require(driver.element(ID.startOnHome), "Start on Home after discarding", in: app)
@@ -65,17 +65,20 @@ final class PhoneWorkoutTests: XCTestCase {
         driver.step(ID.reps, up: false)
         XCTAssertEqual(driver.value(of: ID.reps), reps, "− should take it off again")
 
-        // A tap on the number brings up the number pad.
+        // A tap on the number brings up the number pad. It types the weight that's already there, so a test
+        // workout can't set a record.
+        let weight = driver.value(of: ID.weight).split(separator: " ").first.map(String.init) ?? "0"
         driver.element(ID.weight).tap()
         try require(app.keyboards.firstMatch, "the number pad", in: app)
-        app.typeText("40")
+        app.typeText(weight)
         attachScreenshot("Typing the weight")
         driver.step(ID.weight, up: true)
+        driver.step(ID.weight, up: false)
         try driver.logSet(number: 1)
         attachScreenshot("Rest")
 
         // Minimised, the workout carries on in the bar over every tab.
-        driver.element(ID.minimize).tap()
+        try driver.tapBelowBanners(driver.element(ID.minimize))
         let bar = try require(driver.element(ID.bar), "the bar above the tabs", in: app)
         app.tabBars.buttons["Progress"].tap()
         XCTAssertTrue(bar.exists, "The bar should stay when the tab changes")
@@ -84,7 +87,7 @@ final class PhoneWorkoutTests: XCTestCase {
         try require(driver.element(ID.end), "the workout after tapping the bar", in: app)
         XCTAssertEqual(try driver.sets().logged, 1)
 
-        driver.element(ID.pause).tap()
+        try driver.tapBelowBanners(driver.element(ID.pause))
         let resume = try require(driver.element(ID.resume), "Resume", in: app)
         let clock = driver.value(of: ID.elapsedTime)
         idle(3)

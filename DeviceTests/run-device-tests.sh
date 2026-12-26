@@ -121,6 +121,7 @@ build_and_install_apps() {
     log "Installing on the iPhone"
     xcrun devicectl device install app --device "$IPHONE_ID" "$phone_app" > "$RUN_DIR/install-phone.log" 2>&1 \
         || fail_early "Installing on the iPhone failed; see install-phone.log."
+    needs_watch || return 0
     # Installing the iPhone app makes iOS push the embedded watch app to the watch by itself. A direct
     # install while that push runs fails with "a coordinated install exists", so wait and retry; the
     # direct install is what guarantees this exact build ends up on the watch.
@@ -142,6 +143,7 @@ build_tests() {
     xcodebuild build-for-testing -project "$TEST_PROJECT" -scheme PhoneUITests \
         -destination "id=$IPHONE_ID" -derivedDataPath "$TEST_DERIVED_DATA" -allowProvisioningUpdates \
         > "$RUN_DIR/tests-build-phone.log" 2>&1 || fail_early "Building the iPhone UI tests failed; see tests-build-phone.log."
+    needs_watch || return 0
     xcodebuild build-for-testing -project "$TEST_PROJECT" -scheme WatchUITests \
         -destination "id=$WATCH_ID" -derivedDataPath "$TEST_DERIVED_DATA" -allowProvisioningUpdates \
         > "$RUN_DIR/tests-build-watch.log" 2>&1 || fail_early "Building the watch UI tests failed; see tests-build-watch.log."
@@ -484,6 +486,11 @@ describe_suite() {
     esac
 }
 
+# Whether the suite has steps on the watch. Without any, the watch can be away.
+needs_watch() {
+    [[ "$SUITE" != phone-workout ]]
+}
+
 # MARK: - Main
 if [[ $LIST -eq 1 || -z "$SUITE" ]]; then
     echo "Suites:"
@@ -503,15 +510,15 @@ report "- **Suite:** $(describe_suite "$SUITE")"
 report "- **Xcode:** $DEVELOPER_DIR"
 
 IPHONE_ID="${IPHONE_ID:-$(find_device iOS)}"
-WATCH_ID="${WATCH_ID:-$(find_device watchOS)}"
+needs_watch && WATCH_ID="${WATCH_ID:-$(find_device watchOS)}"
 [[ -n "$IPHONE_ID" ]] || fail_early "No paired physical iPhone found (xcrun devicectl list devices)."
-[[ -n "$WATCH_ID" ]] || fail_early "No paired physical Apple Watch found (xcrun devicectl list devices)."
+! needs_watch || [[ -n "$WATCH_ID" ]] || fail_early "No paired physical Apple Watch found (xcrun devicectl list devices)."
 report "- **iPhone:** $IPHONE_ID"
-report "- **Watch:** $WATCH_ID"
+needs_watch && report "- **Watch:** $WATCH_ID"
 
 log "Checking the devices are reachable and unlocked"
 require_reachable "$IPHONE_ID" iPhone
-require_reachable "$WATCH_ID" watch
+needs_watch && require_reachable "$WATCH_ID" watch
 
 [[ $INSTALL -eq 1 ]] && build_and_install_apps
 build_tests

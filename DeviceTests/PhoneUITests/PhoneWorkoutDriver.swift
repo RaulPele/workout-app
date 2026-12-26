@@ -65,7 +65,8 @@ struct PhoneWorkoutDriver {
         let start = element(ID.startOnDetail)
         if start.waitForExistence(timeout: 2) { workoutsTab.tap() } // a detail was left open
 
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", template)).firstMatch
+        // Up to the comma after the name: a workout called "A" isn't the Account button.
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(template), ")).firstMatch
         try test.require(row, "\(template) in Workouts", in: app).tap()
         try test.require(start, "Start Workout on \(template)", in: app).tap()
         try waitForStart()
@@ -136,6 +137,17 @@ struct PhoneWorkoutDriver {
         guard test.waitUntil(timeout: Timeout.healthKit, { phone.closeWorkoutComplete() }) else {
             throw test.failure("Workout complete never showed up after the workout", app: app)
         }
+    }
+
+    /// Taps something in the top part of the screen, once no notification is in the way: a tap that lands on
+    /// one opens the app it came from. One can still arrive in between, so Do Not Disturb should be on too.
+    func tapBelowBanners(_ element: XCUIElement) throws {
+        let banner = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            .descendants(matching: .any)["NotificationShortLookView"].firstMatch
+        guard banner.waitForNonExistence(timeout: Timeout.ui) else {
+            throw test.failure("A notification covers the app. Turn on Do Not Disturb, then rerun.", app: app)
+        }
+        element.tap()
     }
 
     func element(_ id: String) -> XCUIElement {
