@@ -18,6 +18,8 @@ protocol DependencyContainerProtocol {
     // Kept registered for one-line flip-back via `FeatureFlags.useRemoteExerciseCatalog`.
     var exerciseDefinitionRepository: any ExerciseDefinitionRepositoryProtocol { get }
     var userExerciseLibraryRepository: any UserExerciseLibraryRepositoryProtocol { get }
+    /// The exercises that come with the app.
+    var exerciseCatalogRepository: any ExerciseCatalogRepositoryProtocol { get }
     var authService: any AuthServiceProtocol { get }
     /// Stats over `workoutRepository`'s sessions: totals, est. 1RM, PRs and more.
     var workoutStatsService: any WorkoutStatsServiceProtocol { get }
@@ -37,6 +39,7 @@ struct DependencyContainer: DependencyContainerProtocol {
     let workoutTemplateRepository: any WorkoutRepository
     let exerciseDefinitionRepository: any ExerciseDefinitionRepositoryProtocol
     let userExerciseLibraryRepository: any UserExerciseLibraryRepositoryProtocol
+    let exerciseCatalogRepository: any ExerciseCatalogRepositoryProtocol
     let authService: any AuthServiceProtocol
     let workoutStatsService: any WorkoutStatsServiceProtocol
     let heartRateProvider: any HeartRateProvider
@@ -75,6 +78,7 @@ struct DependencyContainer: DependencyContainerProtocol {
             workoutTemplateRepository: workoutTemplateRepository,
             exerciseDefinitionRepository: exerciseDefinitionRepository,
             userExerciseLibraryRepository: userExerciseLibraryRepository,
+            exerciseCatalogRepository: ExerciseCatalogRepository(),
             authService: authService,
             workoutStatsService: workoutStatsService,
             heartRateProvider: heartRateProvider,
@@ -104,6 +108,7 @@ struct MockedDependencyContainer: DependencyContainerProtocol {
     let workoutTemplateRepository: any WorkoutRepository
     let exerciseDefinitionRepository: any ExerciseDefinitionRepositoryProtocol
     let userExerciseLibraryRepository: any UserExerciseLibraryRepositoryProtocol
+    let exerciseCatalogRepository: any ExerciseCatalogRepositoryProtocol
     let authService: any AuthServiceProtocol
     let workoutStatsService: any WorkoutStatsServiceProtocol
     let heartRateProvider: any HeartRateProvider
@@ -123,6 +128,7 @@ struct MockedDependencyContainer: DependencyContainerProtocol {
         self.watchCommunicator = MockedWatchCommunicator()
         self.exerciseDefinitionRepository = MockedExerciseDefinitionRepository()
         self.userExerciseLibraryRepository = MockedUserExerciseLibraryRepository()
+        self.exerciseCatalogRepository = MockedExerciseCatalogRepository()
         self.authService = MockAuthService()
         self.workoutStatsService = MockedWorkoutStatsService(sessions: sessions)
         self.heartRateProvider = MockedHeartRateProvider()

@@ -47,6 +47,7 @@ There are no unit test targets, linters, or CI pipelines configured. On-device U
 | Domain models | `WorkoutApp/WorkoutApp/Model/` |
 | Repositories | `WorkoutApp/WorkoutApp/DataLayer/Repositories/` |
 | SwiftData DTOs & manager | `WorkoutApp/WorkoutApp/DataLayer/` |
+| Exercises that come with the app | `WorkoutApp/WorkoutApp/DataLayer/ExerciseCatalog/` |
 | Screen flows | `WorkoutApp/WorkoutApp/Flows/` |
 | Running workout, shared by both apps | `WorkoutApp/WorkoutApp/Services/ActiveWorkout/` |
 | Shared UI components | `WorkoutApp/WorkoutApp/Reusables/` |
