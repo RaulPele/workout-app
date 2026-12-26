@@ -48,12 +48,13 @@ There are no unit test targets, linters, or CI pipelines configured. On-device U
 | Repositories | `WorkoutApp/WorkoutApp/DataLayer/Repositories/` |
 | SwiftData DTOs & manager | `WorkoutApp/WorkoutApp/DataLayer/` |
 | Screen flows | `WorkoutApp/WorkoutApp/Flows/` |
+| Running workout, shared by both apps | `WorkoutApp/WorkoutApp/Services/ActiveWorkout/` |
 | Shared UI components | `WorkoutApp/WorkoutApp/Reusables/` |
 | Navigation infrastructure | `WorkoutApp/WorkoutApp/Utils/Navigation/` |
 
 ### iPhone ↔ Watch Communication
 
-`WatchCommunicator` (iOS) and `PhoneCommunicator` (watchOS) handle cross-device sync using WatchConnectivity. The watch app has its own `WorkoutManager` for live session management with HealthKit workout sessions.
+`WatchCommunicator` (iOS) and `PhoneCommunicator` (watchOS) handle cross-device sync using WatchConnectivity. Both apps compile `Services/ActiveWorkout/`: `WorkoutManager` runs the live HealthKit workout session, and each app passes in its own `WorkoutHapticPlaying` and `WorkoutSessionDelivering`. Only the watch app uses it so far; there, `WorkoutLibrary` holds what the iPhone sent and delivers finished sessions to it.
 
 ## Swift & SwiftUI Conventions
 

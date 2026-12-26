@@ -26,6 +26,7 @@ struct WatchWorkoutApp_Watch_AppApp: App {
                     SummaryView() //TODO: improve summary view!
                 }
                 .environment(workoutManager)
+                .environment(appDelegate.workoutLibrary)
         }
     }
 

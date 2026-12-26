@@ -38,7 +38,8 @@ struct LogSetView: View {
     NavigationStack {
         LogSetView(
             viewModel: ExerciseTrackingViewModel(
-                workoutManager: .preview(progress: WorkoutProgress(template: .mockedWorkoutTemplate, startDate: .now))
+                workoutManager: .preview(progress: WorkoutProgress(template: .mockedWorkoutTemplate, startDate: .now)),
+                workoutLibrary: .preview
             )
         )
     }
