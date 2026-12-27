@@ -48,6 +48,10 @@ struct PullToRefreshIndicatorView: View {
                 .animation(.bouncy, value: isLit)
         }
         .frame(width: size, height: size)
+        // Animated for a finger that catches the content mid-bounce, with the gap already open.
+        .animation(.smooth(duration: 0.2)) { indicator in
+            indicator.opacity(model.showsIndicator ? 1 : 0)
+        }
         // A tap when letting go would refresh.
         .sensoryFeedback(.impact, trigger: model.isArmed) { _, isArmed in
             isArmed

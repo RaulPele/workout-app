@@ -38,6 +38,10 @@ final class PullToRefreshModel {
     private(set) var progress: CGFloat = 0
     /// Letting go now would refresh.
     private(set) var isArmed = false
+    /// A finger opened the current gap. The scroll view can open one by itself: on a screen that
+    /// hides the navigation bar, after coming back from one that shows it, letting go of a push up
+    /// springs the content about 50 points too far down (an iOS bug, seen on 27.0).
+    private(set) var isPulledByHand = false
     /// When the current refresh began, so the indicator turns from its starting position.
     private(set) var refreshStart: Date = .now
 
@@ -49,11 +53,20 @@ final class PullToRefreshModel {
         phase != .idle
     }
 
+    var showsIndicator: Bool {
+        isPulledByHand || isActive
+    }
+
     // MARK: - Public Methods
     func updatePull(_ pull: CGFloat) {
         let progress = min(1, pull / Self.threshold)
         if progress != self.progress {
             self.progress = progress
+        }
+        // Stays on after letting go, until the content is back, so a short pull's ring fades out.
+        let isPulledByHand = pull > 0 && (isDragging || self.isPulledByHand)
+        if isPulledByHand != self.isPulledByHand {
+            self.isPulledByHand = isPulledByHand
         }
         let isArmed = phase == .idle && isDragging && pull >= Self.threshold
         if isArmed != self.isArmed {
