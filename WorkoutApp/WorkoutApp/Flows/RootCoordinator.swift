@@ -36,7 +36,7 @@ struct RootCoordinatorView: View {
                     }
                 )
             case .main:
-                MainCoordinatorView()
+                MainCoordinatorView(dependencyContainer: dependencyContainer)
             }
         }
         .onReceive(dependencyContainer.authService.authStatePublisher) { state in

@@ -26,7 +26,7 @@ enum Authentication {
             } content: {
                 VStack(alignment: .leading, spacing: 14) {
                     FeatureRowView(title: "Build your own workouts", systemImage: "dumbbell")
-                    FeatureRowView(title: "Train from your Apple Watch", systemImage: "applewatch")
+                    FeatureRowView(title: "Train from your iPhone or Apple Watch", systemImage: "applewatch")
                     FeatureRowView(title: "Track every set, PR and trend", systemImage: "chart.xyaxis.line")
                 }
                 .padding(.horizontal, 8)

@@ -36,7 +36,7 @@ struct DeveloperScreen: View {
                 templateRepository: dependencyContainer.workoutTemplateRepository,
                 libraryRepository: dependencyContainer.userExerciseLibraryRepository,
                 statsService: dependencyContainer.workoutStatsService,
-                dragonRepository: dependencyContainer.dragonStateRepository
+                sessionInbox: dependencyContainer.workoutSessionInbox
             )
         }
     }

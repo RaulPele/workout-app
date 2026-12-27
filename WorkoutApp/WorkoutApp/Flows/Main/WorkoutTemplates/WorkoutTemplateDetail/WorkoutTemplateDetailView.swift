@@ -8,7 +8,7 @@
 import SwiftUI
 
 // MARK: - WorkoutTemplateDetailView
-/// A read-only overview of a workout template, with Edit, Duplicate and Delete.
+/// A read-only overview of a workout template, with Start, Edit, Duplicate and Delete.
 struct WorkoutTemplateDetailView: View {
 
     // MARK: - Properties
@@ -45,11 +45,13 @@ struct WorkoutTemplateDetailView: View {
                     .padding(.bottom, 16)
                 }
                 .safeAreaInset(edge: .bottom) {
-                    WatchHintCardView(workoutName: workout.name)
-                        .padding(.horizontal, 16)
-                        .padding(.top, 24)
-                        .padding(.bottom, 8)
-                        .bottomFadeBackground()
+                    if viewModel.canStart {
+                        StartWorkoutView(onStart: viewModel.handleStartTapped)
+                            .padding(.horizontal, 20)
+                            .padding(.top, 24)
+                            .padding(.bottom, 12)
+                            .bottomFadeBackground()
+                    }
                 }
                 // The header shows the name, so the bar doesn't; the title still names this
                 // screen in the back menu.
@@ -114,6 +116,7 @@ struct WorkoutTemplateDetailView: View {
             workoutId: pullDay.id,
             workoutRepository: container.workoutTemplateRepository,
             statsService: container.workoutStatsService,
+            phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, statsService: container.workoutStatsService),
             navigationManager: WorkoutTemplatesNavigationManager()
         ))
         .task { try? await container.workoutTemplateRepository.loadData() }
@@ -128,6 +131,7 @@ struct WorkoutTemplateDetailView: View {
             workoutId: Workout.mockedWorkoutTemplate.id,
             workoutRepository: container.workoutTemplateRepository,
             statsService: container.workoutStatsService,
+            phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, statsService: container.workoutStatsService),
             navigationManager: WorkoutTemplatesNavigationManager()
         ))
         .task { try? await container.workoutTemplateRepository.loadData() }

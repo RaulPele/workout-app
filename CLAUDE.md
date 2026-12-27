@@ -54,7 +54,7 @@ There are no unit test targets, linters, or CI pipelines configured. On-device U
 
 ### iPhone ↔ Watch Communication
 
-`WatchCommunicator` (iOS) and `PhoneCommunicator` (watchOS) handle cross-device sync using WatchConnectivity. Both apps compile `Services/ActiveWorkout/`: `WorkoutManager` runs the live HealthKit workout session, and each app passes in its own `WorkoutHapticPlaying` and `WorkoutSessionDelivering`. Only the watch app uses it so far; there, `WorkoutLibrary` holds what the iPhone sent and delivers finished sessions to it.
+`WatchCommunicator` (iOS) and `PhoneCommunicator` (watchOS) handle cross-device sync using WatchConnectivity. Both apps compile `Services/ActiveWorkout/`: `WorkoutManager` runs the live HealthKit workout session, and each app passes in its own `WorkoutHapticPlaying` and `WorkoutSessionDelivering`. On the watch, `WorkoutLibrary` holds what the iPhone sent and delivers finished sessions to it. On the iPhone, `Services/LiveWorkout/` connects it to the app and `Flows/Main/PhoneWorkout/` has the screens. Finished sessions from both go through the container's one `WorkoutSessionInbox`. The two end a workout in a different order (`WorkoutEndOrder`), because a locked iPhone can keep Health waiting.
 
 ## Swift & SwiftUI Conventions
 

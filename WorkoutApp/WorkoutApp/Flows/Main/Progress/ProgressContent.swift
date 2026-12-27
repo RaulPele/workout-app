@@ -34,7 +34,7 @@ struct ProgressContent: Equatable {
     /// "Your last session was on 3 Aug 2026. Pick a longer range to see it."
     var emptyRangeMessage: String {
         guard let latestSessionDate else {
-            return "Sessions you finish on your Apple Watch show up here."
+            return "Sessions you finish show up here."
         }
         let date = latestSessionDate.formatted(.dateTime.day().month(.abbreviated).year())
         let longer = range == StatsRange.allCases.last ? "" : " Pick a longer range to see it."

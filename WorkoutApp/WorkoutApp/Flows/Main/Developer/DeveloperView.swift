@@ -146,13 +146,12 @@ struct DeveloperView: View {
                 templateRepository: MockedWorkoutRepository(),
                 libraryRepository: MockedUserExerciseLibraryRepository(),
                 statsService: MockedWorkoutStatsService(),
-                dragonRepository: MockedDragonStateRepository(),
-                sampleStore: SampleDataStore(fileURL: .temporaryDirectory.appending(path: "preview-sample-data.json")),
                 sessionInbox: WorkoutSessionInbox(
                     repository: MockedWorkoutSessionRepository(),
                     dragonRepository: MockedDragonStateRepository(),
                     directory: .temporaryDirectory.appending(path: "PreviewInbox", directoryHint: .isDirectory)
-                )
+                ),
+                sampleStore: SampleDataStore(fileURL: .temporaryDirectory.appending(path: "preview-sample-data.json"))
             )
         )
         .navigationTitle("Developer")
