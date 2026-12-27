@@ -18,9 +18,19 @@ class WorkoutManager: NSObject {
     @ObservationIgnored private let hapticPlayer: any WorkoutHapticPlaying
     @ObservationIgnored private let sessionDelivery: any WorkoutSessionDelivering
     @ObservationIgnored private let progressStore: any WorkoutProgressStoring
+    @ObservationIgnored private let endOrder: WorkoutEndOrder
+    /// What `sessionDelivery` is keeping safe while Apple Health saves. `nil` when it doesn't do that.
+    @ObservationIgnored private var heldSession: WorkoutSession?
+    /// Marks the workout being saved. `nil` once nothing waits for it, so a late answer from Apple Health can't
+    /// touch the workout after it.
+    @ObservationIgnored private var savingID: UUID?
+    @ObservationIgnored private var saveTimeLimitTask: Task<Void, Never>?
     @ObservationIgnored private var restTask: Task<Void, Never>?
     @ObservationIgnored private var isFinalizing = false
     @ObservationIgnored private var recoveryTask: Task<Void, Never>?
+    /// How long Apple Health gets to save, with `.saveFirst`, before the workout is over without it.
+    private static let saveTimeLimit: Duration = .seconds(20)
+    private static let saveFailureMessage = "This workout couldn't be saved to Apple Health."
     private static let startFailureMessage = "Check that Health access is allowed for this app, then try again."
     @ObservationIgnored private let logger = CustomLogger(
         subsystem: Bundle.main.bundleIdentifier ?? Constants.appName,
@@ -29,6 +39,8 @@ class WorkoutManager: NSObject {
 
     private(set) var lifecycle: WorkoutLifecycle = .idle
     private(set) var running = false
+    /// Paused by the user or the system. Not the same as not `running`, which is also so before the start.
+    private(set) var isPaused = false
 
     // MARK: - Workout exercises
     /// Progress of the active workout. Owned here, not by a view, so every end path
@@ -59,11 +71,13 @@ class WorkoutManager: NSObject {
     init(
         hapticPlayer: any WorkoutHapticPlaying,
         sessionDelivery: any WorkoutSessionDelivering,
-        progressStore: any WorkoutProgressStoring = FileWorkoutProgressStore()
+        progressStore: any WorkoutProgressStoring = FileWorkoutProgressStore(),
+        endOrder: WorkoutEndOrder = .sessionFirst
     ) {
         self.hapticPlayer = hapticPlayer
         self.sessionDelivery = sessionDelivery
         self.progressStore = progressStore
+        self.endOrder = endOrder
         super.init()
     }
 
@@ -139,7 +153,11 @@ class WorkoutManager: NSObject {
         beginSaving()
 
         if let session, session.state != .ended {
-            session.end() // finalize runs when the session reports .ended
+            if endOrder == .saveFirst, session.state == .running || session.state == .paused {
+                session.stopActivity(with: .now) // finalize runs when the session reports .stopped, then ends it
+            } else {
+                session.end() // finalize runs when the session reports .ended
+            }
         } else {
             Task { await finalize(endDate: .now) }
         }
@@ -302,13 +320,17 @@ class WorkoutManager: NSObject {
 
     private func resetWorkout() {
         cancelRestTimer()
+        cancelSaveTimeLimit()
         detachSession()
+        savingID = nil
         workout = nil
         progress = nil
         exercisesToSave = []
+        heldSession = nil
         isFinalizing = false
         lifecycle = .idle
         running = false
+        isPaused = false
 
         activeEnergyBurned = 0
         averageHeartRate = 0
@@ -319,6 +341,67 @@ class WorkoutManager: NSObject {
         cancelRestTimer()
         exercisesToSave = progress?.exercisesToSave ?? []
         lifecycle = .saving
+        savingID = UUID()
+        holdLoggedSets()
+        if endOrder == .saveFirst {
+            startSaveTimeLimit()
+        }
+    }
+
+    /// Has the logged sets kept safe before Apple Health is asked to save, which can take a while or never
+    /// finish on a locked iPhone. Does nothing where the delivery doesn't hold sessions (the Watch).
+    private func holdLoggedSets() {
+        guard let progress, !exercisesToSave.isEmpty else { return }
+        let endDate = Date.now
+        let session = makeSession(
+            id: UUID(),
+            progress: progress,
+            exercises: exercisesToSave,
+            workout: nil,
+            endDate: endDate,
+            unsavedDuration: builder?.elapsedTime(at: endDate)
+        )
+        guard sessionDelivery.hold(session) else { return }
+        heldSession = session
+        progressStore.clear() // the held session has the sets now; recovering them too would save them twice
+    }
+
+    private func startSaveTimeLimit() {
+        saveTimeLimitTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: Self.saveTimeLimit)
+            } catch {
+                return // cancelled: Apple Health answered
+            }
+            self?.stopWaitingForSave()
+        }
+    }
+
+    private func cancelSaveTimeLimit() {
+        saveTimeLimitTask?.cancel()
+        saveTimeLimitTask = nil
+    }
+
+    /// Apple Health isn't answering: delivers the held sets as they are, and lets the workout be closed. Health
+    /// can still finish afterwards, and then the session is delivered again with its numbers.
+    private func stopWaitingForSave() {
+        guard lifecycle == .saving else { return }
+        logger.error("Apple Health hasn't answered; finishing the workout without it")
+        let endedWorkout = makeEndedWorkout()
+        let endDate = heldSession?.endDate ?? .now
+        let isAlreadySaving = isFinalizing
+
+        if let heldSession {
+            sessionDelivery.deliver(heldSession)
+        }
+        isFinalizing = true
+        savingID = nil
+        lifecycle = .saveFailed(message: Self.saveFailureMessage)
+        hapticPlayer.play(.failure)
+
+        if !isAlreadySaving {
+            Task { await save(endedWorkout, endDate: endDate) } // the session never reported that it stopped
+        }
     }
 
     /// Saves the workout to HealthKit and delivers the logged exercises.
@@ -326,10 +409,26 @@ class WorkoutManager: NSObject {
     private func finalize(endDate: Date) async {
         guard lifecycle == .saving, !isFinalizing else { return }
         isFinalizing = true
+        await save(makeEndedWorkout(), endDate: endDate)
+    }
 
+    private func makeEndedWorkout() -> EndedWorkout {
+        EndedWorkout(
+            savingID: savingID,
+            session: session,
+            builder: builder,
+            progress: progress,
+            exercises: exercisesToSave,
+            heldSession: heldSession
+        )
+    }
+
+    /// Works on a copy, because the manager can have moved on to another workout by the time Apple Health
+    /// answers.
+    private func save(_ endedWorkout: EndedWorkout, endDate: Date) async {
         var savedWorkout: HKWorkout?
         var didSave = false
-        if let builder {
+        if let builder = endedWorkout.builder {
             do {
                 try await builder.endCollection(at: endDate)
                 savedWorkout = try await builder.finishWorkout()
@@ -341,37 +440,80 @@ class WorkoutManager: NSObject {
             logger.error("Cannot save workout: no workout builder")
         }
 
+        let isAwaited = savingID != nil && savingID == endedWorkout.savingID
+        if isAwaited || savedWorkout != nil {
+            deliverWorkoutSession(of: endedWorkout, workout: savedWorkout, endDate: endDate)
+        }
+        if endOrder == .saveFirst, let session = endedWorkout.session, session.state != .ended {
+            session.end()
+        }
+        guard isAwaited else { return }
+
+        cancelSaveTimeLimit()
         workout = savedWorkout
-        deliverWorkoutSession(workout: savedWorkout, endDate: endDate)
         progressStore.clear() // delivered (or nothing to deliver); don't offer it for recovery
-        lifecycle = didSave ? .finished : .saveFailed(message: "This workout couldn't be saved to Apple Health.")
+        lifecycle = didSave ? .finished : .saveFailed(message: Self.saveFailureMessage)
         hapticPlayer.play(didSave ? .success : .failure)
     }
 
     /// Delivers the session even if the HealthKit save failed, so logged sets aren't lost.
-    private func deliverWorkoutSession(workout: HKWorkout?, endDate: Date) {
-        guard let progress else { return }
-        guard workout != nil || !exercisesToSave.isEmpty else {
+    private func deliverWorkoutSession(of endedWorkout: EndedWorkout, workout: HKWorkout?, endDate: Date) {
+        guard let progress = endedWorkout.progress else { return }
+        guard workout != nil || !endedWorkout.exercises.isEmpty else {
             logger.info("No workout saved and no sets logged; nothing to deliver")
             return
         }
 
+        let workoutSession = makeSession(
+            id: endedWorkout.heldSession?.id ?? workout?.uuid ?? UUID(),
+            progress: progress,
+            exercises: endedWorkout.exercises,
+            workout: workout,
+            endDate: endDate,
+            unsavedDuration: endedWorkout.heldSession?.duration
+        )
+
+        logger.info("Delivering workout session with id: \(workoutSession.id) and \(endedWorkout.exercises.count) exercises")
+        sessionDelivery.deliver(workoutSession)
+    }
+
+    /// - Parameter unsavedDuration: The duration when there's no `workout` to take it from. Without it,
+    ///   it's the whole time from start to end.
+    private func makeSession(
+        id: UUID,
+        progress: WorkoutProgress,
+        exercises: [PerformedExercise],
+        workout: HKWorkout?,
+        endDate: Date,
+        unsavedDuration: TimeInterval?
+    ) -> WorkoutSession {
         let startDate = workout?.startDate ?? progress.startDate
         var workoutSession = WorkoutSession(
-            id: workout?.uuid ?? UUID(),
+            id: id,
             workoutTemplate: progress.template,
-            performedExercises: exercisesToSave
+            performedExercises: exercises
         )
         workoutSession.title = startDate.toMMMdd()
         workoutSession.startDate = startDate
         workoutSession.endDate = endDate
-        workoutSession.duration = workout?.duration ?? endDate.timeIntervalSince(startDate)
+        workoutSession.duration = workout?.duration ?? unsavedDuration ?? endDate.timeIntervalSince(startDate)
         workoutSession.activeCalories = workout?.activeEnergyBurned
         workoutSession.averageHeartRate = workout?.averageHeartRate
         workoutSession.totalCalories = workout?.totalCalories
+        return workoutSession
+    }
+}
 
-        logger.info("Delivering workout session with id: \(workoutSession.id) and \(exercisesToSave.count) exercises")
-        sessionDelivery.deliver(workoutSession)
+// MARK: - EndedWorkout
+extension WorkoutManager {
+    /// What saving a workout needs, taken when it ended.
+    private struct EndedWorkout {
+        let savingID: UUID?
+        let session: HKWorkoutSession?
+        let builder: HKLiveWorkoutBuilder?
+        let progress: WorkoutProgress?
+        let exercises: [PerformedExercise]
+        let heldSession: WorkoutSession?
     }
 }
 
@@ -446,6 +588,7 @@ extension WorkoutManager {
         interruptedProgress = nil
         progress = savedProgress
         running = recoveredSession.state == .running
+        isPaused = recoveredSession.state == .paused
         lifecycle = .active
 
         switch recoveredSession.state {
@@ -483,6 +626,7 @@ extension WorkoutManager {
     fileprivate func handleStateChange(of workoutSession: HKWorkoutSession, to state: HKWorkoutSessionState, date: Date) async {
         guard workoutSession === session else { return }
         running = state == .running
+        isPaused = state == .paused
 
         switch state {
         case .paused:
@@ -496,9 +640,18 @@ extension WorkoutManager {
                 beginSaving() // the system ended the session, not the user
             }
             await finalize(endDate: date)
+        case .stopped where endOrder == .saveFirst:
+            await finalize(endDate: date) // does nothing unless `endWorkout` stopped it
         default:
             break
         }
+    }
+
+    /// With `.saveFirst`, a session that fails after End may never report `.stopped`: save what there is
+    /// rather than wait for it.
+    fileprivate func handleFailure(of workoutSession: HKWorkoutSession) async {
+        guard endOrder == .saveFirst, workoutSession === session else { return }
+        await finalize(endDate: .now)
     }
 }
 
@@ -513,6 +666,9 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
 
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
         logger.error("Workout session failed with error: \(error.localizedDescription)")
+        Task { @MainActor in
+            await self.handleFailure(of: workoutSession)
+        }
     }
 }
 

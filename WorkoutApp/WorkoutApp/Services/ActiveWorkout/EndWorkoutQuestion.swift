@@ -1,6 +1,6 @@
 //
 //  EndWorkoutQuestion.swift
-//  WatchWorkoutApp Watch App
+//  WorkoutApp
 //
 //  Created by Raul Pele on 22.12.2026.
 //
@@ -18,6 +18,9 @@ struct EndWorkoutQuestion: Identifiable, Equatable {
     }
 
     // MARK: - Properties
+    /// A workout shorter than this asks whether to save it, even with sets logged.
+    static let shortWorkoutLimit: TimeInterval = 2 * 60
+
     let id = UUID()
     let loggedSetCount: Int
     let elapsedTime: TimeInterval
@@ -32,6 +35,14 @@ struct EndWorkoutQuestion: Identifiable, Equatable {
         "\(setsText) in \(elapsedTime.spokenDuration)"
     }
 
+    // MARK: - Public Methods
+    /// The question to ask before ending, or `nil` when there's enough in the workout to just save it.
+    static func ifNeeded(loggedSetCount: Int, elapsedTime: TimeInterval) -> EndWorkoutQuestion? {
+        guard loggedSetCount == 0 || elapsedTime < shortWorkoutLimit else { return nil }
+        return EndWorkoutQuestion(loggedSetCount: loggedSetCount, elapsedTime: elapsedTime)
+    }
+
+    // MARK: - Private Properties
     private var setsText: String {
         switch loggedSetCount {
         case 0: "No sets"

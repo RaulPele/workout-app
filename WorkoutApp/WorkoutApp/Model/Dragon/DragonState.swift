@@ -19,6 +19,6 @@ struct DragonState: Identifiable, Equatable, Sendable {
     var id: UUID { Self.recordID }
 
     var outfit = DragonOutfit()
-    /// The sessions that came in from the Watch and that Workout complete hasn't shown yet.
+    /// The finished sessions, from the Watch or this iPhone, that Workout complete hasn't shown yet.
     var unseenSessionIDs: Set<UUID> = []
 }

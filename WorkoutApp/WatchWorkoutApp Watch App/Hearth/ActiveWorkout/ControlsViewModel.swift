@@ -13,9 +13,6 @@ import Foundation
 final class ControlsViewModel {
 
     // MARK: - Properties
-    /// A workout shorter than this asks whether to save it, even with sets logged.
-    static let shortWorkoutLimit: TimeInterval = 2 * 60
-
     /// Shown while it isn't `nil`.
     var endQuestion: EndWorkoutQuestion?
     @ObservationIgnored private var endAnswer: EndWorkoutQuestion.Answer?
@@ -55,12 +52,11 @@ final class ControlsViewModel {
     /// Ends and saves the workout, or asks first when there's little or nothing in it.
     func end() {
         guard isInProgress else { return }
-        let loggedSetCount = workoutManager.progress?.loggedSetCount ?? 0
-        let elapsedTime = workoutManager.elapsedTime(at: .now)
-
-        if loggedSetCount == 0 || elapsedTime < Self.shortWorkoutLimit {
-            endQuestion = EndWorkoutQuestion(loggedSetCount: loggedSetCount, elapsedTime: elapsedTime)
-        } else {
+        endQuestion = .ifNeeded(
+            loggedSetCount: workoutManager.progress?.loggedSetCount ?? 0,
+            elapsedTime: workoutManager.elapsedTime(at: .now)
+        )
+        if endQuestion == nil {
             workoutManager.endWorkout()
         }
     }

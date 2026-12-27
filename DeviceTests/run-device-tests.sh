@@ -121,6 +121,7 @@ build_and_install_apps() {
     log "Installing on the iPhone"
     xcrun devicectl device install app --device "$IPHONE_ID" "$phone_app" > "$RUN_DIR/install-phone.log" 2>&1 \
         || fail_early "Installing on the iPhone failed; see install-phone.log."
+    needs_watch || return 0
     # Installing the iPhone app makes iOS push the embedded watch app to the watch by itself. A direct
     # install while that push runs fails with "a coordinated install exists", so wait and retry; the
     # direct install is what guarantees this exact build ends up on the watch.
@@ -142,6 +143,7 @@ build_tests() {
     xcodebuild build-for-testing -project "$TEST_PROJECT" -scheme PhoneUITests \
         -destination "id=$IPHONE_ID" -derivedDataPath "$TEST_DERIVED_DATA" -allowProvisioningUpdates \
         > "$RUN_DIR/tests-build-phone.log" 2>&1 || fail_early "Building the iPhone UI tests failed; see tests-build-phone.log."
+    needs_watch || return 0
     xcodebuild build-for-testing -project "$TEST_PROJECT" -scheme WatchUITests \
         -destination "id=$WATCH_ID" -derivedDataPath "$TEST_DERIVED_DATA" -allowProvisioningUpdates \
         > "$RUN_DIR/tests-build-watch.log" 2>&1 || fail_early "Building the watch UI tests failed; see tests-build-watch.log."
@@ -449,14 +451,44 @@ suite_sync_reliability() {
     ui_test watch WatchSyncTests/testLastTimeFollowsTheLatestWorkout ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}
 }
 
-SUITES="smoke watch-redesign sessions-without-healthkit sync-reliability"
+# Branch feature/phone-workout: workouts started and logged on the iPhone.
+suite_phone_workout() {
+    if ui_test phone PhoneWorkoutTests/testDiscardingAShortWorkoutSavesNothing; then
+        ui_test phone PhoneHistoryTests/testDiscardedWorkoutStaysOutOfSessions \
+            "TEMPLATE=$(note_value template)" "WORKOUT_START=$(note_value workout_start)" "OBSERVE_SECONDS=30"
+    else
+        skip_step phone "the discarded workout isn't in Sessions" "the workout step failed"
+    fi
+
+    # The Sessions check goes by start time, and gives it two minutes either way.
+    pause_for 150 "keep the two workouts' start times apart"
+
+    if ui_test phone PhoneWorkoutTests/testLoggingAWholeWorkout ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
+        ui_test phone PhoneHistoryTests/testWatchSessionAppearsInHistory \
+            "TEMPLATE=$(note_value template)" "WORKOUT_START=$(note_value workout_start)" \
+            "EXPECTED_SETS=$(note_value expected_sets)" "EXPECT_ONCE=1" "HEALTH_TILES=always" "SYNC_TIMEOUT=30"
+        # Nothing may be left to save again at the next launch.
+        pull_files phone "Library/Application Support/PendingWorkoutSessions" expect-empty
+        pull_files phone "Library/Application Support/ActiveWorkout" expect-empty
+    else
+        skip_step phone "Sessions shows the workout once" "the workout step failed"
+    fi
+}
+
+SUITES="smoke watch-redesign sessions-without-healthkit sync-reliability phone-workout"
 describe_suite() {
     case "$1" in
         smoke) echo "Launches both installed apps once. Checks the devices, signing and test runners work." ;;
         watch-redesign) echo "worktree-refactor+watch-app: end from Controls keeps sets or discards, rest pauses with the workout, crash recovery." ;;
         sessions-without-healthkit) echo "fix/sessions-without-healthkit: a watch session shows in History before Health matches it." ;;
         sync-reliability) echo "fix/watch-sync-reliability: watch template list survives the iPhone app starting; inbox delivers workouts; \"Last time\" follows them." ;;
+        phone-workout) echo "feature/phone-workout: log a whole workout on the iPhone, discard one; each shows in Sessions once or not at all." ;;
     esac
+}
+
+# Whether the suite has steps on the watch. Without any, the watch can be away.
+needs_watch() {
+    [[ "$SUITE" != phone-workout ]]
 }
 
 # MARK: - Main
@@ -478,15 +510,15 @@ report "- **Suite:** $(describe_suite "$SUITE")"
 report "- **Xcode:** $DEVELOPER_DIR"
 
 IPHONE_ID="${IPHONE_ID:-$(find_device iOS)}"
-WATCH_ID="${WATCH_ID:-$(find_device watchOS)}"
+needs_watch && WATCH_ID="${WATCH_ID:-$(find_device watchOS)}"
 [[ -n "$IPHONE_ID" ]] || fail_early "No paired physical iPhone found (xcrun devicectl list devices)."
-[[ -n "$WATCH_ID" ]] || fail_early "No paired physical Apple Watch found (xcrun devicectl list devices)."
+! needs_watch || [[ -n "$WATCH_ID" ]] || fail_early "No paired physical Apple Watch found (xcrun devicectl list devices)."
 report "- **iPhone:** $IPHONE_ID"
-report "- **Watch:** $WATCH_ID"
+needs_watch && report "- **Watch:** $WATCH_ID"
 
 log "Checking the devices are reachable and unlocked"
 require_reachable "$IPHONE_ID" iPhone
-require_reachable "$WATCH_ID" watch
+needs_watch && require_reachable "$WATCH_ID" watch
 
 [[ $INSTALL -eq 1 ]] && build_and_install_apps
 build_tests
@@ -497,7 +529,7 @@ report "|---|---|---|---|---|"
 "suite_${SUITE//-/_}"
 
 report ""
-report "## Workouts this run started on the watch"
+report "## Workouts this run started"
 report ""
 report "Each is in Apple Health if it got as far as being ended; the outcomes below say how each one ended."
 report "Delete them in the Fitness or Health app if you don't want them. The tests never delete anything."
