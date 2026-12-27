@@ -17,6 +17,8 @@ struct SessionDetailView: View {
 
     // MARK: - Body
     var body: some View {
+        @Bindable var viewModel = viewModel
+
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 SessionDetailHeaderView(title: viewModel.title, dateText: viewModel.dateText)
@@ -55,6 +57,18 @@ struct SessionDetailView: View {
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
+        .toolbar {
+            if viewModel.showsShare {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Share workout", systemImage: "square.and.arrow.up", action: viewModel.handleShareTapped)
+                        .disabled(!viewModel.canShare)
+                }
+            }
+        }
+        .sheet(item: $viewModel.share) { viewModel in
+            ShareWorkoutView(viewModel: viewModel)
+        }
+        .holdsWorkoutComplete(while: viewModel.share != nil)
     }
 }
 

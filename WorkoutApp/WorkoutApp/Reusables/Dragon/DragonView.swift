@@ -201,14 +201,6 @@ private struct HoldRequest: Equatable {
     let canMove: Bool
 }
 
-// MARK: - DragonOutfit
-private extension DragonOutfit {
-    /// What a still image shows of it: his headwear first.
-    var mainClothing: DragonClothing? {
-        DragonClothing.allCases.first { wears($0) }
-    }
-}
-
 // MARK: - Previews
 #Preview("Stages") {
     VStack(spacing: 40) {

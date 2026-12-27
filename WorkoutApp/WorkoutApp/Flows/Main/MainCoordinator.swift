@@ -153,6 +153,7 @@ private struct ProgressWrapper: View {
     let statsService: any WorkoutStatsServiceProtocol
     let workoutRepository: any WorkoutSessionRepository
     let heartRateProvider: any HeartRateProvider
+    let dragonRepository: any DragonStateRepositoryProtocol
     let navigationManager: WorkoutSessionsNavigationManager
     @State private var viewModel: ProgressOverviewViewModel
     @Namespace private var transitionNamespace
@@ -167,6 +168,7 @@ private struct ProgressWrapper: View {
         self.statsService = statsService
         self.workoutRepository = workoutRepository
         self.heartRateProvider = heartRateProvider
+        self.dragonRepository = dragonRepository
         self.navigationManager = navigationManager
         self._viewModel = State(wrappedValue: ProgressOverviewViewModel(
             statsService: statsService,
@@ -189,6 +191,7 @@ private struct ProgressWrapper: View {
                     session: route.workout,
                     statsService: statsService,
                     heartRateProvider: heartRateProvider,
+                    dragonRepository: dragonRepository,
                     navigationManager: navigationManager
                 )
                 // A new session at the same place in the stack gets its own view model.
@@ -233,12 +236,14 @@ private struct SessionDetailWrapper: View {
         session: WorkoutSession,
         statsService: any WorkoutStatsServiceProtocol,
         heartRateProvider: any HeartRateProvider,
+        dragonRepository: any DragonStateRepositoryProtocol,
         navigationManager: WorkoutSessionsNavigationManager
     ) {
         self._viewModel = State(wrappedValue: SessionDetailViewModel(
             session: session,
             statsService: statsService,
             heartRateProvider: heartRateProvider,
+            dragonRepository: dragonRepository,
             navigationManager: navigationManager
         ))
     }
