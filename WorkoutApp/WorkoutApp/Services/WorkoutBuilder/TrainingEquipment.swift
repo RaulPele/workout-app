@@ -15,6 +15,7 @@ enum TrainingEquipment: String, Codable, CaseIterable, Hashable {
     case ezCurlBar = "e-z curl bar"
     case dumbbells
     case bench
+    case rack
     case pullUpBar = "pull-up bar"
     case kettlebells
     case bands
@@ -24,7 +25,6 @@ enum TrainingEquipment: String, Codable, CaseIterable, Hashable {
     case exerciseBall = "exercise ball"
 
     // Not offered as a choice, so only a full gym has them.
-    case rack
     case inclineBench = "incline bench"
     case declineBench = "decline bench"
     case preacherBench = "preacher bench"
@@ -42,13 +42,14 @@ enum TrainingEquipment: String, Codable, CaseIterable, Hashable {
     // MARK: - Properties
     /// The ones to pick from under "Some equipment", in the order they're shown.
     static let choices: [TrainingEquipment] = [
-        .barbell, .ezCurlBar, .dumbbells, .bench, .pullUpBar, .kettlebells, .bands, .cables, .machines,
-        .medicineBall, .exerciseBall
+        .barbell, .ezCurlBar, .dumbbells, .bench, .rack, .pullUpBar, .kettlebells, .bands, .cables,
+        .machines, .medicineBall, .exerciseBall
     ]
 
     var displayName: String {
         switch self {
         case .ezCurlBar: "E-Z Curl Bar"
+        case .rack: "Squat Rack"
         case .pullUpBar: "Pull-Up Bar"
         default: rawValue.capitalized
         }
