@@ -9,32 +9,54 @@ import Foundation
 import RiveRuntime
 
 // MARK: - DragonFile
-/// The dragon's Rive file, read once and shared by every `DragonView`. It holds all his stages.
+/// The dragon's Rive files. Each is read once and holds all his stages. The raw values are the
+/// files' names.
 ///
 /// `ember_dragon.riv` comes from the RivePlayground project, where its data contract is described
-/// (`docs/EmberDragon.md`). To update him, publish it there and replace the file here.
+/// (`docs/EmberDragon.md`). `share_dragon.riv` is the same scene with more fire, so when he
+/// changes, publish and replace both.
 @MainActor
-enum DragonFile {
+enum DragonFile: String {
+    /// The one on screen, shared by every `DragonView`.
+    case live = "ember_dragon"
+    /// The one in `DragonSnapshot`'s pictures. The same dragon, who also breathes fire while he
+    /// flexes and flies.
+    case sharing = "share_dragon"
 
     // MARK: - Properties
-    private static var loading: Task<File, any Error>?
+    private static var files: [DragonFile: Task<File, any Error>] = [:]
+    private static var worker: Task<Worker, any Error>?
 
     // MARK: - Public Methods
-    static func shared() async throws -> File {
-        if let loading {
+    func load() async throws -> File {
+        if let loading = Self.files[self] {
             return try await loading.value
         }
         let task = Task {
-            // The worker is a thread with a GPU context, so the app has just this one.
-            let worker = try await Worker()
-            return try await File(source: .local("ember_dragon", .main), worker: worker)
+            try await File(source: .local(rawValue, .main), worker: Self.sharedWorker())
         }
-        loading = task
+        Self.files[self] = task
         do {
             return try await task.value
         } catch {
             // The next dragon tries again.
-            loading = nil
+            Self.files[self] = nil
+            throw error
+        }
+    }
+
+    // MARK: - Private Methods
+    /// The worker is a thread with a GPU context, so the app has just this one.
+    private static func sharedWorker() async throws -> Worker {
+        if let worker {
+            return try await worker.value
+        }
+        let task = Task { try await Worker() }
+        worker = task
+        do {
+            return try await task.value
+        } catch {
+            worker = nil
             throw error
         }
     }

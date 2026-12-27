@@ -38,7 +38,7 @@ final class DragonAnimation {
         defer { isLoading = false }
 
         do {
-            let file = try await DragonFile.shared()
+            let file = try await DragonFile.live.load()
             let artboard = try await file.createArtboard("Dragon")
             let stateMachine = try await artboard.createStateMachine("Main")
             let instance = try await file.createViewModelInstance(.viewModelDefault(from: .name("Mascot")))
