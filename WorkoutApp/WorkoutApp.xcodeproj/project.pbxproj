@@ -313,6 +313,7 @@
 		5A7A3A000000000000000013 /* WatchSync */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WatchSync; sourceTree = "<group>"; };
 		5A7A3A000000000000000015 /* ActiveWorkout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ActiveWorkout; sourceTree = "<group>"; };
 		5A7A3A000000000000000016 /* Workout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Workout; sourceTree = "<group>"; };
+		5A7A3A000000000000000020 /* ExerciseCatalog */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ExerciseCatalog; sourceTree = "<group>"; };
 		5A7A3A000000000000000017 /* PhoneWorkout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = PhoneWorkout; sourceTree = "<group>"; };
 		5A7A3A000000000000000018 /* LiveWorkout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = LiveWorkout; sourceTree = "<group>"; };
 		5A7A3A00000000000000000B /* Dragon */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Dragon; sourceTree = "<group>"; };
@@ -371,6 +372,7 @@
 			children = (
 				DE52AFD92F242D6400CE5FEA /* SwiftDataManager.swift */,
 				DE52AFC92F2164F200CE5FEA /* DataTransferObjects */,
+				5A7A3A000000000000000020 /* ExerciseCatalog */,
 				DEE2FBF32A1A4AE30062437A /* Repositories */,
 				5A7A3A000000000000000002 /* SampleData */,
 			);
@@ -770,6 +772,7 @@
 				82270A764CFAFBD0B7B5C94F /* Formatting */,
 				4BA3DFA9CE57D266231167E1 /* DesignSystem */,
 				DE52AFC92F2164F200CE5FEA /* DataTransferObjects */,
+				5A7A3A000000000000000020 /* ExerciseCatalog */,
 				5A7A3A000000000000000001 /* Stats */,
 				5A7A3A000000000000000002 /* SampleData */,
 				5A7A3A000000000000000003 /* Developer */,
