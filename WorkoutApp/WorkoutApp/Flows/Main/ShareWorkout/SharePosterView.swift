@@ -9,23 +9,20 @@ import SwiftUI
 
 // MARK: - SharePosterView
 /// The Poster card: the dragon large on the app's dark background, over the workout and its
-/// numbers. It's drawn into an image, so its size and its fonts are fixed: the image shouldn't
-/// depend on the text size of whoever shares it.
+/// numbers.
 struct SharePosterView: View {
 
     // MARK: - Properties
     let content: ShareCardContent
-    /// `nil` when it couldn't be taken. A still picture stands in for it.
     let picture: CGImage?
-
-    static let size = CGSize(width: 540, height: 675)
 
     // MARK: - Body
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             PosterHeaderView(appName: content.appName, streakText: content.streakText)
 
-            PosterDragonView(content: content, picture: picture)
+            // He gets all the room the text leaves.
+            ShareCardDragonView(dragon: content.dragon, pose: content.pose, picture: picture)
 
             VStack(alignment: .leading, spacing: 4) {
                 PosterTitleView(title: content.workoutName)
@@ -45,17 +42,12 @@ struct SharePosterView: View {
         .padding(.horizontal, 36)
         .padding(.top, 30)
         .padding(.bottom, 32)
-        .frame(width: Self.size.width, height: Self.size.height)
         .background(alignment: .top) {
             EllipticalGradient(colors: [content.dragon.heat.color.opacity(0.36), content.dragon.heat.color.opacity(0)])
                 .frame(width: 600, height: 560)
                 .offset(y: -50)
         }
         .background(Color.appBackground)
-        .clipped()
-        .environment(\.colorScheme, .dark)
-        .environment(\.dynamicTypeSize, .large)
-        .environment(\.legibilityWeight, .regular)
     }
 }
 
@@ -77,28 +69,6 @@ private struct PosterHeaderView: View {
         }
         .font(.system(size: 18, weight: .semibold))
         .lineLimit(1)
-    }
-}
-
-// MARK: - PosterDragonView
-/// He gets all the room the text leaves.
-private struct PosterDragonView: View {
-    let content: ShareCardContent
-    let picture: CGImage?
-
-    var body: some View {
-        Group {
-            if let picture {
-                Image(decorative: picture, scale: DragonSnapshot.scale)
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-                    .offset(x: content.pose.centering)
-            } else {
-                DragonStillView(stage: content.dragon.stage, clothing: content.dragon.outfit.mainClothing)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
 }
 
@@ -182,19 +152,6 @@ private struct PosterStatsView: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-        }
-    }
-}
-
-// MARK: - DragonPose
-private extension DragonPose {
-    /// Moves the picture so that his body is in the middle, not him and his fire together.
-    var centering: CGFloat {
-        switch self {
-        case .flex: 10
-        case .flexWithFire: -22
-        case .flightWithFire: 12
-        case .fireball, .grown: 0
         }
     }
 }

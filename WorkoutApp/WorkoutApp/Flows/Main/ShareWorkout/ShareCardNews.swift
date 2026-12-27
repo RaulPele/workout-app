@@ -18,7 +18,7 @@ struct ShareCardNews: Equatable {
     let label: String
     /// "Bench Press", "Heavy Haul". `nil` when the label says it all.
     var title: String?
-    /// The set of a new best: "82.5 kg × 5".
+    /// The set of a new best, "82.5 kg × 5", or what it took to grow up, "100 workouts".
     var detail: String?
 
     // MARK: - Computed Properties
@@ -30,7 +30,14 @@ struct ShareCardNews: Equatable {
 
     // MARK: - News
     static func growth(to stage: DragonStage) -> ShareCardNews {
-        ShareCardNews(systemImage: "arrow.up", label: stage == .hatchling ? "My egg hatched" : "My dragon grew up")
+        guard stage != .hatchling else {
+            return ShareCardNews(systemImage: "arrow.up", label: "My egg hatched")
+        }
+        return ShareCardNews(
+            systemImage: "arrow.up",
+            label: "My dragon grew up",
+            detail: "\(stage.requiredWorkouts.formatted()) workouts"
+        )
     }
 
     static func newBest(_ newBest: NewBest) -> ShareCardNews {
