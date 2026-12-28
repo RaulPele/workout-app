@@ -13,7 +13,7 @@ import Foundation
 ///
 /// It's a `WatchMessage.workoutTemplates` dictionary with extra keys, so the two apps can be from different
 /// versions. An older Watch app ignores the keys it doesn't know, and one that's missing reads as `nil`. One
-/// from before `WatchPayload` can't read the workouts either, and keeps the list it had.
+/// from before `WatchPayload` can't read the workouts either, and shows none once it's reopened.
 struct WatchContext: Equatable {
 
     // MARK: - Keys
