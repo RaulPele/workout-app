@@ -20,9 +20,13 @@ struct ActiveWorkoutView: View {
     }
 
     // MARK: - Initializers
-    init(template: Workout, workoutManager: WorkoutManager) {
+    init(template: Workout, workoutManager: WorkoutManager, workoutLibrary: WorkoutLibrary) {
         _viewModel = State(
-            initialValue: ActiveWorkoutViewModel(template: template, workoutManager: workoutManager)
+            initialValue: ActiveWorkoutViewModel(
+                template: template,
+                workoutManager: workoutManager,
+                workoutLibrary: workoutLibrary
+            )
         )
     }
 

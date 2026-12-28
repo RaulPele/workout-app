@@ -36,15 +36,11 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
 
     // MARK: - Initializers
     init(workoutRepository: any WorkoutRepository,
-         workoutSessionRepository: any WorkoutSessionRepository,
          statsService: any WorkoutStatsServiceProtocol,
-         dragonStateRepository: any DragonStateRepositoryProtocol) {
+         sessionInbox: WorkoutSessionInbox) {
         self.workoutRepository = workoutRepository
         self.statsService = statsService
-        self.sessionInbox = WorkoutSessionInbox(
-            repository: workoutSessionRepository,
-            dragonRepository: dragonStateRepository
-        )
+        self.sessionInbox = sessionInbox
         super.init()
         subscribeToChanges()
         configure()

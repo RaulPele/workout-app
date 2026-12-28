@@ -28,6 +28,9 @@ final class DeveloperViewModel {
     var selectedTemplateID: UUID?
     var finishesWithPR = true
     var isConfirmingRemoval = false
+    var selectedMoment: DeveloperMoment = .hatch
+    /// The moment that's playing, full screen.
+    var replay: WorkoutCompleteViewModel?
     private(set) var isWorking = false
     private(set) var statusMessage: String?
     private(set) var sessions: [WorkoutSession] = []
@@ -45,28 +48,27 @@ final class DeveloperViewModel {
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Initializers
-    /// `sessionInbox` defaults to one over `sessionRepository` in the inbox folder the watch's
-    /// sessions go through, so a finished workout takes the same store → drain → save path.
+    /// `sessionInbox` is the one the watch's sessions go through, so a finished workout takes the same
+    /// store → drain → save path.
     init(
         sessionRepository: any WorkoutSessionRepository,
         templateRepository: any WorkoutRepository,
         libraryRepository: any UserExerciseLibraryRepositoryProtocol,
         statsService: any WorkoutStatsServiceProtocol,
-        dragonRepository: any DragonStateRepositoryProtocol,
-        sampleStore: SampleDataStore = .shared,
-        sessionInbox: WorkoutSessionInbox? = nil
+        sessionInbox: WorkoutSessionInbox,
+        sampleStore: SampleDataStore = .shared
     ) {
         self.sessionRepository = sessionRepository
         self.templateRepository = templateRepository
         self.libraryRepository = libraryRepository
         self.statsService = statsService
         self.sampleStore = sampleStore
-        self.sessionInbox = sessionInbox ?? WorkoutSessionInbox(
-            repository: sessionRepository,
-            dragonRepository: dragonRepository
-        )
+        self.sessionInbox = sessionInbox
         subscribe()
     }
+
+    /// A year of training for the moments to come from. Only ever in memory.
+    @ObservationIgnored private lazy var momentHistory = SampleHistory(weeks: 52)
 
     // MARK: - Computed Properties
     var hasSampleData: Bool {
@@ -257,6 +259,17 @@ final class DeveloperViewModel {
             )
             return "Removed \(sessionCount) sample sessions, \(sampleTemplates.count) workouts and \(sampleDefinitions.count) exercises."
         }
+    }
+
+    // MARK: - Replaying a Moment
+    /// Shows the chosen moment. "See the full session" only closes it: there's no such session.
+    func replaySelectedMoment() {
+        guard let content = selectedMoment.content(in: momentHistory) else {
+            statusMessage = "The made-up year has no \"\(selectedMoment.title)\"."
+            return
+        }
+        let close: () -> Void = { [weak self] in self?.replay = nil }
+        replay = WorkoutCompleteViewModel(content: content, onDone: close, onOpenSession: close)
     }
 
     // MARK: - Private Methods

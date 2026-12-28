@@ -18,6 +18,8 @@ final class WorkoutTemplateDetailViewModel {
     var isEditorPresented = false
     var isConfirmingDeletion = false
     var errorMessage: String?
+    /// Goes up with each deletion, for its haptic.
+    private(set) var deletionCount = 0
     private(set) var workout: Workout?
     private(set) var hasLoaded = false
     /// "Volume per session". `nil` until the sessions have loaded.
@@ -30,20 +32,29 @@ final class WorkoutTemplateDetailViewModel {
     @ObservationIgnored private var allWorkouts: [Workout] = []
     @ObservationIgnored private let workoutRepository: any WorkoutRepository
     @ObservationIgnored private let statsService: any WorkoutStatsServiceProtocol
+    @ObservationIgnored private let phoneWorkout: PhoneWorkoutPresenter
     @ObservationIgnored private var stats: WorkoutStats?
     @ObservationIgnored weak var navigationManager: WorkoutTemplatesNavigationManager?
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
+
+    // MARK: - Computed Properties
+    /// Not while another workout is running: that one is in the bar above the tabs.
+    var canStart: Bool {
+        !phoneWorkout.hasWorkout && workout?.exercises.isEmpty == false
+    }
 
     // MARK: - Initializers
     init(
         workoutId: UUID,
         workoutRepository: any WorkoutRepository,
         statsService: any WorkoutStatsServiceProtocol,
+        phoneWorkout: PhoneWorkoutPresenter,
         navigationManager: WorkoutTemplatesNavigationManager
     ) {
         self.workoutId = workoutId
         self.workoutRepository = workoutRepository
         self.statsService = statsService
+        self.phoneWorkout = phoneWorkout
         self.navigationManager = navigationManager
         subscribeToWorkouts()
         subscribeToStats()
@@ -56,6 +67,11 @@ final class WorkoutTemplateDetailViewModel {
     }
 
     // MARK: - Event Handlers
+    func handleStartTapped() {
+        guard let workout else { return }
+        phoneWorkout.start(workout)
+    }
+
     func handleEditTapped() {
         isEditorPresented = true
     }
@@ -82,6 +98,7 @@ final class WorkoutTemplateDetailViewModel {
         Task {
             do {
                 try await workoutRepository.delete(entity: workout)
+                deletionCount += 1
                 navigationManager?.pop()
             } catch {
                 errorMessage = "\(workout.name) couldn't be deleted. Try again."

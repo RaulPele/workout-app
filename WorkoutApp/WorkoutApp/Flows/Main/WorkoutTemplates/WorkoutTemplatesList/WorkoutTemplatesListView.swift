@@ -21,7 +21,7 @@ struct WorkoutTemplatesList {
 
         // MARK: - Body
         var body: some View {
-            ScrollView {
+            RefreshableScrollView(onRefresh: viewModel.load) {
                 VStack(alignment: .leading, spacing: 18) {
                     WorkoutTemplatesListHeaderView(
                         subtitle: viewModel.watchSubtitle,
@@ -61,7 +61,7 @@ struct WorkoutTemplatesList {
                 if viewModel.isEmpty {
                     EmptyStateView(
                         title: "Build your first workout",
-                        message: "Pick exercises, set your sets and reps, and it syncs to your Apple Watch.",
+                        message: "Pick exercises, sets and reps, then start it here or on your Apple Watch.",
                         systemImage: "dumbbell",
                         actionTitle: "New Workout",
                         action: viewModel.handleAddButtonTapped
@@ -73,9 +73,6 @@ struct WorkoutTemplatesList {
             // The header replaces the bar; the title still names this screen in the back menu.
             .navigationTitle("Workouts")
             .toolbar(.hidden, for: .navigationBar)
-            .refreshable {
-                await viewModel.load()
-            }
             .fullScreenCover(item: $viewModel.activeEditor) { editor in
                 WorkoutTemplateEditorScreen(workout: editor.workout)
             }
@@ -88,6 +85,8 @@ struct WorkoutTemplatesList {
             } message: {
                 Text("It's also removed from your Apple Watch. Past sessions stay in History.")
             }
+            .deletionFeedback(for: viewModel.deletionCount)
+            .errorFeedback(for: viewModel.errorMessage)
             .alert("Something Went Wrong", isPresented: Binding(presenting: $viewModel.errorMessage)) {
                 Button("OK") {}
             } message: {

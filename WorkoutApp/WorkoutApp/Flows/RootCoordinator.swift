@@ -45,7 +45,7 @@ struct RootCoordinatorView: View {
                     }
                 )
             case .main:
-                MainCoordinatorView()
+                MainCoordinatorView(dependencyContainer: dependencyContainer)
             }
         }
         .task {

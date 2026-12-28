@@ -12,13 +12,18 @@ struct WorkoutsFlowCoordinator: View {
     // MARK: - Properties
     @State private var navigationManager = NavigationManager()
     @Environment(WorkoutManager.self) private var workoutManager
+    @Environment(WorkoutLibrary.self) private var workoutLibrary
 
     // MARK: - Body
     var body: some View {
         NavigationStack(path: $navigationManager.path) {
             WorkoutsListView()
                 .navigationDestination(for: WatchWorkoutSessionRoute.self) { route in
-                    ActiveWorkoutView(template: route.workoutTemplate, workoutManager: workoutManager)
+                    ActiveWorkoutView(
+                        template: route.workoutTemplate,
+                        workoutManager: workoutManager,
+                        workoutLibrary: workoutLibrary
+                    )
                 }
         }
         .onChange(of: workoutManager.progress?.template.id, initial: true) { _, templateID in

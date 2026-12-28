@@ -10,27 +10,27 @@ import HealthKit
 
 extension WorkoutManager {
 
-    /// The workout that just ended, for the Summary screen.
-    var summary: WorkoutSummary {
+    /// The workout that just ended, for the Summary screen. `trainingHistory` has it already by the time the
+    /// summary shows.
+    func summary(trainingHistory: TrainingHistory?) -> WorkoutSummary {
         WorkoutSummary(
             workoutName: progress?.template.name,
             duration: workout?.duration,
             exercises: exercisesToSave,
             activeEnergy: workout.map(Self.activeEnergy),
             averageHeartRate: averageHeartRate,
-            celebration: celebration
+            celebration: celebration(in: trainingHistory)
         )
     }
 
-    /// The history has the workout by the time the summary shows.
-    private var celebration: WorkoutCelebration? {
+    // MARK: - Private Methods
+    private func celebration(in trainingHistory: TrainingHistory?) -> WorkoutCelebration? {
         guard exercisesToSave.contains(where: { !$0.sets.isEmpty }),
               let trainingHistory,
               let streak = trainingHistory.streak().current else { return nil }
         return WorkoutCelebration(streakDay: streak.length, stage: trainingHistory.stage)
     }
 
-    // MARK: - Private Methods
     private static func activeEnergy(of workout: HKWorkout) -> Double {
         workout.statistics(for: HKQuantityType(.activeEnergyBurned))?
             .sumQuantity()?

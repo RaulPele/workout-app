@@ -8,8 +8,9 @@
 import SwiftUI
 
 // MARK: - HomeView
-/// The Home tab: the date and a greeting with the Account button, then the streak and "This week".
-/// With no sessions yet it points to the Watch, or offers a first workout when there are none.
+/// The Home tab: the date and a greeting with the Account button, then the streak, "This week" and the workout
+/// to do next.
+/// With no sessions yet the dragon's egg waits here, with what it takes to hatch him.
 struct HomeView: View {
 
     // MARK: - Properties
@@ -21,9 +22,11 @@ struct HomeView: View {
 
     // MARK: - Body
     var body: some View {
-        ScrollView {
+        RefreshableScrollView(onRefresh: viewModel.reload) {
             VStack(alignment: .leading, spacing: 14) {
                 HomeHeaderView(dateLine: viewModel.dateLine, greeting: viewModel.greeting)
+                    // The room the egg jumps in reaches up here, and would take the Account button's taps.
+                    .zIndex(1)
 
                 switch viewModel.content {
                 case .loading:
@@ -42,27 +45,24 @@ struct HomeView: View {
                     .frame(minHeight: viewportHeight * 0.7)
 
                 case .noWorkouts:
-                    EmptyStateView(
-                        title: "Build your first workout",
-                        message: "Pick exercises, set your sets and reps, and it syncs to your Apple Watch.",
-                        systemImage: "dumbbell",
-                        actionTitle: "Create a Workout",
-                        action: viewModel.handleCreateWorkoutTapped
+                    HomeFirstWorkoutView(step: .create, onAction: viewModel.handleCreateWorkoutTapped)
+                        .frame(minHeight: viewportHeight * 0.7)
+
+                case .noSessions(let upNext):
+                    HomeFirstWorkoutView(
+                        step: .start(workoutName: viewModel.canStart ? upNext?.name : nil),
+                        onAction: viewModel.handleStartTapped
                     )
                     .frame(minHeight: viewportHeight * 0.7)
 
-                case .noSessions:
-                    EmptyStateView(
-                        title: "Start on your Apple Watch",
-                        message: "Your workouts are on your Watch. Pick one there, and your week shows up here when you finish.",
-                        systemImage: "applewatch"
-                    )
-                    .frame(minHeight: viewportHeight * 0.7)
-
-                case .week(let summary, let streak, let dragon, let offersNewWorkout):
+                case .week(let summary, let streak, let dragon, let upNext, let offersNewWorkout):
                     HomeStreakCardView(summary: streak, dragon: dragon, onOpen: viewModel.handleDragonTapped)
 
-                    HomeWeekCardView(summary: summary, pointsToWatch: !offersNewWorkout)
+                    HomeWeekCardView(summary: summary)
+
+                    if let upNext, viewModel.canStart {
+                        HomeUpNextCardView(workout: upNext, onStart: viewModel.handleStartTapped)
+                    }
 
                     if offersNewWorkout {
                         HomeNewWorkoutPromptView(onCreate: viewModel.handleCreateWorkoutTapped)
@@ -80,12 +80,10 @@ struct HomeView: View {
         }
         .background(Color.appBackground)
         .animation(.snappy, value: viewModel.content)
+        .animation(.snappy, value: viewModel.canStart)
         // The header replaces the bar; the title still names this screen in the back menu.
         .navigationTitle("Home")
         .toolbar(.hidden, for: .navigationBar)
-        .refreshable {
-            await viewModel.reload()
-        }
         .fullScreenCover(isPresented: $viewModel.isCreatingWorkout) {
             WorkoutTemplateEditorScreen()
         }
@@ -112,6 +110,7 @@ private struct HomePreview: View {
                 statsService: container.workoutStatsService,
                 workoutRepository: container.workoutTemplateRepository,
                 dragonRepository: container.dragonStateRepository,
+                phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, statsService: container.workoutStatsService),
                 navigationManager: nil
             ))
         }

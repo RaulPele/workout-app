@@ -37,6 +37,8 @@ extension WorkoutTemplatesList {
         var activeEditor: Editor?
         var pendingDeletion: Workout?
         var errorMessage: String?
+        /// Goes up with each deletion, for its haptic.
+        private(set) var deletionCount = 0
         private(set) var hasLoaded = false
         /// When each workout was last done, by workout id: "Today", "Fri 4 Dec", "Not done yet".
         /// Empty until the sessions have loaded, so no card claims "Not done yet" too early.
@@ -131,6 +133,7 @@ extension WorkoutTemplatesList {
             Task {
                 do {
                     try await workoutTemplateRepository.delete(entity: template)
+                    deletionCount += 1
                 } catch {
                     errorMessage = "\(template.name) couldn't be deleted. Try again."
                 }

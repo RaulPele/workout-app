@@ -47,13 +47,16 @@ There are no unit test targets, linters, or CI pipelines configured. On-device U
 | Domain models | `WorkoutApp/WorkoutApp/Model/` |
 | Repositories | `WorkoutApp/WorkoutApp/DataLayer/Repositories/` |
 | SwiftData DTOs & manager | `WorkoutApp/WorkoutApp/DataLayer/` |
+| Exercises that come with the app | `WorkoutApp/WorkoutApp/DataLayer/ExerciseCatalog/` |
 | Screen flows | `WorkoutApp/WorkoutApp/Flows/` |
+| Rules that suggest a workout | `WorkoutApp/WorkoutApp/Services/WorkoutBuilder/` |
+| Running workout, shared by both apps | `WorkoutApp/WorkoutApp/Services/ActiveWorkout/` |
 | Shared UI components | `WorkoutApp/WorkoutApp/Reusables/` |
 | Navigation infrastructure | `WorkoutApp/WorkoutApp/Utils/Navigation/` |
 
 ### iPhone ↔ Watch Communication
 
-`WatchCommunicator` (iOS) and `PhoneCommunicator` (watchOS) handle cross-device sync using WatchConnectivity. The watch app has its own `WorkoutManager` for live session management with HealthKit workout sessions.
+`WatchCommunicator` (iOS) and `PhoneCommunicator` (watchOS) handle cross-device sync using WatchConnectivity. Both apps compile `Services/ActiveWorkout/`: `WorkoutManager` runs the live HealthKit workout session, and each app passes in its own `WorkoutHapticPlaying` and `WorkoutSessionDelivering`. On the watch, `WorkoutLibrary` holds what the iPhone sent and delivers finished sessions to it. On the iPhone, `Services/LiveWorkout/` connects it to the app and `Flows/Main/PhoneWorkout/` has the screens. Finished sessions from both go through the container's one `WorkoutSessionInbox`. The two end a workout in a different order (`WorkoutEndOrder`), because a locked iPhone can keep Health waiting. The iPhone's `AppDelegate` owns the dependencies and picks up a workout the app closed on at every launch; `SceneDelegate` does it when iOS says there is one.
 
 ## Swift & SwiftUI Conventions
 

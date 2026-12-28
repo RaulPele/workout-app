@@ -117,6 +117,7 @@ struct ExerciseEditorView: View {
             } message: {
                 Text(viewModel.errorMessage ?? "")
             }
+            .errorFeedback(for: viewModel.errorMessage)
             .sensoryFeedback(.success, trigger: viewModel.isSaving) { wasSaving, isSaving in
                 wasSaving && !isSaving && viewModel.errorMessage == nil
             }

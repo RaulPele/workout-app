@@ -72,6 +72,7 @@ struct ExerciseDetailView: View {
         .fullScreenCover(isPresented: $viewModel.isEditorPresented) {
             ExerciseEditorScreen(definition: viewModel.definition, onSaved: viewModel.handleSaved)
         }
+        .errorFeedback(for: viewModel.errorMessage)
         .alert("Something Went Wrong", isPresented: Binding(presenting: $viewModel.errorMessage)) {
             Button("OK") {}
         } message: {

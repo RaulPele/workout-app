@@ -43,7 +43,16 @@ class HomeNavigationManager: NavigationManager {}
 /// Navigation manager for the Progress tab: Progress, the Sessions list, Session detail and
 /// Exercise detail
 @Observable
-class WorkoutSessionsNavigationManager: NavigationManager {}
+class WorkoutSessionsNavigationManager: NavigationManager {
+    #if os(iOS)
+    /// Opens Session detail in place of whatever was open in this stack. iOS only, like
+    /// `WorkoutRoute`: the Watch app compiles this file too.
+    func showSession(_ session: WorkoutSession) {
+        popToRoot()
+        push(WorkoutRoute(workout: session))
+    }
+    #endif
+}
 
 /// Navigation manager for Workout Templates tab
 @Observable

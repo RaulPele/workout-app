@@ -26,11 +26,14 @@ final class ActiveWorkoutViewModel {
     }
 
     // MARK: - Initializers
-    init(template: Workout, workoutManager: WorkoutManager) {
+    init(template: Workout, workoutManager: WorkoutManager, workoutLibrary: WorkoutLibrary) {
         self.template = template
         self.workoutManager = workoutManager
         self.controls = ControlsViewModel(workoutManager: workoutManager)
-        self.exerciseTracking = ExerciseTrackingViewModel(workoutManager: workoutManager)
+        self.exerciseTracking = ExerciseTrackingViewModel(
+            workoutManager: workoutManager,
+            workoutLibrary: workoutLibrary
+        )
         self.metrics = MetricsViewModel(workoutManager: workoutManager)
     }
 

@@ -1,6 +1,7 @@
 import XCTest
 
-/// iPhone-side checks that a session finished on the watch arrives and shows correctly in the Sessions list.
+/// iPhone-side checks that a session finished on the watch, or on the iPhone itself, shows correctly in the
+/// Sessions list.
 ///
 /// Run parameters (set by the run script from the watch test's notes):
 /// - `TEMPLATE` (required): the template the watch workout used.
@@ -8,6 +9,7 @@ import XCTest
 /// - `EXPECTED_SETS`: the set count the row and detail must show.
 /// - `HEALTH_TILES=always`: the detail must show the average heart rate and active calories even without
 ///   Health data (they read "Not recorded" then, instead of going away).
+/// - `EXPECT_ONCE=1`: only one session may have started then.
 /// - `SYNC_TIMEOUT`: seconds to wait for the session (default 180).
 final class PhoneHistoryTests: XCTestCase {
     override func setUpWithError() throws {
@@ -41,6 +43,10 @@ final class PhoneHistoryTests: XCTestCase {
         let waited = Int(Date().timeIntervalSince(started))
         RunReport.note("session_row", "appeared \(waited) s after opening Sessions: \(row.label)")
         attachScreenshot("Sessions with the session")
+        if RunParameter.value("EXPECT_ONCE") == "1" {
+            let rows = phone.sessionRows(template: template, sets: nil, startTimes: startTimes).map(\.label)
+            XCTAssertEqual(rows.count, 1, "The workout should be in Sessions once: \(rows)")
+        }
 
         let stats = try phone.openDetail(of: row)
         RunReport.note("detail_stats", stats.map { "\($0.label) \($0.value)" }.joined(separator: " | "))

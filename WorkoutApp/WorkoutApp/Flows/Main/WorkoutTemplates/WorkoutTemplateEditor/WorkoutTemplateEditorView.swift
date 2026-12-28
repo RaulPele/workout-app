@@ -130,6 +130,9 @@ struct WorkoutTemplateEditorView: View {
             } message: {
                 Text(viewModel.errorMessage ?? "")
             }
+            .errorFeedback(for: viewModel.errorMessage)
+            // A removed exercise.
+            .sensoryFeedback(.impact(weight: .light), trigger: viewModel.exercises.count) { $1 < $0 }
             .sensoryFeedback(.success, trigger: viewModel.isSaving) { wasSaving, isSaving in
                 wasSaving && !isSaving && viewModel.errorMessage == nil
             }

@@ -10,13 +10,22 @@ import SwiftUI
 
 struct MainCoordinatorView: View {
 
-    @Environment(\.dependencyContainer) private var dependencyContainer
+    private let dependencyContainer: any DependencyContainerProtocol
 
+    @State private var phoneWorkout: PhoneWorkoutPresenter
     @State private var selectedTab: TabBarItem = .home
     @State private var homeNavigationManager = HomeNavigationManager()
     @State private var workoutTemplatesNavigationManager = WorkoutTemplatesNavigationManager()
     @State private var exercisesNavigationManager = ExercisesNavigationManager()
     @State private var progressNavigationManager = WorkoutSessionsNavigationManager()
+
+    init(dependencyContainer: any DependencyContainerProtocol) {
+        self.dependencyContainer = dependencyContainer
+        self._phoneWorkout = State(wrappedValue: PhoneWorkoutPresenter(
+            workout: dependencyContainer.liveWorkout,
+            statsService: dependencyContainer.workoutStatsService
+        ))
+    }
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -26,6 +35,7 @@ struct MainCoordinatorView: View {
                         statsService: dependencyContainer.workoutStatsService,
                         workoutTemplateRepository: dependencyContainer.workoutTemplateRepository,
                         dragonRepository: dependencyContainer.dragonStateRepository,
+                        phoneWorkout: phoneWorkout,
                         navigationManager: homeNavigationManager
                     )
                 }
@@ -36,6 +46,7 @@ struct MainCoordinatorView: View {
                     WorkoutTemplatesListWrapper(
                         workoutTemplateRepository: dependencyContainer.workoutTemplateRepository,
                         statsService: dependencyContainer.workoutStatsService,
+                        phoneWorkout: phoneWorkout,
                         navigationManager: workoutTemplatesNavigationManager
                     )
                 }
@@ -64,18 +75,22 @@ struct MainCoordinatorView: View {
             }
         }
         .tint(Color.accent)
+        .modifier(PhoneWorkoutPresentation(presenter: phoneWorkout))
         .modifier(WorkoutCompletePresentation(
             statsService: dependencyContainer.workoutStatsService,
             dragonRepository: dependencyContainer.dragonStateRepository,
             onOpenSession: showSession
         ))
+        .task {
+            // Workouts an earlier launch finished but couldn't save, also without a Watch around.
+            await dependencyContainer.workoutSessionInbox.drain()
+        }
     }
 
     // MARK: - Private Methods
     /// Session detail on the Progress tab, in place of whatever was open there.
     private func showSession(_ session: WorkoutSession) {
-        progressNavigationManager.popToRoot()
-        progressNavigationManager.push(WorkoutRoute(workout: session))
+        progressNavigationManager.showSession(session)
         selectedTab = .progress
     }
 }
@@ -91,6 +106,7 @@ private struct HomeWrapper: View {
         statsService: any WorkoutStatsServiceProtocol,
         workoutTemplateRepository: any WorkoutRepository,
         dragonRepository: any DragonStateRepositoryProtocol,
+        phoneWorkout: PhoneWorkoutPresenter,
         navigationManager: HomeNavigationManager
     ) {
         self.statsService = statsService
@@ -99,6 +115,7 @@ private struct HomeWrapper: View {
             statsService: statsService,
             workoutRepository: workoutTemplateRepository,
             dragonRepository: dragonRepository,
+            phoneWorkout: phoneWorkout,
             navigationManager: navigationManager
         ))
     }
@@ -136,6 +153,7 @@ private struct ProgressWrapper: View {
     let statsService: any WorkoutStatsServiceProtocol
     let workoutRepository: any WorkoutSessionRepository
     let heartRateProvider: any HeartRateProvider
+    let dragonRepository: any DragonStateRepositoryProtocol
     let navigationManager: WorkoutSessionsNavigationManager
     @State private var viewModel: ProgressOverviewViewModel
     @Namespace private var transitionNamespace
@@ -150,6 +168,7 @@ private struct ProgressWrapper: View {
         self.statsService = statsService
         self.workoutRepository = workoutRepository
         self.heartRateProvider = heartRateProvider
+        self.dragonRepository = dragonRepository
         self.navigationManager = navigationManager
         self._viewModel = State(wrappedValue: ProgressOverviewViewModel(
             statsService: statsService,
@@ -172,8 +191,11 @@ private struct ProgressWrapper: View {
                     session: route.workout,
                     statsService: statsService,
                     heartRateProvider: heartRateProvider,
+                    dragonRepository: dragonRepository,
                     navigationManager: navigationManager
                 )
+                // A new session at the same place in the stack gets its own view model.
+                .id(route.workout.id)
                 .navigationTransition(.zoom(sourceID: route.workout.id, in: transitionNamespace))
             }
             .exerciseDetailDestination()
@@ -214,12 +236,14 @@ private struct SessionDetailWrapper: View {
         session: WorkoutSession,
         statsService: any WorkoutStatsServiceProtocol,
         heartRateProvider: any HeartRateProvider,
+        dragonRepository: any DragonStateRepositoryProtocol,
         navigationManager: WorkoutSessionsNavigationManager
     ) {
         self._viewModel = State(wrappedValue: SessionDetailViewModel(
             session: session,
             statsService: statsService,
             heartRateProvider: heartRateProvider,
+            dragonRepository: dragonRepository,
             navigationManager: navigationManager
         ))
     }
@@ -233,6 +257,7 @@ private struct SessionDetailWrapper: View {
 private struct WorkoutTemplatesListWrapper: View {
     let workoutTemplateRepository: any WorkoutRepository
     let statsService: any WorkoutStatsServiceProtocol
+    let phoneWorkout: PhoneWorkoutPresenter
     let navigationManager: WorkoutTemplatesNavigationManager
     @State private var viewModel: WorkoutTemplatesList.ViewModel
     @Namespace private var transitionNamespace
@@ -240,10 +265,12 @@ private struct WorkoutTemplatesListWrapper: View {
     init(
         workoutTemplateRepository: any WorkoutRepository,
         statsService: any WorkoutStatsServiceProtocol,
+        phoneWorkout: PhoneWorkoutPresenter,
         navigationManager: WorkoutTemplatesNavigationManager
     ) {
         self.workoutTemplateRepository = workoutTemplateRepository
         self.statsService = statsService
+        self.phoneWorkout = phoneWorkout
         self.navigationManager = navigationManager
         self._viewModel = State(wrappedValue: WorkoutTemplatesList.ViewModel(
             workoutTemplateRepository: workoutTemplateRepository,
@@ -259,6 +286,7 @@ private struct WorkoutTemplatesListWrapper: View {
                     route: route,
                     workoutTemplateRepository: workoutTemplateRepository,
                     statsService: statsService,
+                    phoneWorkout: phoneWorkout,
                     navigationManager: navigationManager
                 )
                 .navigationTransition(.zoom(sourceID: route.workoutId, in: transitionNamespace))
@@ -274,12 +302,14 @@ private struct WorkoutTemplateDetailWrapper: View {
         route: WorkoutTemplateDetailRoute,
         workoutTemplateRepository: any WorkoutRepository,
         statsService: any WorkoutStatsServiceProtocol,
+        phoneWorkout: PhoneWorkoutPresenter,
         navigationManager: WorkoutTemplatesNavigationManager
     ) {
         self._viewModel = State(wrappedValue: WorkoutTemplateDetailViewModel(
             workoutId: route.workoutId,
             workoutRepository: workoutTemplateRepository,
             statsService: statsService,
+            phoneWorkout: phoneWorkout,
             navigationManager: navigationManager
         ))
     }

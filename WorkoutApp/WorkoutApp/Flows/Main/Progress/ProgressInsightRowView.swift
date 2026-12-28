@@ -23,7 +23,7 @@ struct ProgressInsightRowView: View {
     var body: some View {
         HStack(spacing: 12) {
             if let dragon {
-                DragonView(dragon: dragon, size: 80, reaction: reaction)
+                DragonView(dragon: dragon, size: 80, reaction: reaction, hasHaptics: false)
                     .accessibilityHidden(true)
             }
 

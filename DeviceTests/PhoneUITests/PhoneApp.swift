@@ -50,6 +50,11 @@ struct PhoneApp {
     /// are given, one of them. Rows are single buttons whose label joins all their text, e.g.
     /// "Monday 14 December, Push Day, 18:02 · 54 min · 18 sets".
     func sessionRow(template: String, sets: Int?, startTimes: [String]) -> XCUIElement? {
+        sessionRows(template: template, sets: sets, startTimes: startTimes).first
+    }
+
+    /// Every row `sessionRow` could mean.
+    func sessionRows(template: String, sets: Int?, startTimes: [String]) -> [XCUIElement] {
         // Always looks for a set count, because the workout filter above the rows has a button with just
         // the template's name. "(?<![0-9])" keeps "2 sets" from matching "12 sets".
         let count = sets.map(String.init) ?? "[0-9]+"
@@ -58,8 +63,8 @@ struct PhoneApp {
             NSPredicate(format: "label MATCHES %@", "(?s).*(?<![0-9])\(count) sets?\\b.*")
         ])
         let rows = app.buttons.matching(predicate).allElementsBoundByIndex
-        if startTimes.isEmpty { return rows.first }
-        return rows.first { row in startTimes.contains { row.label.contains($0) } }
+        if startTimes.isEmpty { return rows }
+        return rows.filter { row in startTimes.contains { row.label.contains($0) } }
     }
 
     func pullToRefresh() {

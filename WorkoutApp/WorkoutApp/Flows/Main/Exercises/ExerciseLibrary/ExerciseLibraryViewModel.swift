@@ -38,6 +38,8 @@ final class ExerciseLibraryViewModel {
     var activeEditor: Editor?
     var pendingDeletion: ExerciseDefinition?
     var errorMessage: String?
+    /// Goes up with each deletion, for its haptic.
+    private(set) var deletionCount = 0
     private(set) var definitions: [ExerciseDefinition] = []
     private(set) var hasLoaded = false
     /// The exercises done most lately, newest first, from the stats engine.
@@ -156,6 +158,7 @@ final class ExerciseLibraryViewModel {
         Task {
             do {
                 try await libraryRepository.delete(entity: definition)
+                deletionCount += 1
             } catch {
                 errorMessage = "\(definition.name) couldn't be deleted. Try again."
             }

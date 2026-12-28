@@ -48,6 +48,8 @@ struct RestTimerView: View {
 #Preview {
     var progress = WorkoutProgress(template: .mockedWorkoutTemplate, startDate: .now)
     _ = progress.logSet(reps: 12, weight: 60, at: .now)
-    return RestTimerView(viewModel: ExerciseTrackingViewModel(workoutManager: .preview(progress: progress)))
+    return RestTimerView(
+        viewModel: ExerciseTrackingViewModel(workoutManager: .preview(progress: progress), workoutLibrary: .preview)
+    )
 }
 #endif

@@ -11,7 +11,8 @@ import Observation
 
 // MARK: - SessionDetailViewModel
 /// One session: its totals, its heart rate from Apple Health, and each exercise's sets with
-/// est. 1RMs and PR badges from the stats engine. Each exercise's header opens Exercise detail.
+/// est. 1RMs and PR badges from the stats engine. Each exercise's header opens Exercise detail, and
+/// Share makes a card of the session.
 @MainActor
 @Observable
 final class SessionDetailViewModel {
@@ -22,9 +23,13 @@ final class SessionDetailViewModel {
     /// Every exercise, in order, always expanded. PR badges appear once the stats arrive.
     private(set) var exercises: [SessionExerciseItem]
     private(set) var heartRate: SessionHeartRate = .loading
+    /// The share screen, while it's open.
+    var share: ShareWorkoutViewModel?
+    private(set) var latestStats: WorkoutStats?
 
     @ObservationIgnored private let statsService: any WorkoutStatsServiceProtocol
     @ObservationIgnored private let heartRateProvider: any HeartRateProvider
+    @ObservationIgnored private var outfit = DragonOutfit()
     @ObservationIgnored private weak var navigationManager: WorkoutSessionsNavigationManager?
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
 
@@ -54,11 +59,22 @@ final class SessionDetailViewModel {
         ]
     }
 
+    /// Whether there's anything to put on a card.
+    var showsShare: Bool {
+        session.isShareable
+    }
+
+    /// The card needs the stats, which arrive just after the screen.
+    var canShare: Bool {
+        latestStats != nil
+    }
+
     // MARK: - Initializers
     init(
         session: WorkoutSession,
         statsService: any WorkoutStatsServiceProtocol,
         heartRateProvider: any HeartRateProvider,
+        dragonRepository: any DragonStateRepositoryProtocol,
         navigationManager: WorkoutSessionsNavigationManager? = nil
     ) {
         self.session = session
@@ -67,6 +83,7 @@ final class SessionDetailViewModel {
         self.navigationManager = navigationManager
         self.exercises = Self.exercises(in: session, stats: nil)
         subscribeToStats()
+        subscribeToOutfit(in: dragonRepository)
     }
 
     // MARK: - Public Methods
@@ -89,7 +106,23 @@ final class SessionDetailViewModel {
         navigationManager?.push(ExerciseDetailRoute(definition: item.definition))
     }
 
+    func handleShareTapped() {
+        guard let latestStats, let card = ShareCardContent(session: session, stats: latestStats, outfit: outfit) else { return }
+        share = ShareWorkoutViewModel(content: card) { [weak self] in
+            self?.share = nil
+        }
+    }
+
     // MARK: - Private Methods
+    private func subscribeToOutfit(in dragonRepository: any DragonStateRepositoryProtocol) {
+        dragonRepository.statePublisher
+            .receive(on: RunLoop.main)
+            .sink { [weak self] state in
+                self?.outfit = state.outfit
+            }
+            .store(in: &cancellables)
+    }
+
     private func subscribeToStats() {
         statsService.statsPublisher
             .receive(on: RunLoop.main)
@@ -100,6 +133,7 @@ final class SessionDetailViewModel {
     }
 
     private func apply(_ stats: WorkoutStats) {
+        latestStats = stats
         let updated = Self.exercises(in: session, stats: stats)
         if updated != exercises {
             exercises = updated
@@ -137,7 +171,8 @@ extension SessionDetailViewModel {
         SessionDetailViewModel(
             session: session,
             statsService: container.workoutStatsService,
-            heartRateProvider: container.heartRateProvider
+            heartRateProvider: container.heartRateProvider,
+            dragonRepository: container.dragonStateRepository
         )
     }
 }

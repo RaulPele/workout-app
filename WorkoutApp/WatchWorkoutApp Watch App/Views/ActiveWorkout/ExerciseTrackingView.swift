@@ -52,8 +52,10 @@ private func previewTrackingView(completedSets: Int = 0, resting: Bool = false) 
     }
     let workoutManager = WorkoutManager.preview(progress: progress)
 
-    return ExerciseTrackingView(viewModel: ExerciseTrackingViewModel(workoutManager: workoutManager))
-        .environment(workoutManager)
+    return ExerciseTrackingView(
+        viewModel: ExerciseTrackingViewModel(workoutManager: workoutManager, workoutLibrary: .preview)
+    )
+    .environment(workoutManager)
 }
 
 #Preview("Active - Set 1") {
