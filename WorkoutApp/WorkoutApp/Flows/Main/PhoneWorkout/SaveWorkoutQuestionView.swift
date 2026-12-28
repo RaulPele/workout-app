@@ -15,58 +15,25 @@ struct SaveWorkoutQuestionView: View {
     let question: EndWorkoutQuestion
     let onAnswer: (EndWorkoutQuestion.Answer) -> Void
 
-    @Environment(\.dismiss) private var dismiss
-    /// The sheet is as high as what's in it.
-    @State private var height: CGFloat = 320
-
     // MARK: - Body
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                WorkoutSheetHeaderView { dismiss() }
+        WorkoutQuestionSheet(
+            title: "Save workout?",
+            message: question.summary,
+            spokenMessage: question.spokenSummary
+        ) {
+            Button("Save") { onAnswer(.save) }
+                .buttonStyle(.filled)
+                .accessibilityIdentifier(PhoneWorkoutAccessibilityID.saveWorkout)
 
-                VStack(spacing: 24) {
-                    VStack(spacing: 6) {
-                        Text("Save workout?")
-                            .appFont(.largeTitle)
-                            .foregroundStyle(.textPrimary)
-                            .accessibilityAddTraits(.isHeader)
-
-                        Text(question.summary)
-                            .appFont(.body)
-                            .monospacedDigit()
-                            .foregroundStyle(.textSecondary)
-                            .accessibilityLabel(question.spokenSummary)
-                    }
-                    .multilineTextAlignment(.center)
-
-                    VStack(spacing: 10) {
-                        Button("Save") { onAnswer(.save) }
-                            .buttonStyle(.filled)
-                            .accessibilityIdentifier(PhoneWorkoutAccessibilityID.saveWorkout)
-
-                        Button("Discard") { onAnswer(.discard) }
-                            .buttonStyle(ButtonStyles.Filled(
-                                foregroundColor: .danger,
-                                backgroundColor: .surface,
-                                borderColor: .border
-                            ))
-                            .accessibilityIdentifier(PhoneWorkoutAccessibilityID.discardWorkout)
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 16)
-            }
-            .onGeometryChange(for: CGFloat.self) { geometry in
-                geometry.size.height
-            } action: { newHeight in
-                height = newHeight
-            }
+            Button("Discard") { onAnswer(.discard) }
+                .buttonStyle(ButtonStyles.Filled(
+                    foregroundColor: .danger,
+                    backgroundColor: .surface,
+                    borderColor: .border
+                ))
+                .accessibilityIdentifier(PhoneWorkoutAccessibilityID.discardWorkout)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .presentationDetents([.height(height)])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(Color.appBackground)
     }
 }
 

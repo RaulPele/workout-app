@@ -17,6 +17,7 @@ class WorkoutManager: NSObject {
     @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
     @ObservationIgnored private let hapticPlayer: any WorkoutHapticPlaying
     @ObservationIgnored private let sessionDelivery: any WorkoutSessionDelivering
+    @ObservationIgnored private let restAlert: (any RestAlertScheduling)?
     @ObservationIgnored private let progressStore: any WorkoutProgressStoring
     @ObservationIgnored private let endOrder: WorkoutEndOrder
     /// What `sessionDelivery` is keeping safe while Apple Health saves. `nil` when it doesn't do that.
@@ -32,7 +33,7 @@ class WorkoutManager: NSObject {
     private static let saveTimeLimit: Duration = .seconds(20)
     private static let saveFailureMessage = "This workout couldn't be saved to Apple Health."
     private static let startFailureMessage = "Check that Health access is allowed for this app, then try again."
-    @ObservationIgnored private let logger = CustomLogger(
+    @ObservationIgnored let logger = CustomLogger(
         subsystem: Bundle.main.bundleIdentifier ?? Constants.appName,
         category: "WorkoutManager"
     )
@@ -71,11 +72,13 @@ class WorkoutManager: NSObject {
     init(
         hapticPlayer: any WorkoutHapticPlaying,
         sessionDelivery: any WorkoutSessionDelivering,
+        restAlert: (any RestAlertScheduling)? = nil,
         progressStore: any WorkoutProgressStoring = FileWorkoutProgressStore(),
         endOrder: WorkoutEndOrder = .sessionFirst
     ) {
         self.hapticPlayer = hapticPlayer
         self.sessionDelivery = sessionDelivery
+        self.restAlert = restAlert
         self.progressStore = progressStore
         self.endOrder = endOrder
         super.init()
@@ -192,6 +195,20 @@ class WorkoutManager: NSObject {
         resetWorkout()
     }
 
+    /// Like `discardWorkout()`, for a resumed workout: its logged sets are kept, and offered again through
+    /// `interruptedProgress`.
+    func putBackInterruptedWorkout() {
+        guard case .failedToStart = lifecycle, let unfinished = progress else { return }
+        resetWorkout()
+        progressStore.save(unfinished)
+        interruptedProgress = unfinished
+    }
+
+    /// Stops showing the last heart rate, when newer ones may not be readable. The next reading shows again.
+    func forgetHeartRate() {
+        heartRate = 0
+    }
+
     // MARK: - Exercise Tracking
     /// Logs a set for the current exercise and ends the workout after its final set.
     func logSet(reps: Int, weight: Double) {
@@ -211,12 +228,11 @@ class WorkoutManager: NSObject {
         }
     }
 
-    /// Ends the rest (when skipped or when its time is up) and signals the next set.
+    /// Skips what's left of the rest, and signals the next set.
     func finishRest() {
         guard lifecycle.isInProgress, progress?.isResting == true else { return }
-        cancelRestTimer()
-        progress?.finishRest(at: .now)
-        hapticPlayer.play(.start)
+        restAlert?.cancel()
+        endRest()
     }
 
     func swapCurrentExercise(with exercise: Exercise) {
@@ -301,6 +317,7 @@ class WorkoutManager: NSObject {
     private func scheduleRestEnd() {
         cancelRestTimer()
         guard let progress, progress.isResting, !progress.isRestPaused else { return }
+        restAlert?.schedule(for: progress)
 
         let remaining = progress.restRemaining(at: .now)
         restTask = Task { [weak self] in
@@ -309,8 +326,15 @@ class WorkoutManager: NSObject {
             } catch {
                 return // cancelled: rest skipped, workout paused or ended
             }
-            self?.finishRest()
+            self?.endRest() // leaves the alert alone: it's due at this very moment
         }
+    }
+
+    private func endRest() {
+        guard lifecycle.isInProgress, progress?.isResting == true else { return }
+        cancelRestTimer()
+        progress?.finishRest(at: .now)
+        hapticPlayer.play(.start)
     }
 
     private func cancelRestTimer() {
@@ -318,8 +342,14 @@ class WorkoutManager: NSObject {
         restTask = nil
     }
 
-    private func resetWorkout() {
+    /// The rest won't run out by itself: it's paused, or the workout is over.
+    private func cancelRest() {
         cancelRestTimer()
+        restAlert?.cancel()
+    }
+
+    private func resetWorkout() {
+        cancelRest()
         cancelSaveTimeLimit()
         detachSession()
         savingID = nil
@@ -338,7 +368,7 @@ class WorkoutManager: NSObject {
     }
 
     private func beginSaving() {
-        cancelRestTimer()
+        cancelRest()
         exercisesToSave = progress?.exercisesToSave ?? []
         lifecycle = .saving
         savingID = UUID()
@@ -547,8 +577,8 @@ extension WorkoutManager {
     /// logged progress. If no session is left (e.g. after a force-quit) but progress
     /// was saved, it is offered through `interruptedProgress` instead.
     func recoverActiveWorkout() async {
-        if let recoveryTask {
-            await recoveryTask.value
+        if recoveryTask != nil {
+            await waitForRecovery()
             return
         }
         guard lifecycle == .idle, session == nil else { return }
@@ -557,6 +587,11 @@ extension WorkoutManager {
         recoveryTask = task
         await task.value
         recoveryTask = nil
+    }
+
+    /// Returns once it's known whether there was a workout to recover.
+    func waitForRecovery() async {
+        await recoveryTask?.value
     }
 
     private func performRecovery() async {
@@ -579,6 +614,11 @@ extension WorkoutManager {
         }
 
         logger.info("Recovered workout session in state \(recoveredSession.state.rawValue)")
+        if savedProgress == nil, endOrder == .saveFirst {
+            Task { await saveLeftoverSession(recoveredSession) }
+            return
+        }
+
         let recoveredBuilder = recoveredSession.associatedWorkoutBuilder()
         recoveredBuilder.dataSource = HKLiveWorkoutDataSource(
             healthStore: healthStore,
@@ -601,6 +641,22 @@ extension WorkoutManager {
         }
     }
 
+    /// With `.saveFirst`, a session without saved progress is one that ended just before the app closed: its
+    /// sets were handed to `sessionDelivery`, but Apple Health hadn't saved it. That's finished here, out of
+    /// sight, so another workout can start meanwhile.
+    private func saveLeftoverSession(_ leftoverSession: HKWorkoutSession) async {
+        let leftoverBuilder = leftoverSession.associatedWorkoutBuilder()
+        do {
+            try await leftoverBuilder.endCollection(at: leftoverSession.endDate ?? .now)
+            _ = try await leftoverBuilder.finishWorkout()
+        } catch {
+            logger.error("Error saving a leftover workout session: \(error.localizedDescription)")
+        }
+        if leftoverSession.state != .ended {
+            leftoverSession.end()
+        }
+    }
+
     /// Continues an interrupted workout. `WorkoutsFlowCoordinator` then shows
     /// `ActiveWorkoutView`, whose `.task` starts a new session with this progress.
     func resumeInterruptedWorkout(_ interrupted: WorkoutProgress) {
@@ -610,6 +666,7 @@ extension WorkoutManager {
     }
 
     func discardInterruptedWorkout() {
+        restAlert?.cancel() // set before the app closed
         interruptedProgress = nil
         progressStore.clear()
     }
@@ -630,7 +687,7 @@ extension WorkoutManager {
 
         switch state {
         case .paused:
-            cancelRestTimer()
+            cancelRest()
             progress?.pauseRest(at: date)
         case .running:
             progress?.resumeRest(at: date)
@@ -647,10 +704,16 @@ extension WorkoutManager {
         }
     }
 
-    /// With `.saveFirst`, a session that fails after End may never report `.stopped`: save what there is
-    /// rather than wait for it.
-    fileprivate func handleFailure(of workoutSession: HKWorkoutSession) async {
+    /// With `.saveFirst`, a session that fails may never report `.stopped` or `.ended`: save what there is
+    /// rather than wait for it. Without End, that's only for a failure that ended the session, such as another
+    /// app starting a workout. Others leave it running.
+    fileprivate func handleFailure(of workoutSession: HKWorkoutSession, error: any Error) async {
         guard endOrder == .saveFirst, workoutSession === session else { return }
+        if lifecycle == .active {
+            let isOver = workoutSession.state == .ended || workoutSession.state == .stopped
+            guard isOver || (error as? HKError)?.code == .errorAnotherWorkoutSessionStarted else { return }
+            beginSaving()
+        }
         await finalize(endDate: .now)
     }
 }
@@ -667,7 +730,7 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
         logger.error("Workout session failed with error: \(error.localizedDescription)")
         Task { @MainActor in
-            await self.handleFailure(of: workoutSession)
+            await self.handleFailure(of: workoutSession, error: error)
         }
     }
 }

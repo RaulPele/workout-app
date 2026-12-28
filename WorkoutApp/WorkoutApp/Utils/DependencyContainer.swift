@@ -72,6 +72,7 @@ struct DependencyContainer: DependencyContainerProtocol {
         let liveWorkout = WorkoutManager(
             hapticPlayer: PhoneWorkoutHapticPlayer(),
             sessionDelivery: InboxSessionDelivery(inbox: workoutSessionInbox),
+            restAlert: RestNotificationScheduler(),
             endOrder: .saveFirst
         )
         let apiClient = APIClient(baseURL: Constants.apiBaseURL)

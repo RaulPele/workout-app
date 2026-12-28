@@ -6,6 +6,7 @@ private typealias ID = PhoneWorkoutAccessibilityID
 ///
 /// Run parameters:
 /// - `TEMPLATE`: the workout for the whole-workout test. Without it, Home's "Up next".
+/// - `WORKOUT_START`, `EXPECTED_SETS`: from the first crash step, for the second.
 final class PhoneWorkoutTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -104,6 +105,44 @@ final class PhoneWorkoutTests: XCTestCase {
 
         try driver.waitForWorkoutComplete()
         RunReport.savedWorkout(template: template, start: start, outcome: "\(total) sets saved")
+        XCTAssertFalse(driver.element(ID.bar).waitForExistence(timeout: 2), "The bar should go away with the workout")
+    }
+
+    /// Logs 2 sets and leaves the workout running. The run script then kills the app.
+    @MainActor
+    func testCrashStep1LogSetsAndLeaveRunning() throws {
+        let driver = PhoneWorkoutDriver(test: self)
+        try driver.openHome()
+        let start = Date()
+        let template = try driver.startFromHome()
+        RunReport.note("template", template)
+        RunReport.note("workout_start", RunReport.iso8601(start))
+        RunReport.note("expected_sets", "2")
+        RunReport.startedWorkout(template: template, start: start)
+
+        try driver.logSet(number: 1)
+        try driver.skipRestIfNeeded()
+        try driver.logSet(number: 2)
+    }
+
+    /// The workout is still there after the crash, with its sets, and can be ended and saved.
+    @MainActor
+    func testCrashStep2KeepsLoggedSets() throws {
+        let driver = PhoneWorkoutDriver(test: self)
+        let expectedSets = try XCTUnwrap(RunParameter.int("EXPECTED_SETS"))
+        let start = try XCTUnwrap(RunParameter.date("WORKOUT_START"))
+        let template = RunParameter.value("TEMPLATE") ?? "?"
+
+        let outcome = try driver.returnAfterCrash()
+        RunReport.note("after_crash", outcome)
+        attachScreenshot("After the crash")
+        XCTAssertEqual(try driver.sets().logged, expectedSets, "The logged sets should survive the crash")
+
+        try driver.tapBelowBanners(driver.element(ID.end))
+        let save = driver.element(ID.saveWorkout)
+        if save.waitForExistence(timeout: Timeout.short) { save.tap() } // only asked when it's short
+        try driver.waitForWorkoutComplete()
+        RunReport.savedWorkout(template: template, start: start, outcome: "\(expectedSets) sets saved after a crash")
         XCTAssertFalse(driver.element(ID.bar).waitForExistence(timeout: 2), "The bar should go away with the workout")
     }
 }

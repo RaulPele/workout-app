@@ -43,6 +43,8 @@
 		DE1052472A0655B500399C2B /* NavigationBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE1052462A0655B500399C2B /* NavigationBar.swift */; };
 		DE1052492A06AF9800399C2B /* HealthKitManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE1052482A06AF9800399C2B /* HealthKitManager.swift */; };
 		DE1E5CD62EFB541100EF4D55 /* WorkoutAppApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE1E5CD52EFB541100EF4D55 /* WorkoutAppApp.swift */; };
+		5A7A3A00000000000000001A /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7A3A000000000000000019 /* AppDelegate.swift */; };
+		5A7A3A00000000000000001C /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7A3A00000000000000001B /* SceneDelegate.swift */; };
 		DE1E5CDA2EFC3D0400EF4D55 /* NavigationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE1E5CD72EFC3D0400EF4D55 /* NavigationManager.swift */; };
 		DE1E5CDB2EFC3D0400EF4D55 /* NavigationRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE1E5CD82EFC3D0400EF4D55 /* NavigationRoutes.swift */; };
 		DE1E5CDC2EFC3E0400EF4D55 /* NavigationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE1E5CD72EFC3D0400EF4D55 /* NavigationManager.swift */; };
@@ -186,6 +188,8 @@
 		DE1052482A06AF9800399C2B /* HealthKitManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitManager.swift; sourceTree = "<group>"; };
 		DE10524A2A06B34200399C2B /* WorkoutApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WorkoutApp.entitlements; sourceTree = "<group>"; };
 		DE1E5CD52EFB541100EF4D55 /* WorkoutAppApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutAppApp.swift; sourceTree = "<group>"; };
+		5A7A3A000000000000000019 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		5A7A3A00000000000000001B /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		DE1E5CD72EFC3D0400EF4D55 /* NavigationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationManager.swift; sourceTree = "<group>"; };
 		DE1E5CD82EFC3D0400EF4D55 /* NavigationRoutes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationRoutes.swift; sourceTree = "<group>"; };
 		DE3252AA2C482D3800B3B6F0 /* CustomLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomLogger.swift; sourceTree = "<group>"; };
@@ -563,6 +567,8 @@
 			children = (
 				DE3D3DF72FAA81FC002C8C4F /* GoogleService-Info.plist */,
 				DE1E5CD52EFB541100EF4D55 /* WorkoutAppApp.swift */,
+				5A7A3A000000000000000019 /* AppDelegate.swift */,
+				5A7A3A00000000000000001B /* SceneDelegate.swift */,
 				DE10524A2A06B34200399C2B /* WorkoutApp.entitlements */,
 				DE012DED2A02CAFA0071601B /* DataLayer */,
 				DEDA4ABE29CF6110000AFBBF /* Flows */,
@@ -973,6 +979,8 @@
 				DEA431C829D8B7C600DFA6E4 /* RoundedButtonStyle.swift in Sources */,
 				DE33540129F08420002D4891 /* DependencyContainer.swift in Sources */,
 				DE1E5CD62EFB541100EF4D55 /* WorkoutAppApp.swift in Sources */,
+				5A7A3A00000000000000001A /* AppDelegate.swift in Sources */,
+				5A7A3A00000000000000001C /* SceneDelegate.swift in Sources */,
 				DEE2FBEE2A1A2BA60062437A /* Workout.swift in Sources */,
 				DEDFC2F62A0B827800E736E0 /* HealthKitAuthorizationView.swift in Sources */,
 				DE012DE52A014DD90071601B /* WorkoutSession.swift in Sources */,

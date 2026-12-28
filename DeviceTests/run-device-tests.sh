@@ -464,31 +464,99 @@ suite_phone_workout() {
     pause_for 150 "keep the two workouts' start times apart"
 
     if ui_test phone PhoneWorkoutTests/testLoggingAWholeWorkout ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
-        ui_test phone PhoneHistoryTests/testWatchSessionAppearsInHistory \
-            "TEMPLATE=$(note_value template)" "WORKOUT_START=$(note_value workout_start)" \
-            "EXPECTED_SETS=$(note_value expected_sets)" "EXPECT_ONCE=1" "HEALTH_TILES=always" "SYNC_TIMEOUT=30"
-        # Nothing may be left to save again at the next launch.
-        pull_files phone "Library/Application Support/PendingWorkoutSessions" expect-empty
-        pull_files phone "Library/Application Support/ActiveWorkout" expect-empty
+        check_phone_session_once
+        expect_nothing_left_to_save
     else
         skip_step phone "Sessions shows the workout once" "the workout step failed"
     fi
+
+    # Branch feature/phone-workout-background: a crash mid-workout keeps the logged sets.
+    pause_for 120 "keep the two workouts' start times apart"
+    if ui_test phone PhoneWorkoutTests/testCrashStep1LogSetsAndLeaveRunning; then
+        app_action phone crash
+        pause_for 5 "let iOS handle the crash"
+        if ui_test phone PhoneWorkoutTests/testCrashStep2KeepsLoggedSets "TEMPLATE=$(note_value template)" \
+            "WORKOUT_START=$(note_value workout_start)" "EXPECTED_SETS=$(note_value expected_sets)"; then
+            check_phone_session_once
+            expect_nothing_left_to_save
+        else
+            skip_step phone "Sessions shows the workout once" "the workout didn't survive the crash"
+        fi
+    else
+        skip_step phone "crash and return" "setting up the workout failed"
+    fi
 }
 
-SUITES="smoke watch-redesign sessions-without-healthkit sync-reliability phone-workout"
+# Branch feature/phone-workout-background: the alert when a rest ends in the background or on a locked iPhone.
+# Needs Do Not Disturb off, and someone there to lock and unlock the iPhone.
+suite_phone_rest_alert() {
+    if ! ui_test phone PhoneRestTests/testStep1AlertInTheBackground; then
+        skip_step phone "a rest with the iPhone locked" "setting up the workout failed"
+        return
+    fi
+    wait_for_locked_rest "$(note_value rest_end)"
+    if ui_test phone PhoneRestTests/testStep2AfterUnlocking "TEMPLATE=$(note_value template)" \
+        "WORKOUT_START=$(note_value workout_start)" "EXPECTED_SETS=$(note_value expected_sets)"; then
+        check_phone_session_once
+        expect_nothing_left_to_save
+    else
+        skip_step phone "Sessions shows the workout once" "the locked rest step failed"
+    fi
+}
+
+# The workout an earlier step saved on the iPhone is in Sessions, once.
+check_phone_session_once() {
+    ui_test phone PhoneHistoryTests/testWatchSessionAppearsInHistory \
+        "TEMPLATE=$(note_value template)" "WORKOUT_START=$(note_value workout_start)" \
+        "EXPECTED_SETS=$(note_value expected_sets)" "EXPECT_ONCE=1" "HEALTH_TILES=always" "SYNC_TIMEOUT=30"
+}
+
+# Nothing may be left to save again, or to be offered as unfinished, at the next launch.
+expect_nothing_left_to_save() {
+    pull_files phone "Library/Application Support/PendingWorkoutSessions" expect-empty
+    pull_files phone "Library/Application Support/ActiveWorkout" expect-empty
+}
+
+# wait_for_locked_rest <rest end, epoch seconds> — asks for the iPhone to be locked, waits until the rest has
+# ended, then asks for it to be unlocked. Fails the step if it wasn't locked before the rest ended.
+wait_for_locked_rest() {
+    local rest_end="$1" n out="$RUN_DIR/lockstate-iPhone.json" locked_at=""
+    next_step; n="$STEP_NO"
+    log "Step $n: LOCK the iPhone now, and listen for the alert"
+    while [[ $(date +%s) -lt $rest_end ]]; do
+        if xcrun devicectl --timeout 10 device info lockState --device "$IPHONE_ID" --json-output "$out" >/dev/null 2>&1 \
+            && is_locked "$out"; then
+            locked_at="$(date +%s)"
+            break
+        fi
+        sleep 1
+    done
+    if [[ -z "$locked_at" ]]; then
+        FAILED_STEPS=$((FAILED_STEPS + 1))
+        report "| $n | phone | rest with the iPhone locked | ❌ failed: it wasn't locked before the rest ended | |"
+        return
+    fi
+    local left=$((rest_end + 10 - $(date +%s)))
+    [[ $left -gt 0 ]] && sleep "$left"
+    log "The alert should have sounded. UNLOCK the iPhone to continue"
+    report "| $n | phone | rest with the iPhone locked | 🔒 locked $((rest_end - locked_at))s before the end. **Write down whether the alert sounded.** | |"
+}
+
+SUITES="smoke watch-redesign sessions-without-healthkit sync-reliability phone-workout phone-rest-alert"
 describe_suite() {
     case "$1" in
         smoke) echo "Launches both installed apps once. Checks the devices, signing and test runners work." ;;
         watch-redesign) echo "worktree-refactor+watch-app: end from Controls keeps sets or discards, rest pauses with the workout, crash recovery." ;;
         sessions-without-healthkit) echo "fix/sessions-without-healthkit: a watch session shows in History before Health matches it." ;;
         sync-reliability) echo "fix/watch-sync-reliability: watch template list survives the iPhone app starting; inbox delivers workouts; \"Last time\" follows them." ;;
-        phone-workout) echo "feature/phone-workout: log a whole workout on the iPhone, discard one; each shows in Sessions once or not at all." ;;
+        phone-workout) echo "feature/phone-workout: log a whole workout on the iPhone, discard one, crash during one; each shows in Sessions once or not at all." ;;
+        phone-rest-alert) echo "feature/phone-workout-background: the rest alert in the background and on a locked iPhone. Someone has to lock and unlock it." ;;
     esac
 }
 
 # Whether the suite has steps on the watch. Without any, the watch can be away.
 needs_watch() {
-    [[ "$SUITE" != phone-workout ]]
+    [[ "$SUITE" != phone-workout && "$SUITE" != phone-rest-alert ]]
 }
 
 # MARK: - Main
