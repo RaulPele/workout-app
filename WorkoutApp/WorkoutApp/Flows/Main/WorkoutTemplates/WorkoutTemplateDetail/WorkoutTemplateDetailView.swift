@@ -12,7 +12,12 @@ import SwiftUI
 struct WorkoutTemplateDetailView: View {
 
     // MARK: - Properties
-    @Bindable var viewModel: WorkoutTemplateDetailViewModel
+    @State private var viewModel: WorkoutTemplateDetailViewModel
+
+    // MARK: - Initializers
+    init(viewModel: WorkoutTemplateDetailViewModel) {
+        self._viewModel = State(initialValue: viewModel)
+    }
 
     // MARK: - Body
     var body: some View {

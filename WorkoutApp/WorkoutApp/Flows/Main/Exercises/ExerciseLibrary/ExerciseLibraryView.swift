@@ -13,7 +13,12 @@ import SwiftUI
 struct ExerciseLibraryView: View {
 
     // MARK: - Properties
-    @Bindable var viewModel: ExerciseLibraryViewModel
+    @State private var viewModel: ExerciseLibraryViewModel
+
+    // MARK: - Initializers
+    init(viewModel: ExerciseLibraryViewModel) {
+        self._viewModel = State(initialValue: viewModel)
+    }
 
     // MARK: - Body
     var body: some View {
