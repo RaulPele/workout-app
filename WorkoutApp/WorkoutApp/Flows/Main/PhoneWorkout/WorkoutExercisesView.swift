@@ -13,7 +13,7 @@ import SwiftUI
 struct WorkoutExercisesView: View {
 
     // MARK: - Properties
-    let viewModel: PhoneWorkoutViewModel
+    @Bindable var viewModel: PhoneWorkoutViewModel
 
     @Environment(\.dismiss) private var dismiss
 
@@ -21,19 +21,33 @@ struct WorkoutExercisesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                WorkoutSetsProgressView(
-                    loggedSetCount: viewModel.loggedSetCount,
-                    totalSetCount: viewModel.totalSetCount
-                )
+                if !viewModel.isFreestyle {
+                    WorkoutSetsProgressView(
+                        loggedSetCount: viewModel.loggedSetCount,
+                        totalSetCount: viewModel.totalSetCount
+                    )
+                }
 
                 VStack(spacing: 10) {
                     ForEach(viewModel.exerciseItems) { item in
                         WorkoutExerciseRowView(
                             item: item,
-                            onPick: item.state == .later && viewModel.canSwap
+                            onPick: viewModel.canPick(item)
                                 ? { viewModel.handleExercisePicked(item.exercise) }
+                                : nil,
+                            onRemove: viewModel.canRemove(item)
+                                ? { viewModel.handleRemoveTapped(item.exercise) }
                                 : nil
                         )
+                    }
+
+                    if viewModel.isFreestyle {
+                        DashedActionCard(
+                            title: "Add exercise",
+                            cornerRadius: CardStyle.compactCornerRadius,
+                            action: viewModel.handleAddExercisesToListTapped
+                        )
+                        .accessibilityIdentifier(PhoneWorkoutAccessibilityID.addExerciseToList)
                     }
                 }
 
@@ -47,6 +61,10 @@ struct WorkoutExercisesView: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 16)
+        }
+        .animation(.snappy, value: viewModel.exerciseItems)
+        .fullScreenCover(isPresented: $viewModel.isAddingExercisesToList) {
+            FreestyleExercisePickerView(viewModel: viewModel)
         }
         .safeAreaInset(edge: .top) {
             WorkoutSheetHeaderView(title: "Exercises") { dismiss() }

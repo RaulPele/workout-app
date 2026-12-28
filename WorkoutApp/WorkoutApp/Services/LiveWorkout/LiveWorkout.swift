@@ -31,7 +31,8 @@ protocol LiveWorkout: AnyObject {
 
     // MARK: - Starting
     /// Also retries after a failed start, keeping the sets.
-    func startWorkout(template: Workout) async
+    /// - Parameter isFreestyle: Nothing is planned. Exercises are added along the way, and only End ends it.
+    func startWorkout(template: Workout, isFreestyle: Bool) async
     /// Gives up on a workout that failed to start.
     func discardWorkout()
     /// The same for one that was resumed: it's unfinished again, with its sets.
@@ -45,7 +46,7 @@ protocol LiveWorkout: AnyObject {
     func recoverActiveWorkout() async
     /// Returns once a recovery that's under way is done.
     func waitForRecovery() async
-    /// Makes it the current workout again, with its sets. `startWorkout(template:)` then starts it.
+    /// Makes it the current workout again, with its sets. `startWorkout(template:isFreestyle:)` then starts it.
     func resumeInterruptedWorkout(_ interrupted: WorkoutProgress)
     /// Deletes its sets, and the workout Apple Health may have saved for it.
     func discardUnfinishedWorkout()
@@ -57,6 +58,17 @@ protocol LiveWorkout: AnyObject {
     func swapCurrentExercise(with exercise: Exercise)
     func pauseWorkout()
     func resumeWorkout()
+
+    // MARK: - Freestyle
+    // These do nothing in a planned workout.
+    /// Lines them up after the others. The first one starts right away when there's no current exercise.
+    func addExercises(_ exercises: [Exercise])
+    /// Goes to the next exercise that's lined up, or to none. Skips what's left of the rest.
+    func moveToNextExercise()
+    /// Goes to any added exercise. One with logged sets carries on from them. Skips what's left of the rest.
+    func switchExercise(to exercise: Exercise)
+    /// Takes out an exercise that has no logged sets.
+    func removeExercise(_ exercise: Exercise)
 
     // MARK: - Ending
     /// Ends the workout and saves it. `lifecycle` goes to `.saving`, then `.finished` or `.saveFailed`.

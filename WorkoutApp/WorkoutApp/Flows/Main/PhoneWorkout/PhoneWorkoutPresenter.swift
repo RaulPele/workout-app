@@ -15,6 +15,13 @@ import Observation
 @Observable
 final class PhoneWorkoutPresenter {
 
+    // MARK: - PendingStart
+    /// A workout someone asked to start.
+    private struct PendingStart {
+        let template: Workout
+        let isFreestyle: Bool
+    }
+
     // MARK: - Properties
     /// The workout that's up, full screen.
     var presented: PhoneWorkoutViewModel?
@@ -26,8 +33,8 @@ final class PhoneWorkoutPresenter {
     /// "Not now" holds until the next launch, or until another workout is started.
     private var hasAskedAboutUnfinished = false
     @ObservationIgnored private var unfinishedAnswer: UnfinishedWorkoutQuestion.Answer?
-    /// The workout whose Start brought up the question. It starts once the unfinished one is discarded.
-    @ObservationIgnored private var templateToStart: Workout?
+    /// What brought up the question. It starts once the unfinished one is discarded.
+    @ObservationIgnored private var pendingStart: PendingStart?
 
     @ObservationIgnored private let workout: any LiveWorkout
     @ObservationIgnored private let statsService: any WorkoutStatsServiceProtocol
@@ -55,18 +62,12 @@ final class PhoneWorkoutPresenter {
     // MARK: - Public Methods
     /// Starts the workout and opens it. An unfinished one is asked about first, because starting overwrites it.
     func start(_ template: Workout) {
-        Task {
-            await workout.waitForRecovery()
-            pickUpWorkout()
-            if current != nil {
-                open()
-            } else if workout.interruptedProgress != nil {
-                templateToStart = template
-                askAboutUnfinished()
-            } else {
-                begin(template)
-            }
-        }
+        start(PendingStart(template: template, isFreestyle: false))
+    }
+
+    /// The same for a workout with nothing planned.
+    func startFreestyle() {
+        start(PendingStart(template: .freestyle(), isFreestyle: true))
     }
 
     func open() {
@@ -122,19 +123,19 @@ final class PhoneWorkoutPresenter {
     /// Without an answer it was closed, which means "not now": the sets are kept, and nothing starts.
     func unfinishedQuestionDidClose() {
         let answer = unfinishedAnswer
-        let template = templateToStart
+        let start = pendingStart
         unfinishedAnswer = nil
-        templateToStart = nil
+        pendingStart = nil
 
         switch answer {
         case .resume:
             guard let progress = workout.interruptedProgress else { return }
             workout.resumeInterruptedWorkout(progress)
-            begin(progress.template)
+            begin(PendingStart(template: progress.template, isFreestyle: progress.isFreestyle))
         case .discard:
             workout.discardUnfinishedWorkout()
-            if let template {
-                begin(template)
+            if let start {
+                begin(start)
             }
         case nil:
             break
@@ -142,10 +143,25 @@ final class PhoneWorkoutPresenter {
     }
 
     // MARK: - Private Methods
-    private func begin(_ template: Workout) {
-        current = makeViewModel(template: template)
+    private func start(_ start: PendingStart) {
+        Task {
+            await workout.waitForRecovery()
+            pickUpWorkout()
+            if current != nil {
+                open()
+            } else if workout.interruptedProgress != nil {
+                pendingStart = start
+                askAboutUnfinished()
+            } else {
+                begin(start)
+            }
+        }
+    }
+
+    private func begin(_ start: PendingStart) {
+        current = makeViewModel(template: start.template, isFreestyle: start.isFreestyle)
         open()
-        Task { await workout.startWorkout(template: template) }
+        Task { await workout.startWorkout(template: start.template, isFreestyle: start.isFreestyle) }
     }
 
     /// Takes on a workout that wasn't started here: recovered after a crash, or still running from before the
@@ -153,7 +169,7 @@ final class PhoneWorkoutPresenter {
     @discardableResult
     private func pickUpWorkout() -> Bool {
         guard current == nil, let progress = workout.progress else { return false }
-        current = makeViewModel(template: progress.template)
+        current = makeViewModel(template: progress.template, isFreestyle: progress.isFreestyle)
         return true
     }
 
@@ -162,8 +178,13 @@ final class PhoneWorkoutPresenter {
         current = nil
     }
 
-    private func makeViewModel(template: Workout) -> PhoneWorkoutViewModel {
-        PhoneWorkoutViewModel(workout: workout, template: template, statsService: statsService) { [weak self] in
+    private func makeViewModel(template: Workout, isFreestyle: Bool) -> PhoneWorkoutViewModel {
+        PhoneWorkoutViewModel(
+            workout: workout,
+            template: template,
+            isFreestyle: isFreestyle,
+            statsService: statsService
+        ) { [weak self] in
             self?.presented = nil
         }
     }

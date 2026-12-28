@@ -59,6 +59,9 @@ struct PhoneWorkoutView: View {
         .appBottomSheet(isPresented: $viewModel.isShowingExercises, detents: [.large]) {
             WorkoutExercisesView(viewModel: viewModel)
         }
+        .fullScreenCover(isPresented: $viewModel.isAddingExercises) {
+            FreestyleExercisePickerView(viewModel: viewModel)
+        }
         .sheet(item: $viewModel.endQuestion, onDismiss: viewModel.endQuestionDidClose) { question in
             SaveWorkoutQuestionView(question: question, onAnswer: viewModel.handleEndAnswer)
         }
@@ -72,7 +75,7 @@ struct PhoneWorkoutView: View {
                 PhoneWorkoutHeaderView(viewModel: viewModel)
 
                 // Leaves its room to the fields while the number pad is up on a sideways iPhone.
-                if focusedField == nil || verticalSizeClass != .compact {
+                if !viewModel.needsExercise, focusedField == nil || verticalSizeClass != .compact {
                     WorkoutSetsProgressView(
                         loggedSetCount: viewModel.loggedSetCount,
                         totalSetCount: viewModel.totalSetCount,
@@ -113,6 +116,9 @@ struct PhoneWorkoutView: View {
         } else if viewModel.isResting {
             PhoneRestView(viewModel: viewModel, isCompact: isCompact)
                 .transition(.opacity)
+        } else if viewModel.needsExercise {
+            FreestyleBetweenView(viewModel: viewModel)
+                .transition(.opacity)
         } else {
             PhoneSetView(viewModel: viewModel, focus: $focusedField, isCompact: isCompact)
                 .transition(.opacity)
@@ -125,14 +131,15 @@ private struct PhoneWorkoutPreview: View {
     @State private var viewModel: PhoneWorkoutViewModel
 
     init(
+        isFreestyle: Bool = false,
         lifecycle: WorkoutLifecycle? = nil,
         isPaused: Bool = false,
         heartRate: Int? = nil,
         sessions: [WorkoutSession] = SampleHistory.preview.sessions,
         prepare: (inout WorkoutProgress) -> Void = { _ in }
     ) {
-        let template = SampleHistory.preview.templates[0]
-        var progress = WorkoutProgress(template: template, startDate: .now)
+        let template = isFreestyle ? .freestyle() : SampleHistory.preview.templates[0]
+        var progress = WorkoutProgress(template: template, startDate: .now, isFreestyle: isFreestyle)
         prepare(&progress)
         self._viewModel = State(wrappedValue: PhoneWorkoutViewModel(
             workout: MockedLiveWorkout(
@@ -142,6 +149,7 @@ private struct PhoneWorkoutPreview: View {
                 heartRate: heartRate
             ),
             template: template,
+            isFreestyle: isFreestyle,
             statsService: MockedWorkoutStatsService(sessions: sessions),
             onMinimize: {}
         ))
@@ -180,5 +188,25 @@ private struct PhoneWorkoutPreview: View {
 #Preview("Not saved to Health") {
     PhoneWorkoutPreview(lifecycle: .saveFailed(message: "")) { progress in
         _ = progress.logSet(reps: 6, weight: 80, at: .now)
+    }
+}
+
+#Preview("Freestyle, just started") {
+    PhoneWorkoutPreview(isFreestyle: true)
+}
+
+#Preview("Freestyle, set") {
+    PhoneWorkoutPreview(isFreestyle: true) { progress in
+        progress.addExercises(SampleHistory.preview.templates[1].exercises)
+        _ = progress.logSet(reps: 8, weight: 70, at: .now)
+        progress.finishRest(at: .now)
+    }
+}
+
+#Preview("Freestyle, between exercises") {
+    PhoneWorkoutPreview(isFreestyle: true) { progress in
+        progress.addExercises([SampleHistory.preview.templates[1].exercises[0]])
+        _ = progress.logSet(reps: 8, weight: 70, at: .now)
+        progress.moveToNextExercise(at: .now)
     }
 }

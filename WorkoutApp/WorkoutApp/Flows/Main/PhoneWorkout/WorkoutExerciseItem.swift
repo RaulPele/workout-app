@@ -23,7 +23,7 @@ struct WorkoutExerciseItem: Identifiable, Equatable {
     let position: Int
     let exercise: Exercise
     let state: State
-    /// "4 sets · 80 kg × 6 best", "3 × 8 · No sets yet", "3 × 10 · Last 26 × 10".
+    /// "4 sets · 80 kg × 6 best", "3 × 8 · No sets yet", "3 × 10 · Last 26 × 10". Without a plan, "2 sets logged".
     let detail: String
 
     var id: Int { position }
@@ -39,6 +39,35 @@ struct WorkoutExerciseItem: Identifiable, Equatable {
 
     // MARK: - Public Methods
     static func items(progress: WorkoutProgress, stats: WorkoutStats?) -> [WorkoutExerciseItem] {
+        progress.isFreestyle ? freestyleItems(progress: progress) : plannedItems(progress: progress, stats: stats)
+    }
+
+    // MARK: - Private Methods
+    /// In the order they were added, which stays the same when the workout goes back to one.
+    private static func freestyleItems(progress: WorkoutProgress) -> [WorkoutExerciseItem] {
+        progress.exerciseQueue.enumerated().map { index, exercise in
+            let sets = progress.loggedSets(of: exercise)
+            let state: State = if index == progress.currentExerciseIndex {
+                .current
+            } else {
+                sets.isEmpty ? .later : .done
+            }
+            let detail = if sets.isEmpty {
+                "No sets yet"
+            } else {
+                state == .current ? "\(setsText(sets.count)) logged" : freestyleDoneDetail(sets)
+            }
+            return WorkoutExerciseItem(position: index + 1, exercise: exercise, state: state, detail: detail)
+        }
+    }
+
+    /// "4 sets · 8, 8, 7, 6 reps" for body weight, where the best set says little.
+    private static func freestyleDoneDetail(_ sets: [PerformedSet]) -> String {
+        guard sets.count > 1, sets.allSatisfy({ $0.weight == 0 }) else { return doneDetail(sets) }
+        return "\(setsText(sets.count)) · \(sets.map { "\($0.reps)" }.joined(separator: ", ")) reps"
+    }
+
+    private static func plannedItems(progress: WorkoutProgress, stats: WorkoutStats?) -> [WorkoutExerciseItem] {
         var items = progress.completedExercises.enumerated().map { index, performed in
             WorkoutExerciseItem(
                 position: index + 1,
@@ -68,7 +97,6 @@ struct WorkoutExerciseItem: Identifiable, Equatable {
         return items
     }
 
-    // MARK: - Private Methods
     private static func doneDetail(_ sets: [PerformedSet]) -> String {
         let best = sets.reduce(nil as PerformedSet?) { best, set in
             guard let best else { return set }

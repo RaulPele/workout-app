@@ -13,18 +13,20 @@ struct WorkoutSetsProgressView: View {
 
     // MARK: - Properties
     let loggedSetCount: Int
-    let totalSetCount: Int
+    /// `nil` when nothing is planned: then it only counts, without a bar.
+    let totalSetCount: Int?
     var heartRate: Int?
 
-    private var fraction: Double {
-        totalSetCount > 0 ? Double(loggedSetCount) / Double(totalSetCount) : 0
+    private var text: String {
+        guard let totalSetCount else { return "\(loggedSetCount) \(loggedSetCount == 1 ? "set" : "sets")" }
+        return "\(loggedSetCount) of \(totalSetCount) sets"
     }
 
     // MARK: - Body
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Text("\(loggedSetCount) of \(totalSetCount) sets")
+                Text(text)
                     .foregroundStyle(.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier(PhoneWorkoutAccessibilityID.setsBar)
@@ -47,7 +49,12 @@ struct WorkoutSetsProgressView: View {
             // Both have to fit on the line.
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
 
-            ProgressBarView(fraction: fraction, height: 4)
+            if let totalSetCount {
+                ProgressBarView(
+                    fraction: totalSetCount > 0 ? Double(loggedSetCount) / Double(totalSetCount) : 0,
+                    height: 4
+                )
+            }
         }
         .animation(.snappy, value: loggedSetCount)
     }
@@ -58,6 +65,7 @@ struct WorkoutSetsProgressView: View {
     VStack(spacing: 24) {
         WorkoutSetsProgressView(loggedSetCount: 1, totalSetCount: 18)
         WorkoutSetsProgressView(loggedSetCount: 9, totalSetCount: 18, heartRate: 128)
+        WorkoutSetsProgressView(loggedSetCount: 6, totalSetCount: nil)
     }
     .padding(20)
     .frame(maxHeight: .infinity)

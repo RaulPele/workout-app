@@ -15,6 +15,8 @@ struct WorkoutExerciseRowView: View {
     let item: WorkoutExerciseItem
     /// `nil` when it can't be picked now.
     let onPick: (() -> Void)?
+    /// `nil` when it can't be removed.
+    var onRemove: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -44,13 +46,27 @@ struct WorkoutExerciseRowView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.accessibilityLabel)
 
-            if item.state == .current {
-                PillView(text: "Now", style: .accent, isMonospaced: false)
-                    .accessibilityHidden(true)
-            } else if let onPick {
-                Button("Do now", action: onPick)
-                    .buttonStyle(WorkoutCapsuleButtonStyle())
-                    .accessibilityLabel("Do \(item.exercise.name) now")
+            if item.state == .current || onPick != nil || onRemove != nil {
+                HStack(spacing: 6) {
+                    if item.state == .current {
+                        PillView(text: "Now", style: .accent, isMonospaced: false)
+                            .accessibilityHidden(true)
+                    } else if let onPick {
+                        Button("Do now", action: onPick)
+                            .buttonStyle(WorkoutCapsuleButtonStyle())
+                            .accessibilityLabel("Do \(item.exercise.name) now")
+                    }
+                    if let onRemove {
+                        Button("Remove \(item.exercise.name)", systemImage: "trash", action: onRemove)
+                            .labelStyle(.iconOnly)
+                            .appFont(.headline)
+                            .foregroundStyle(.danger)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .background(Color.surfaceRaised, in: .circle)
+                            .contentShape(.circle)
+                            .buttonStyle(.plain)
+                    }
+                }
             }
         }
         .frame(minHeight: 46)
