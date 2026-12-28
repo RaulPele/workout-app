@@ -59,7 +59,7 @@
   "shoulders": {
     "Standing_Military_Press": {"needs": ["barbell", "rack"], "movement": "overhead press", "reps": [3, 15], "leaveOutFor": ["lower back", "shoulders", "elbows", "wrists", "neck", "lifting overhead"]},
     "Push_Press": {"needs": ["barbell", "rack"], "movement": "overhead press", "reps": [3, 6], "leaveOutFor": ["knees", "lower back", "shoulders", "elbows", "wrists", "hips", "ankles", "neck", "lifting overhead"]},
-    "Upright_Barbell_Row": {"needs": ["barbell"], "movement": "upright row", "reps": [8, 15], "leaveOutFor": ["shoulders", "elbows", "wrists", "neck"]},
+    "Upright_Barbell_Row": {"needs": ["barbell"], "movement": "upright row", "reps": [8, 15], "leaveOutFor": ["lower back", "shoulders", "elbows", "wrists", "neck"]},
     "Dumbbell_Shoulder_Press": {"needs": ["dumbbells"], "movement": "overhead press", "reps": [5, 20], "leaveOutFor": ["lower back", "shoulders", "elbows", "wrists", "neck", "lifting overhead"]},
     "Arnold_Dumbbell_Press": {"needs": ["dumbbells"], "movement": "overhead press", "reps": [6, 15], "leaveOutFor": ["lower back", "shoulders", "elbows", "wrists", "neck", "lifting overhead"]},
     "Side_Lateral_Raise": {"needs": ["dumbbells"], "movement": "lateral raise", "reps": [8, 20], "leaveOutFor": ["shoulders"]},
