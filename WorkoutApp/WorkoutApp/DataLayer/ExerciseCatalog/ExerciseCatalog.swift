@@ -17,4 +17,6 @@ struct ExerciseCatalog {
     let exercises: [ExerciseDefinition]
     /// The ones a regular gym-goer knows by name, listed in `WellKnownExercises.json`. By name too.
     let wellKnownExercises: [ExerciseDefinition]
+    /// What the well-known ones need, load and count, by exercise id. For suggesting a workout.
+    let marks: [String: ExerciseMarks]
 }

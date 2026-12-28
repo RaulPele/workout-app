@@ -33,9 +33,12 @@ actor ExerciseCatalogRepository: ExerciseCatalogRepositoryProtocol {
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         // Grouped by main muscle, to make the file easier to go through.
         let wellKnownIDs = try Set(decode([String: [String]].self, from: "WellKnownExercises").values.joined())
+        let marks = try decode([String: [String: ExerciseMarks]].self, from: "ExerciseMarks").values
+            .reduce(into: [:]) { $0.merge($1) { first, _ in first } }
         let catalog = ExerciseCatalog(
             exercises: exercises,
-            wellKnownExercises: exercises.filter { wellKnownIDs.contains($0.id) }
+            wellKnownExercises: exercises.filter { wellKnownIDs.contains($0.id) },
+            marks: marks
         )
         logger.info("Loaded \(catalog.exercises.count) exercises, \(catalog.wellKnownExercises.count) well-known")
         loadedCatalog = catalog
@@ -57,7 +60,11 @@ class MockedExerciseCatalogRepository: ExerciseCatalogRepositoryProtocol {
     func catalog() async throws -> ExerciseCatalog {
         ExerciseCatalog(
             exercises: [.mockedBBBenchPress, .mockedBBSquats, .mockedPullUp],
-            wellKnownExercises: [.mockedBBBenchPress, .mockedBBSquats]
+            wellKnownExercises: [.mockedBBBenchPress, .mockedBBSquats],
+            marks: [
+                ExerciseDefinition.mockedBBBenchPress.id: .mockedBBBenchPress,
+                ExerciseDefinition.mockedBBSquats.id: .mockedBBSquats
+            ]
         )
     }
 }

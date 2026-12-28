@@ -314,6 +314,7 @@
 		5A7A3A000000000000000015 /* ActiveWorkout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ActiveWorkout; sourceTree = "<group>"; };
 		5A7A3A000000000000000016 /* Workout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Workout; sourceTree = "<group>"; };
 		5A7A3A000000000000000020 /* ExerciseCatalog */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ExerciseCatalog; sourceTree = "<group>"; };
+		5A7A3A000000000000000021 /* WorkoutBuilder */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WorkoutBuilder; sourceTree = "<group>"; };
 		5A7A3A000000000000000017 /* PhoneWorkout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = PhoneWorkout; sourceTree = "<group>"; };
 		5A7A3A000000000000000030 /* ShareWorkout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ShareWorkout; sourceTree = "<group>"; };
 		5A7A3A000000000000000018 /* LiveWorkout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = LiveWorkout; sourceTree = "<group>"; };
@@ -625,6 +626,7 @@
 				5A7A3A000000000000000001 /* Stats */,
 				5A7A3A000000000000000015 /* ActiveWorkout */,
 				5A7A3A000000000000000018 /* LiveWorkout */,
+				5A7A3A000000000000000021 /* WorkoutBuilder */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -790,6 +792,7 @@
 				5A7A3A000000000000000017 /* PhoneWorkout */,
 				5A7A3A000000000000000030 /* ShareWorkout */,
 				5A7A3A000000000000000018 /* LiveWorkout */,
+				5A7A3A000000000000000021 /* WorkoutBuilder */,
 			);
 			name = WorkoutApp;
 			packageProductDependencies = (
