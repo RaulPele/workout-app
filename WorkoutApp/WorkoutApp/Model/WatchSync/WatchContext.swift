@@ -12,7 +12,8 @@ import Foundation
 /// the latest one until the Watch can take it.
 ///
 /// It's a `WatchMessage.workoutTemplates` dictionary with extra keys, so the two apps can be from different
-/// versions. An older Watch app ignores the keys it doesn't know, and one that's missing reads as `nil`.
+/// versions. An older Watch app ignores the keys it doesn't know, and one that's missing reads as `nil`. One
+/// from before `WatchPayload` can't read the workouts either, and keeps the list it had.
 struct WatchContext: Equatable {
 
     // MARK: - Keys
@@ -51,14 +52,14 @@ struct WatchContext: Equatable {
     // MARK: - Public Methods
     func toDictionary() throws -> [String: Any] {
         var dictionary = try WatchMessage.workoutTemplates(workouts).toDictionary()
-        dictionary[Keys.lastTimeSets] = try lastTimeSets.map(JSONEncoder().encode)
-        dictionary[Keys.trainingHistory] = try trainingHistory.map(JSONEncoder().encode)
+        dictionary[Keys.lastTimeSets] = try lastTimeSets.map { try WatchPayload.encode($0) }
+        dictionary[Keys.trainingHistory] = try trainingHistory.map { try WatchPayload.encode($0) }
         return dictionary
     }
 
     // MARK: - Private Methods
     private static func decode<Value: Decodable>(_ data: Any?) -> Value? {
         guard let data = data as? Data else { return nil }
-        return try? JSONDecoder().decode(Value.self, from: data)
+        return try? WatchPayload.decode(Value.self, from: data)
     }
 }

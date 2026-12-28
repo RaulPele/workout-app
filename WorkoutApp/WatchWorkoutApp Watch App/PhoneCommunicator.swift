@@ -45,7 +45,6 @@ class PhoneCommunicator: NSObject, WCSessionDelegate, PhoneCommunicatorProtocol 
         category: String(describing: PhoneCommunicator.self)
     )
     private let session = WCSession.default
-    private let decoder = JSONDecoder()
 
     // MARK: - Initializers
     override init() {
@@ -80,7 +79,7 @@ class PhoneCommunicator: NSObject, WCSessionDelegate, PhoneCommunicatorProtocol 
                 guard let self else { return }
                 self.logger.debug("Decoding workout templates from reply")
                 do {
-                    let templates = try self.decoder.decode([Workout].self, from: response)
+                    let templates = try WatchPayload.decode([Workout].self, from: response)
                     continuation.resume(returning: templates)
                 } catch {
                     self.logger.error("Error decoding templates: \(error.localizedDescription)")
