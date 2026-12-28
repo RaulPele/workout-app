@@ -85,7 +85,11 @@ struct PhoneWorkoutDriver {
             app.tabBars.buttons["Workouts"].tap()
             try test.require(element(ID.startFreestyleOnWorkouts), "Start Freestyle in Workouts", in: app).tap()
         } else {
-            try test.require(element(ID.startFreestyleOnHome), "Start Freestyle on Home", in: app).tap()
+            // Before the first workout ever it's a button under the egg, without the identifier.
+            let start = app.buttons.matching(
+                NSPredicate(format: "identifier == %@ OR label == 'Start Freestyle'", ID.startFreestyleOnHome)
+            ).firstMatch
+            try test.require(start, "Start Freestyle on Home", in: app).tap()
         }
         try waitForStart()
         try test.require(element(ID.addExercise), "Add exercise in a new freestyle workout", in: app)
