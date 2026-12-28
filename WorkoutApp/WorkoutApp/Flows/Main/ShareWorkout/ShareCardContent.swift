@@ -18,15 +18,33 @@ struct ShareCardContent {
     let workoutName: String
     /// "Saturday 26 December", with the year when it's not this one.
     let dateText: String
-    /// "13-day streak". `nil` for a single day, which isn't much of a streak yet.
-    let streakText: String?
+    /// In days. `nil` for a single day, which isn't much of a streak yet.
+    let streakLength: Int?
     let news: ShareCardNews?
-    /// Duration, sets and volume, without the ones it doesn't have.
-    let stats: [StatItem]
+    /// "52:14". `nil` when it wasn't recorded.
+    let durationText: String?
+    let setCount: Int
+    /// In kilograms. `nil` when there were no weights.
+    let volume: Double?
     let dragon: Dragon
+    /// What he does for this workout.
     let pose: DragonPose
 
     // MARK: - Computed Properties
+    /// "13-day streak"
+    var streakText: String? {
+        streakLength.map { "\($0.formatted())-day streak" }
+    }
+
+    /// Duration, sets and volume, without the ones it doesn't have.
+    var stats: [StatItem] {
+        [
+            durationText.map { StatItem(label: "Duration", value: $0) },
+            StatItem(label: "Sets", value: setCount.formatted()),
+            volume.map { StatItem(label: "Volume", value: $0.volumeFormatted) }
+        ].compactMap(\.self)
+    }
+
     /// The whole card, for VoiceOver.
     var accessibilityLabel: String {
         let statTexts = stats.compactMap { stat in stat.value.map { "\(stat.label) \($0)" } }
@@ -54,12 +72,10 @@ struct ShareCardContent {
         self.appName = appName
         workoutName = session.workoutTemplate.name
         dateText = Self.dateText(for: session.sortDate, now: stats.now, calendar: stats.calendar)
-        streakText = news.streakLength.flatMap { $0 > 1 ? "\($0.formatted())-day streak" : nil }
-        self.stats = [
-            session.resolvedDuration.map { StatItem(label: "Duration", value: $0.clockFormatted) },
-            StatItem(label: "Sets", value: session.completedSetCount.formatted()),
-            session.volume > 0 ? StatItem(label: "Volume", value: session.volume.volumeFormatted) : nil
-        ].compactMap(\.self)
+        streakLength = news.streakLength.flatMap { $0 > 1 ? $0 : nil }
+        durationText = session.resolvedDuration?.clockFormatted
+        setCount = session.completedSetCount
+        volume = session.volume > 0 ? session.volume : nil
         dragon = Dragon(
             stage: news.stage,
             heat: news.heat,

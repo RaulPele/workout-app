@@ -21,10 +21,13 @@ struct ShareCardImage: Transferable {
     // MARK: - Properties
     let title: String
     let uiImage: UIImage
+    /// Called each time the share sheet takes the picture.
+    let onExport: @MainActor @Sendable () -> Void
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .png) { card in
             guard let data = card.uiImage.pngData() else { throw ExportError.noData }
+            await card.onExport()
             return data
         }
         .suggestedFileName { "\($0.title).png" }
@@ -33,12 +36,18 @@ struct ShareCardImage: Transferable {
     // MARK: - Initializers
     /// `nil` when the card can't be drawn.
     @MainActor
-    init?(content: ShareCardContent, picture: CGImage?) {
-        let renderer = ImageRenderer(content: SharePosterView(content: content, picture: picture))
+    init?(
+        style: ShareCardStyle,
+        content: ShareCardContent,
+        picture: CGImage?,
+        onExport: @escaping @MainActor @Sendable () -> Void
+    ) {
+        let renderer = ImageRenderer(content: ShareCardView(style: style, content: content, picture: picture))
         renderer.scale = 2
         renderer.isOpaque = true
         guard let uiImage = renderer.uiImage else { return nil }
         self.title = content.workoutName
         self.uiImage = uiImage
+        self.onExport = onExport
     }
 }
