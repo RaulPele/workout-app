@@ -315,6 +315,7 @@
 		5A7A3A000000000000000016 /* Workout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Workout; sourceTree = "<group>"; };
 		5A7A3A000000000000000020 /* ExerciseCatalog */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ExerciseCatalog; sourceTree = "<group>"; };
 		5A7A3A000000000000000017 /* PhoneWorkout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = PhoneWorkout; sourceTree = "<group>"; };
+		5A7A3A000000000000000030 /* ShareWorkout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ShareWorkout; sourceTree = "<group>"; };
 		5A7A3A000000000000000018 /* LiveWorkout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = LiveWorkout; sourceTree = "<group>"; };
 		5A7A3A00000000000000000B /* Dragon */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Dragon; sourceTree = "<group>"; };
 		5A7A3A00000000000000000C /* Dragon */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Dragon; sourceTree = "<group>"; };
@@ -393,6 +394,7 @@
 				5A7A3A00000000000000000A /* Dragon */,
 				5A7A3A000000000000000012 /* WorkoutComplete */,
 				5A7A3A000000000000000017 /* PhoneWorkout */,
+				5A7A3A000000000000000030 /* ShareWorkout */,
 				DE10523D2A02D99B00399C2B /* MainCoordinator.swift */,
 			);
 			path = Main;
@@ -786,6 +788,7 @@
 				5A7A3A000000000000000013 /* WatchSync */,
 				5A7A3A000000000000000015 /* ActiveWorkout */,
 				5A7A3A000000000000000017 /* PhoneWorkout */,
+				5A7A3A000000000000000030 /* ShareWorkout */,
 				5A7A3A000000000000000018 /* LiveWorkout */,
 			);
 			name = WorkoutApp;
@@ -1207,6 +1210,7 @@
 				INFOPLIST_FILE = WorkoutApp/Info.plist;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Our application needs to read your workouts";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Our application needs to write workouts to HealthKit";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves the workout cards you share to your photos.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
 				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
@@ -1240,6 +1244,7 @@
 				INFOPLIST_FILE = WorkoutApp/Info.plist;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Our application needs to read your workouts";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Our application needs to write workouts to HealthKit";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves the workout cards you share to your photos.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
 				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;

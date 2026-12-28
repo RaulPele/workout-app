@@ -23,6 +23,7 @@ struct WorkoutCompleteView: View {
 
     // MARK: - Body
     var body: some View {
+        @Bindable var viewModel = viewModel
         let content = viewModel.content
 
         ScrollView {
@@ -66,8 +67,11 @@ struct WorkoutCompleteView: View {
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 4) {
-                Button("Done", action: viewModel.handleDoneTapped)
-                    .buttonStyle(.filled)
+                WorkoutCompleteButtonsView(
+                    showsShare: content.shareCard != nil,
+                    onDone: viewModel.handleDoneTapped,
+                    onShare: viewModel.handleShareTapped
+                )
 
                 Button(action: viewModel.handleSessionTapped) {
                     Text("See the full session")
@@ -88,6 +92,56 @@ struct WorkoutCompleteView: View {
         // The dragon brings his own, in time with what he does. With Reduce Motion he holds still.
         .sensoryFeedback(.success, trigger: hasAppeared) { _, _ in reduceMotion }
         .onAppear { hasAppeared = true }
+        .sheet(item: $viewModel.share) { viewModel in
+            ShareWorkoutView(viewModel: viewModel)
+        }
+    }
+}
+
+// MARK: - WorkoutCompleteButtonsView
+/// Share and Done next to each other. Done comes first where they don't fit.
+private struct WorkoutCompleteButtonsView: View {
+    let showsShare: Bool
+    let onDone: () -> Void
+    let onShare: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(spacing: 10) {
+                doneButton
+                shareButton
+            }
+            // The bar would squeeze them, and the icon wouldn't fit.
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            HStack(spacing: 10) {
+                shareButton
+                doneButton
+            }
+        }
+    }
+
+    // MARK: - Private
+    private var doneButton: some View {
+        Button("Done", action: onDone)
+            .buttonStyle(.filled)
+    }
+
+    @ViewBuilder
+    private var shareButton: some View {
+        if showsShare {
+            Button(action: onShare) {
+                Label("Share", systemImage: "square.and.arrow.up")
+                    .padding(.vertical, 8)
+            }
+            .buttonStyle(ButtonStyles.Filled(
+                foregroundColor: .textPrimary,
+                backgroundColor: .surface,
+                borderColor: .border
+            ))
+        }
     }
 }
 

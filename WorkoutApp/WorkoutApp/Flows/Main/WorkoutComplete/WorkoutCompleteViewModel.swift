@@ -9,7 +9,7 @@ import Foundation
 import Observation
 
 // MARK: - WorkoutCompleteViewModel
-/// Workout complete's content, fixed when it comes up, and its two ways out.
+/// Workout complete's content, fixed when it comes up, its two ways out, and sharing the workout.
 @MainActor
 @Observable
 final class WorkoutCompleteViewModel: Identifiable {
@@ -18,6 +18,8 @@ final class WorkoutCompleteViewModel: Identifiable {
     let content: WorkoutCompleteContent
     /// The dragon's reaction to the news.
     let reaction: DragonReaction?
+    /// The share screen, while it's open.
+    var share: ShareWorkoutViewModel?
 
     @ObservationIgnored private let onDone: () -> Void
     @ObservationIgnored private let onOpenSession: () -> Void
@@ -31,6 +33,13 @@ final class WorkoutCompleteViewModel: Identifiable {
     }
 
     // MARK: - Public Methods
+    func handleShareTapped() {
+        guard let card = content.shareCard else { return }
+        share = ShareWorkoutViewModel(content: card) { [weak self] in
+            self?.share = nil
+        }
+    }
+
     func handleDoneTapped() {
         onDone()
     }

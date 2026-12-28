@@ -15,6 +15,12 @@ struct DragonOutfit: Hashable, Sendable {
     var headwear: DragonHeadwear = .sweatband
     var neckwear: DragonNeckwear = .none
 
+    // MARK: - Computed Properties
+    /// What a still image shows of it: his headwear first.
+    var mainClothing: DragonClothing? {
+        DragonClothing.allCases.first { wears($0) }
+    }
+
     // MARK: - Public Methods
     func wears(_ clothing: DragonClothing) -> Bool {
         switch clothing {

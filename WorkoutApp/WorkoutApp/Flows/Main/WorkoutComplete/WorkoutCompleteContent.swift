@@ -27,6 +27,8 @@ struct WorkoutCompleteContent {
     let streak: WorkoutCompleteStreak?
     let newBests: [NewBest]
     let achievements: [AchievementItem]
+    /// The card to share, about `session` alone.
+    let shareCard: ShareCardContent?
 
     let dragon: Dragon
     let previousStage: DragonStage
@@ -55,6 +57,7 @@ struct WorkoutCompleteContent {
         }
         newBests = news.newBests
         achievements = news.achievements.map { AchievementItem(progress: $0, now: news.date, calendar: calendar) }
+        shareCard = ShareCardContent(session: news.session, stats: stats, outfit: state.outfit)
 
         // By the body he has: the champion has no art yet, so nobody would see him grow.
         let hasGrown = news.stage.drawn != news.stageBefore.drawn

@@ -8,7 +8,7 @@
 import SwiftUI
 
 // MARK: - WorkoutSheetHeaderView
-/// Close, and the title in the middle, at the top of the workout's sheets.
+/// Close, and the title in the middle, at the top of a sheet about a workout.
 struct WorkoutSheetHeaderView: View {
 
     // MARK: - Properties
