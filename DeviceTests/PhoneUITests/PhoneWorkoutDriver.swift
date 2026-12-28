@@ -50,9 +50,14 @@ struct PhoneWorkoutDriver {
         homeTab.tap()
     }
 
+    /// Home's Start button. Before the first workout ever it's another one, under the egg, without the identifier.
+    var startButton: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH 'Start '", ID.startOnHome)).firstMatch
+    }
+
     /// Starts Home's "Up next" and returns its name.
     func startFromHome() throws -> String {
-        let start = try test.require(element(ID.startOnHome), "Start on Home", in: app)
+        let start = try test.require(startButton, "Start on Home", in: app)
         let name = String(start.label.dropFirst("Start ".count))
         start.tap()
         try waitForStart()
@@ -61,7 +66,7 @@ struct PhoneWorkoutDriver {
 
     /// Home's "Up next", without starting it.
     func upNextName() throws -> String {
-        let start = try test.require(element(ID.startOnHome), "Start on Home", in: app)
+        let start = try test.require(startButton, "Start on Home", in: app)
         return String(start.label.dropFirst("Start ".count))
     }
 
@@ -85,12 +90,19 @@ struct PhoneWorkoutDriver {
         }
         // A failed start opens the same screen, then says so.
         test.idle(3)
-        // Taps by position don't set off the handler above, they just miss.
-        let alert = springboard.alerts["Health and Fitness Data"]
-        if alert.exists { alert.buttons["OK"].tap() }
+        dismissHealthAlert()
         guard !element(ID.failedAction).exists else {
             throw test.failure("The workout couldn't start", app: app)
         }
+    }
+
+    /// Taps OK in the alert the first workout ever brings up, if it's there. The handler above misses it: taps by
+    /// position don't set it off, and the alert isn't always one to XCUITest. Returns whether it was there.
+    @discardableResult
+    func dismissHealthAlert() -> Bool {
+        guard springboard.staticTexts["Health and Fitness Data"].exists else { return false }
+        springboard.buttons["OK"].firstMatch.tap()
+        return true
     }
 
     // MARK: - After a crash
@@ -102,6 +114,7 @@ struct PhoneWorkoutDriver {
         guard test.waitUntil(timeout: Timeout.healthKit, { isOpen || resume.exists }) else {
             throw test.failure("The workout wasn't there after the crash", app: app)
         }
+        test.idle(2) // a tap right after the app comes forward can be ignored
         if isOpen { return "carried on by itself" }
         test.attachScreenshot("Unfinished workout")
         resume.tap()

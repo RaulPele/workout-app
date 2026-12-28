@@ -1,16 +1,19 @@
 #!/bin/bash
-# Runs the on-device UI tests against a real iPhone and Apple Watch.
+# Runs the UI tests against a real iPhone and Apple Watch, or against simulators.
 #
-#   DeviceTests/run-device-tests.sh <suite> [--app <worktree>] [--no-install]
+#   DeviceTests/run-device-tests.sh <suite> [--app <worktree>] [--no-install | --simulator]
 #
 # <suite>          One of the suites listed by --list (see the SUITES section below).
 # --app <worktree> The checkout whose iPhone and watch apps get built and installed before the tests run.
 #                  Defaults to the checkout this script lives in.
 # --no-install     Skip building and installing the apps; test whatever is already on the devices.
+# --simulator      Use new simulators instead of the real devices, set up with sample workouts and deleted at
+#                  the end. Not for suites about the watch sending workouts to the iPhone.
 # --list           Print the suites and exit.
 #
 # Device selection: IPHONE_ID and WATCH_ID (UDIDs) override the automatic choice of the first paired
-# physical iPhone and Apple Watch.
+# physical iPhone and Apple Watch. With --simulator, SIM_IPHONE and SIM_WATCH (models) and SIM_OS (a version,
+# e.g. 26.5) override iPhone 17, Apple Watch SE 3 (40mm) and the newest installed version.
 #
 # Output goes to DeviceTests/.results/<timestamp>-<suite>/: report.md, one .xcresult per step, exported
 # screenshots, files copied off the devices, and the build logs.
@@ -21,7 +24,6 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 TEST_PROJECT="$SCRIPT_DIR/DeviceTests.xcodeproj"
-TEST_DERIVED_DATA="$SCRIPT_DIR/.build/tests"
 PHONE_BUNDLE_ID="com.pele.raul.WorkoutApp"
 WATCH_BUNDLE_ID="com.pele.raul.WorkoutApp.watchkitapp"
 WATCH_APP_NAME="WatchWorkoutApp Watch App"
@@ -39,13 +41,15 @@ fi
 SUITE=""
 APP_DIR="$REPO_DIR"
 INSTALL=1
+SIMULATOR=0
 LIST=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --app) APP_DIR="$(cd "$2" && pwd)"; shift 2 ;;
         --no-install) INSTALL=0; shift ;;
+        --simulator) SIMULATOR=1; shift ;;
         --list) LIST=1; shift ;;
-        -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) SUITE="$1"; shift ;;
     esac
 done
@@ -93,21 +97,35 @@ is_locked() {
     [[ "$(python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1]))["result"]; print(r.get("passcodeRequired", r.get("isLocked", False)))' "$1" 2>/dev/null)" == "True" ]]
 }
 
+source "$SCRIPT_DIR/simulators.sh"
+
 # MARK: - App build and install
-build_and_install_apps() {
-    local project="$APP_DIR/WorkoutApp/WorkoutApp.xcodeproj"
-    # One build folder per checkout, kept between runs so rebuilding a branch is incremental.
-    local dd
-    dd="$SCRIPT_DIR/.build/app-$(printf '%s' "$APP_DIR" | shasum | cut -c1-12)"
-    [[ -d "$project" ]] || fail_early "No WorkoutApp.xcodeproj under $APP_DIR."
+# One build folder per checkout, kept between runs so rebuilding a branch is incremental.
+app_derived_data() {
+    echo "$SCRIPT_DIR/.build/app-$(printf '%s' "$APP_DIR" | shasum | cut -c1-12)"
+}
+
+# tests_derived_data <phone|watch> — simulators get a folder each, because their tests build at the same time.
+tests_derived_data() {
+    if [[ $SIMULATOR -eq 1 ]]; then echo "$SCRIPT_DIR/.build/tests-$1-simulator"; else echo "$SCRIPT_DIR/.build/tests"; fi
+}
+
+report_app_under_test() {
+    [[ -d "$APP_DIR/WorkoutApp/WorkoutApp.xcodeproj" ]] || fail_early "No WorkoutApp.xcodeproj under $APP_DIR."
     local branch commit
     branch="$(git -C "$APP_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null)"
     commit="$(git -C "$APP_DIR" rev-parse --short HEAD 2>/dev/null)"
     local dirty=""
     [[ -n "$(git -C "$APP_DIR" status --porcelain -- WorkoutApp 2>/dev/null)" ]] && dirty=" + uncommitted changes"
     report "- **App under test:** \`$branch\` at \`$commit\`$dirty ($APP_DIR)"
+}
 
-    log "Building the iPhone app (with the embedded watch app) from $branch"
+build_and_install_apps() {
+    local project="$APP_DIR/WorkoutApp/WorkoutApp.xcodeproj" dd
+    dd="$(app_derived_data)"
+    report_app_under_test
+
+    log "Building the iPhone app (with the embedded watch app) from $APP_DIR"
     if ! xcodebuild build -project "$project" -scheme WorkoutApp -configuration Debug \
         -destination "id=$IPHONE_ID" -derivedDataPath "$dd" -allowProvisioningUpdates \
         > "$RUN_DIR/app-build.log" 2>&1; then
@@ -141,11 +159,11 @@ build_and_install_apps() {
 build_tests() {
     log "Building the UI tests"
     xcodebuild build-for-testing -project "$TEST_PROJECT" -scheme PhoneUITests \
-        -destination "id=$IPHONE_ID" -derivedDataPath "$TEST_DERIVED_DATA" -allowProvisioningUpdates \
+        -destination "id=$IPHONE_ID" -derivedDataPath "$(tests_derived_data phone)" -allowProvisioningUpdates \
         > "$RUN_DIR/tests-build-phone.log" 2>&1 || fail_early "Building the iPhone UI tests failed; see tests-build-phone.log."
     needs_watch || return 0
     xcodebuild build-for-testing -project "$TEST_PROJECT" -scheme WatchUITests \
-        -destination "id=$WATCH_ID" -derivedDataPath "$TEST_DERIVED_DATA" -allowProvisioningUpdates \
+        -destination "id=$WATCH_ID" -derivedDataPath "$(tests_derived_data watch)" -allowProvisioningUpdates \
         > "$RUN_DIR/tests-build-watch.log" 2>&1 || fail_early "Building the watch UI tests failed; see tests-build-watch.log."
 }
 
@@ -164,6 +182,7 @@ next_step() {
 # sleeps and nothing is driving it, e.g. right after the crash step; raising the wrist or tapping the
 # screen brings it back.
 wait_until_reachable() {
+    [[ $SIMULATOR -eq 1 ]] && return 0
     local id="$1" label="$2" waited=0 state last=""
     local out="$RUN_DIR/lockstate-$label.json"
     while :; do
@@ -205,29 +224,22 @@ skip_step() {
     report "| $n | $device | $what | ⏭️ skipped: $why | |"
 }
 
-# ui_test [--informational] <phone|watch> <TestClass/testMethod> [KEY=VALUE ...] — runs one UI test on
-# one device. An informational step's failure is reported but doesn't fail the run.
-ui_test() {
-    local informational=0
-    if [[ "$1" == "--informational" ]]; then informational=1; shift; fi
-    local device="$1" test="$2"; shift 2
-    local n scheme id
-    next_step; n="$STEP_NO"
+# run_xctest <phone|watch> <TestClass/testMethod> <name> [KEY=VALUE ...] — runs one UI test and leaves
+# <name>.log, <name>.xcresult, <name>.notes and <name>-attachments in the run's folder.
+run_xctest() {
+    local device="$1" test="$2" name="$3"; shift 3
+    local scheme id status attempt pair
     if [[ "$device" == "phone" ]]; then scheme=PhoneUITests; id="$IPHONE_ID"; else scheme=WatchUITests; id="$WATCH_ID"; fi
-    local name="$n-$device-${test//\//-}"
     local bundle="$RUN_DIR/$name.xcresult" logfile="$RUN_DIR/$name.log"
-    log "Step $n: $device test $test"
 
     local env_args=()
-    local pair
     for pair in "$@"; do env_args+=("TEST_RUNNER_$pair"); done
 
-    local started=$SECONDS status attempt
     for attempt in 1 2; do
         wait_until_reachable "$id" "$device"
         rm -rf "$bundle"
         env ${env_args[@]+"${env_args[@]}"} xcodebuild test-without-building -project "$TEST_PROJECT" -scheme "$scheme" \
-            -destination "id=$id" -derivedDataPath "$TEST_DERIVED_DATA" \
+            -destination "id=$id" -derivedDataPath "$(tests_derived_data "$device")" \
             -only-testing:"$scheme/$test" -resultBundlePath "$bundle" > "$logfile" 2>&1
         status=$?
         # A watch that dozed off between steps drops its Wi-Fi link, and one that locked makes the test
@@ -235,7 +247,6 @@ ui_test() {
         [[ $status -ne 0 ]] && grep -qE 'Timed out waiting for all destinations|Failed to initialize for UI testing' "$logfile" || break
         log "The $device was asleep or locked when the test started; retrying"
     done
-    local elapsed=$((SECONDS - started))
 
     # Notes the test printed for the report, e.g. the start time of a workout it saved.
     # Each note shows up twice (stdout and activity title), so drop repeats but keep the order.
@@ -243,19 +254,43 @@ ui_test() {
     if [[ -d "$bundle" ]]; then
         xcrun xcresulttool export attachments --path "$bundle" --output-path "$RUN_DIR/$name-attachments" >/dev/null 2>&1
     fi
+    return $status
+}
+
+# failure_reason <log> — why the test in the log failed, on one line.
+failure_reason() {
+    local reason
+    reason="$(grep -E 'error: -\[|: error: |XCTAssert|Timed out|failed \(' "$1" | grep -vE '^Testing failed|^ +t = ' | head -2 | sed -E 's/.*error: //; s/\|/\\|/g' | tr '\n' ' ')"
+    [[ -z "$reason" ]] && reason="$(grep -E 'xcodebuild: error|Unable to|isn.t|not connected|locked' "$1" | head -1 | sed 's/|/\\|/g')"
+    echo "${reason:-see $(basename "$1")}"
+}
+
+# ui_test [--informational] <phone|watch> <TestClass/testMethod> [KEY=VALUE ...] — runs one UI test on
+# one device as a step. An informational step's failure is reported but doesn't fail the run.
+ui_test() {
+    local informational=0
+    if [[ "$1" == "--informational" ]]; then informational=1; shift; fi
+    local device="$1" test="$2"; shift 2
+    local n
+    next_step; n="$STEP_NO"
+    local name="$n-$device-${test//\//-}"
+    log "Step $n: $device test $test"
+
+    local started=$SECONDS status
+    run_xctest "$device" "$test" "$name" "$@"
+    status=$?
+    local elapsed=$((SECONDS - started))
 
     if [[ $status -eq 0 ]]; then
         report "| $n | $device | \`$test\` | ✅ passed | ${elapsed}s |"
     else
-        local reason marker="❌ failed"
-        reason="$(grep -E 'error: -\[|: error: |XCTAssert|Timed out|failed \(' "$logfile" | grep -v '^Testing failed' | head -2 | sed -E 's/.*error: //; s/\|/\\|/g' | tr '\n' ' ')"
-        [[ -z "$reason" ]] && reason="$(grep -E 'xcodebuild: error|Unable to|isn.t|not connected|locked' "$logfile" | head -1 | sed 's/|/\\|/g')"
+        local marker="❌ failed"
         if [[ $informational -eq 1 ]]; then
             marker="ℹ️ failed (informational)"
         else
             FAILED_STEPS=$((FAILED_STEPS + 1))
         fi
-        report "| $n | $device | \`$test\` | $marker: ${reason:-see $name.log} | ${elapsed}s |"
+        report "| $n | $device | \`$test\` | $marker: $(failure_reason "$RUN_DIR/$name.log") | ${elapsed}s |"
     fi
     return $status
 }
@@ -269,7 +304,9 @@ app_action() {
     local result="✅ done"
     case "$action" in
         launch)
-            xcrun devicectl device process launch --device "$id" --terminate-existing "$bundle" > "$RUN_DIR/$n-$device-launch.log" 2>&1 \
+            local launch=(devicectl device process launch --device "$id" --terminate-existing "$bundle")
+            [[ $SIMULATOR -eq 1 ]] && launch=(simctl launch --terminate-running-process "$id" "$bundle")
+            xcrun "${launch[@]}" > "$RUN_DIR/$n-$device-launch.log" 2>&1 \
                 || result="❌ failed: see $n-$device-launch.log"
             ;;
         terminate|crash)
@@ -280,7 +317,7 @@ app_action() {
             pid="$(app_pid "$id" "$bundle")"
             if [[ -z "$pid" ]]; then
                 result="⚠️ the app wasn't running"
-            elif ! xcrun devicectl device process signal --device "$id" --pid "$pid" --signal "$signal" > "$RUN_DIR/$n-$device-$action.log" 2>&1; then
+            elif ! signal_app "$id" "$pid" "$signal" > "$RUN_DIR/$n-$device-$action.log" 2>&1; then
                 result="❌ failed: see $n-$device-$action.log"
             else
                 result="✅ sent $signal to pid $pid"
@@ -291,8 +328,18 @@ app_action() {
     report "| $n | $device | $action app | $result | |"
 }
 
+# signal_app <device> <pid> <signal>. A simulator's apps are processes of this Mac.
+signal_app() {
+    if [[ $SIMULATOR -eq 1 ]]; then
+        kill -s "${3#SIG}" "$2"
+    else
+        xcrun devicectl device process signal --device "$1" --pid "$2" --signal "$3"
+    fi
+}
+
 # The app's process id, found by its executable path (devicectl lists executables, not bundle ids).
 app_pid() {
+    if [[ $SIMULATOR -eq 1 ]]; then simulator_app_pid "$1" "$2"; return; fi
     local id="$1" bundle="$2" out="$RUN_DIR/processes.json" name=WorkoutApp
     [[ "$bundle" == "$WATCH_BUNDLE_ID" ]] && name="$WATCH_APP_NAME"
     xcrun devicectl device info processes --device "$id" --json-output "$out" >/dev/null 2>&1 || return 0
@@ -307,6 +354,15 @@ for p in json.load(open(sys.argv[1]))["result"].get("runningProcesses", []):
 PY
 }
 
+# list_app_files <device> <bundle id> <folder inside the app's data container>. Fails when there's no such folder.
+list_app_files() {
+    if [[ $SIMULATOR -eq 1 ]]; then
+        ls "$(simulator_app_folder "$1" "$2" "$3")"
+    else
+        xcrun devicectl device info files --device "$1" --domain-type appDataContainer --domain-identifier "$2" --subdirectory "$3"
+    fi
+}
+
 # pull_files <phone|watch> <folder inside the app's data container> [expect-empty] — lists and copies
 # the folder's .json files off the device. With expect-empty, any file left there fails the step.
 pull_files() {
@@ -317,10 +373,11 @@ pull_files() {
     mkdir -p "$dest"
     log "Step $n: list $source on the $device"
     local count=0 result
-    if xcrun devicectl device info files --device "$id" --domain-type appDataContainer --domain-identifier "$bundle" \
-        --subdirectory "$source" > "$dest/listing.txt" 2>&1; then
+    if list_app_files "$id" "$bundle" "$source" > "$dest/listing.txt" 2>&1; then
         count="$(grep -c '\.json' "$dest/listing.txt")"
-        if [[ "$count" -gt 0 ]]; then
+        if [[ "$count" -gt 0 && $SIMULATOR -eq 1 ]]; then
+            cp -R "$(simulator_app_folder "$id" "$bundle" "$source")/" "$dest"
+        elif [[ "$count" -gt 0 ]]; then
             xcrun devicectl device copy from --device "$id" --domain-type appDataContainer --domain-identifier "$bundle" \
                 --source "$source" --destination "$dest" >/dev/null 2>&1
         fi
@@ -342,7 +399,9 @@ screenshot() {
     next_step; n="$STEP_NO"
     if [[ "$device" == "phone" ]]; then id="$IPHONE_ID"; else id="$WATCH_ID"; fi
     local file="$RUN_DIR/$n-$device-$label.png"
-    if xcrun devicectl device capture screenshot --device "$id" --destination "$file" >/dev/null 2>&1; then
+    local capture=(devicectl device capture screenshot --device "$id" --destination "$file")
+    [[ $SIMULATOR -eq 1 ]] && capture=(simctl io "$id" screenshot "$file")
+    if xcrun "${capture[@]}" >/dev/null 2>&1; then
         report "| $n | $device | screenshot: $label | 📷 $(basename "$file") | |"
     else
         report "| $n | $device | screenshot: $label | ⚠️ capture failed | |"
@@ -365,6 +424,17 @@ pause_for() {
 TEMPLATE_ARG=()
 [[ -n "${TEMPLATE:-}" ]] && TEMPLATE_ARG=("TEMPLATE=$TEMPLATE")
 
+# arrival_test <what it checks> <ui_test arguments> — a check that a watch workout did or didn't reach the iPhone.
+# Skipped on simulators, which never deliver one.
+arrival_test() {
+    local what="$1"; shift
+    if [[ $SIMULATOR -eq 1 ]]; then
+        skip_step phone "$what" "simulators don't deliver watch workouts to the iPhone"
+    else
+        ui_test "$@"
+    fi
+}
+
 suite_smoke() {
     ui_test phone PhoneSmokeTests/testAppLaunches
     ui_test watch WatchSmokeTests/testAppLaunches
@@ -375,7 +445,7 @@ suite_watch_redesign() {
     # Discarding a short workout saves nothing and sends nothing. First, so no other workout from this run
     # started around the same time and could be mistaken for it.
     if ui_test watch RedesignedWatchWorkoutTests/testDiscardingAShortWorkoutSavesNothing ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
-        ui_test phone PhoneHistoryTests/testDiscardedWorkoutStaysOutOfSessions \
+        arrival_test "the discarded workout isn't in Sessions" phone PhoneHistoryTests/testDiscardedWorkoutStaysOutOfSessions \
             "TEMPLATE=$(note_value template)" "WORKOUT_START=$(note_value workout_start)"
     else
         skip_step phone "the discarded workout isn't in Sessions" "the watch step failed"
@@ -385,7 +455,7 @@ suite_watch_redesign() {
     if ui_test watch RedesignedWatchWorkoutTests/testEndingFromControlsKeepsLoggedSets ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
         # This branch's iPhone app is main's, which only lists sessions that match a Health workout
         # from the iPhone app's own source, so a miss here isn't a failure of the watch fixes.
-        ui_test --informational phone PhoneHistoryTests/testWatchSessionAppearsInHistory \
+        arrival_test "History shows the 2 sets" --informational phone PhoneHistoryTests/testWatchSessionAppearsInHistory \
             "TEMPLATE=$(note_value template)" "WORKOUT_START=$(note_value workout_start)" "EXPECTED_SETS=2" "SYNC_TIMEOUT=240"
     else
         skip_step phone "History shows the 2 sets" "the watch step failed"
@@ -563,12 +633,18 @@ needs_watch() {
 if [[ $LIST -eq 1 || -z "$SUITE" ]]; then
     echo "Suites:"
     for s in $SUITES; do printf '  %-28s %s\n' "$s" "$(describe_suite "$s")"; done
-    [[ -z "$SUITE" && $LIST -eq 0 ]] && echo && echo "Usage: $0 <suite> [--app <worktree>] [--no-install]"
+    [[ -z "$SUITE" && $LIST -eq 0 ]] && echo && echo "Usage: $0 <suite> [--app <worktree>] [--no-install | --simulator]"
     exit 0
 fi
 case " $SUITES " in *" $SUITE "*) ;; *) echo "Unknown suite '$SUITE'. Run with --list." >&2; exit 2 ;; esac
+if [[ $SIMULATOR -eq 1 ]]; then
+    refusal="$(simulator_refusal "$SUITE")"
+    [[ -z "$refusal" ]] || { echo "$SUITE needs real devices: it $refusal." >&2; exit 2; }
+    [[ $INSTALL -eq 1 ]] || { echo "--no-install doesn't go with --simulator: its simulators start empty." >&2; exit 2; }
+fi
 
 RUN_DIR="$SCRIPT_DIR/.results/$(date +%Y%m%d-%H%M%S)-$SUITE"
+[[ $SIMULATOR -eq 1 ]] && RUN_DIR="$RUN_DIR-simulator"
 mkdir -p "$RUN_DIR"
 REPORT="$RUN_DIR/report.md"
 report "# Device test run: $SUITE"
@@ -577,19 +653,26 @@ report "- **Started:** $(date '+%Y-%m-%d %H:%M:%S %Z')"
 report "- **Suite:** $(describe_suite "$SUITE")"
 report "- **Xcode:** ${DEVELOPER_DIR:-$(xcode-select -p)}"
 
-IPHONE_ID="${IPHONE_ID:-$(find_device iOS)}"
-needs_watch && WATCH_ID="${WATCH_ID:-$(find_device watchOS)}"
-[[ -n "$IPHONE_ID" ]] || fail_early "No paired physical iPhone found (xcrun devicectl list devices)."
-! needs_watch || [[ -n "$WATCH_ID" ]] || fail_early "No paired physical Apple Watch found (xcrun devicectl list devices)."
-report "- **iPhone:** $IPHONE_ID"
-needs_watch && report "- **Watch:** $WATCH_ID"
+if [[ $SIMULATOR -eq 1 ]]; then
+    make_simulators
+    build_for_simulators
+    set_up_simulator phone
+    needs_watch && set_up_simulator watch
+else
+    IPHONE_ID="${IPHONE_ID:-$(find_device iOS)}"
+    needs_watch && WATCH_ID="${WATCH_ID:-$(find_device watchOS)}"
+    [[ -n "$IPHONE_ID" ]] || fail_early "No paired physical iPhone found (xcrun devicectl list devices)."
+    ! needs_watch || [[ -n "$WATCH_ID" ]] || fail_early "No paired physical Apple Watch found (xcrun devicectl list devices)."
+    report "- **iPhone:** $IPHONE_ID"
+    needs_watch && report "- **Watch:** $WATCH_ID"
 
-log "Checking the devices are reachable and unlocked"
-require_reachable "$IPHONE_ID" iPhone
-needs_watch && require_reachable "$WATCH_ID" watch
+    log "Checking the devices are reachable and unlocked"
+    require_reachable "$IPHONE_ID" iPhone
+    needs_watch && require_reachable "$WATCH_ID" watch
 
-[[ $INSTALL -eq 1 ]] && build_and_install_apps
-build_tests
+    [[ $INSTALL -eq 1 ]] && build_and_install_apps
+    build_tests
+fi
 
 report ""
 report "| # | Device | Step | Result | Time |"
@@ -599,8 +682,12 @@ report "|---|---|---|---|---|"
 report ""
 report "## Workouts this run started"
 report ""
-report "Each is in Apple Health if it got as far as being ended; the outcomes below say how each one ended."
-report "Delete them in the Fitness or Health app if you don't want them. The tests never delete anything."
+if [[ $SIMULATOR -eq 1 ]]; then
+    report "They were only ever on the simulators, which are deleted at the end of the run."
+else
+    report "Each is in Apple Health if it got as far as being ended; the outcomes below say how each one ended."
+    report "Delete them in the Fitness or Health app if you don't want them. The tests never delete anything."
+fi
 report ""
 started="$(cat "$RUN_DIR"/*.notes 2>/dev/null | grep -E '^(health_workout|workout_outcome)=' | cut -d= -f2-)"
 if [[ -n "$started" ]]; then

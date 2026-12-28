@@ -60,6 +60,10 @@ final class RedesignedWatchWorkoutTests: XCTestCase {
         guard atList else { throw failure("Discard didn't return to the workout list", app: watch.app) }
         attachScreenshot("After discarding")
 
+        #if targetEnvironment(simulator)
+        // Health takes a few seconds to end the session there, and gives it back to an app that starts before that.
+        idle(10)
+        #endif
         // Starting fresh offers the logged set again if it was still saved, which this treats as a failure.
         try watch.launchToTemplateList()
         RunReport.note("discarded_sets", "1")

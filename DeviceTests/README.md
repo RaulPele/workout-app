@@ -1,7 +1,8 @@
-# On-device tests
+# Device tests
 
-UI tests that drive the real iPhone and Apple Watch, for fixes that only show up on hardware: HealthKit
-sessions, WatchConnectivity transfers, crash recovery, rest timers.
+UI tests that drive the iPhone and Apple Watch apps through whole workouts: HealthKit sessions, crash recovery,
+rest timers, WatchConnectivity transfers. Run them on simulators first, and on the real devices only for what
+simulators can't check.
 
 `DeviceTests.xcodeproj` is separate from the app project on purpose. Its two UI test targets launch the
 **installed** apps by bundle ID, so the same tests run against any branch's build. Branches don't need any
@@ -13,8 +14,46 @@ test code merged in.
 | `WatchUITests/` | Watch tests: `RedesignedWatchWorkoutTests` for workouts, `WatchSyncTests` for what the watch and iPhone exchange. Both use the `RedesignedWatchApp` driver. |
 | `Shared/` | Helpers compiled into both targets |
 | `run-device-tests.sh` | Builds a branch, installs it on both devices, runs a suite, writes a report |
+| `simulators.sh` | The `--simulator` part of the script |
 
-## Before a run
+## On simulators
+
+```bash
+DeviceTests/run-device-tests.sh phone-workout --simulator --app <checkout of the branch to test>
+```
+
+`--simulator` makes a new iPhone 17 and a 40 mm Apple Watch SE 3, allows Health access, adds the sample
+workouts from the developer screen, runs the suite and deletes the simulators again. Nobody has to be there,
+and nothing lands in your own Health data. The branch's app has to open without signing in, because the setup
+can't sign in with Apple.
+
+A workout suite takes about 15 minutes, and longer when the Mac is busy with other builds: a new simulator is slow
+the first time it starts. Do one run at a time on the whole Mac, whatever the checkout: with two, the apps can get
+stuck on their loading screen until the setup gives up.
+
+| Suite | On simulators |
+|---|---|
+| `smoke`, `phone-workout` | Everything |
+| `watch-redesign` | Everything but the two checks of what reached the iPhone, which are skipped |
+| `sessions-without-healthkit`, `sync-reliability` | No: a simulated watch reports a finished workout as delivered, but the iPhone app never gets it |
+| `phone-rest-alert` | No: someone has to lock the iPhone |
+
+**Suites with a watch need `SIM_OS=27.0` while 27.3 is the newest version installed.** Paired simulators on 27.3 can't
+connect: the watch never gets the workouts, and the setup stops with "The watch has no workout templates" (3 of 3 runs
+on 2026-12-29; 26.5 and 27.0 work). Suites with only the iPhone run on 27.3.
+
+```bash
+SIM_OS=27.0 DeviceTests/run-device-tests.sh watch-redesign --simulator --app <checkout of the branch to test>
+```
+
+`SIM_IPHONE` and `SIM_WATCH` pick other models, e.g. `SIM_WATCH="Apple Watch Ultra 3 (49mm)"`, and `SIM_OS=26.5`
+another version than the newest installed one. `SimulatorSetupTests` goes through the system's Health screens, which
+change between versions (iOS 27 asks more than 26.5), so look there first when the setup fails on a new one.
+
+What needs the real devices: everything the watch sends to the iPhone, the locked screen, haptics, real heart
+rates, and a watch that dozes off.
+
+## Before a run on real devices
 
 These need a person once; the tests never do them:
 
@@ -75,6 +114,7 @@ Each run writes `DeviceTests/.results/<timestamp>-<suite>/` (gitignored):
 
 ## Writing more tests
 
+- **Simulators:** `SimulatorSetupTests` in each target gets a new simulator ready. A step that needs a watch workout to reach the iPhone goes through `arrival_test` in the script, which skips it on simulators.
 - **Launching:** launch apps with `XCUIApplication(bundleIdentifier:)`. Use `activate()` instead of `launch()` when the test must not kill a running instance.
 - **Reading the screen:** read it with `app.screen()`, one snapshot per check; every query on the watch is a slow round trip. On the watch, look for identifiers, not wording: `screen.has(id:)`, `app.buttonOnScreen(id:)`. They live in the app's `Hearth/WatchAccessibilityID.swift`, which `WatchUITests` compiles too, so a renamed one doesn't build. The iPhone's workout screens do the same with `PhoneWorkoutAccessibilityID.swift`.
 - **Failing:** throw `failure("…", app:)`, which attaches a screenshot and the element tree.
