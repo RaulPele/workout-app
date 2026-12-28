@@ -63,8 +63,9 @@ struct WorkoutExerciseItem: Identifiable, Equatable {
 
     /// "4 sets · 8, 8, 7, 6 reps" for body weight, where the best set says little.
     private static func freestyleDoneDetail(_ sets: [PerformedSet]) -> String {
-        guard sets.count > 1, sets.allSatisfy({ $0.weight == 0 }) else { return doneDetail(sets) }
-        return "\(setsText(sets.count)) · \(sets.map { "\($0.reps)" }.joined(separator: ", ")) reps"
+        guard sets.allSatisfy({ $0.weight == 0 }) else { return doneDetail(sets) }
+        let reps = sets.map { "\($0.reps)" }.joined(separator: ", ")
+        return "\(setsText(sets.count)) · \(reps) \(reps == "1" ? "rep" : "reps")"
     }
 
     private static func plannedItems(progress: WorkoutProgress, stats: WorkoutStats?) -> [WorkoutExerciseItem] {

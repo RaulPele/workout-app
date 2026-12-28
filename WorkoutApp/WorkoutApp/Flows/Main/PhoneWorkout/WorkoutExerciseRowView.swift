@@ -61,6 +61,7 @@ struct WorkoutExerciseRowView: View {
                             .labelStyle(.iconOnly)
                             .appFont(.headline)
                             .foregroundStyle(.danger)
+                            .padding(10)
                             .frame(minWidth: 44, minHeight: 44)
                             .background(Color.surfaceRaised, in: .circle)
                             .contentShape(.circle)
