@@ -59,9 +59,10 @@ struct SessionDetailView: View {
         .toolbar(removing: .title)
         .toolbar {
             if viewModel.showsShare {
+                // Never disabled, though the stats arrive just after the screen: the bar only
+                // redraws a button after the push, so it would stay grey while it already works.
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Share workout", systemImage: "square.and.arrow.up", action: viewModel.handleShareTapped)
-                        .disabled(!viewModel.canShare)
                 }
             }
         }

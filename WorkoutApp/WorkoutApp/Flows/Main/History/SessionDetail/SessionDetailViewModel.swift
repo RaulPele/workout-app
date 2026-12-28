@@ -25,10 +25,10 @@ final class SessionDetailViewModel {
     private(set) var heartRate: SessionHeartRate = .loading
     /// The share screen, while it's open.
     var share: ShareWorkoutViewModel?
-    private(set) var latestStats: WorkoutStats?
 
     @ObservationIgnored private let statsService: any WorkoutStatsServiceProtocol
     @ObservationIgnored private let heartRateProvider: any HeartRateProvider
+    @ObservationIgnored private var latestStats: WorkoutStats?
     @ObservationIgnored private var outfit = DragonOutfit()
     @ObservationIgnored private weak var navigationManager: WorkoutSessionsNavigationManager?
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
@@ -62,11 +62,6 @@ final class SessionDetailViewModel {
     /// Whether there's anything to put on a card.
     var showsShare: Bool {
         session.isShareable
-    }
-
-    /// The card needs the stats, which arrive just after the screen.
-    var canShare: Bool {
-        latestStats != nil
     }
 
     // MARK: - Initializers
@@ -106,6 +101,7 @@ final class SessionDetailViewModel {
         navigationManager?.push(ExerciseDetailRoute(definition: item.definition))
     }
 
+    /// Does nothing until the stats arrive, just after the screen: the card needs them.
     func handleShareTapped() {
         guard let latestStats, let card = ShareCardContent(session: session, stats: latestStats, outfit: outfit) else { return }
         share = ShareWorkoutViewModel(content: card) { [weak self] in
