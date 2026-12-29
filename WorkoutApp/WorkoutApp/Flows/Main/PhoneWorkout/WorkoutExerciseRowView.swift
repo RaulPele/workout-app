@@ -57,15 +57,17 @@ struct WorkoutExerciseRowView: View {
                             .accessibilityLabel("Do \(item.exercise.name) now")
                     }
                     if let onRemove {
-                        Button("Remove \(item.exercise.name)", systemImage: "trash", action: onRemove)
-                            .labelStyle(.iconOnly)
-                            .appFont(.headline)
-                            .foregroundStyle(.danger)
-                            .padding(10)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .background(Color.surfaceRaised, in: .circle)
-                            .contentShape(.circle)
-                            .buttonStyle(.plain)
+                        Button(action: onRemove) {
+                            Label("Remove \(item.exercise.name)", systemImage: "trash")
+                                .labelStyle(.iconOnly)
+                                .appFont(.headline)
+                                .foregroundStyle(.danger)
+                                .padding(10)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .background(Color.surfaceRaised, in: .circle)
+                                .contentShape(.circle)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }

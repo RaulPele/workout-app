@@ -164,7 +164,10 @@ struct PhoneWorkoutDriver {
 
     /// Taps − or + of the weight or the reps. Unfocused, each is one element, so it goes by position.
     func step(_ id: String, up: Bool) {
-        element(id).coordinate(withNormalizedOffset: CGVector(dx: up ? 0.86 : 0.14, dy: 0.5)).tap()
+        element(id)
+            .coordinate(withNormalizedOffset: CGVector(dx: up ? 0.86 : 0.14, dy: 0.5))
+            .withOffset(CGVector(dx: 0, dy: 18))
+            .tap()
     }
 
     /// Logs the set, by the number it has in the whole workout, and waits until it counts.
@@ -246,11 +249,12 @@ struct PhoneWorkoutDriver {
         let picked = test.waitUntil(timeout: Timeout.ui * 2, pollEvery: 0.3) {
             guard let current = self.seconds(in: ID.restTime) else { return false }
             if current != seconds {
-                // By the distance from the edge: the card is as wide as the iPhone, also a sideways one.
+                // By the distance from the edge: the card is as wide as the iPhone, also a sideways one. Below
+                // the icon, because the whole circle has to take taps.
                 let isUp = current < seconds
                 element(ID.restTime)
                     .coordinate(withNormalizedOffset: CGVector(dx: isUp ? 1 : 0, dy: 0.5))
-                    .withOffset(CGVector(dx: isUp ? -48 : 48, dy: 0))
+                    .withOffset(CGVector(dx: isUp ? -48 : 48, dy: 18))
                     .tap()
             }
             return current == seconds

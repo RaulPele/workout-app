@@ -21,15 +21,18 @@ struct LogStepButton: View {
 
     // MARK: - Body
     var body: some View {
-        Button(title, systemImage: systemImage, action: action)
-            .labelStyle(.iconOnly)
-            .appFont(.title)
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .foregroundStyle(isEnabled ? .textPrimary : .textDisabled)
-            .frame(width: size, height: size)
-            .background(Color.track, in: .circle)
-            .contentShape(.circle)
-            .buttonStyle(.plain)
-            .buttonRepeatBehavior(.enabled)
+        Button(action: action) {
+            // The circle is part of the label: around the button, only the icon would take taps.
+            Label(title, systemImage: systemImage)
+                .labelStyle(.iconOnly)
+                .appFont(.title)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .foregroundStyle(isEnabled ? .textPrimary : .textDisabled)
+                .frame(width: size, height: size)
+                .background(Color.track, in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .buttonRepeatBehavior(.enabled)
     }
 }
