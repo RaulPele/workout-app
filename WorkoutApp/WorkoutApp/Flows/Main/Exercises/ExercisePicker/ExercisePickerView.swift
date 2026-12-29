@@ -8,7 +8,7 @@
 import SwiftUI
 
 // MARK: - ExercisePickerView
-/// Pick several library exercises at once to add to a workout.
+/// Pick several exercises at once to add to a workout, from the user's own and the built-in ones.
 /// Pushed inside the workout editor: Back leaves without adding, the bottom bar adds the selection.
 struct ExercisePickerView: View {
 
@@ -26,70 +26,26 @@ struct ExercisePickerView: View {
 
     // MARK: - Body
     var body: some View {
-        Group {
-            if viewModel.isLibraryEmpty {
-                EmptyStateView(
-                    title: "Your library is empty",
-                    message: "Create an exercise to add it to this workout.",
-                    systemImage: "figure.strengthtraining.traditional",
-                    actionTitle: "New Exercise",
-                    action: { viewModel.isCreatingExercise = true }
+        ExerciseListScrollView(list: viewModel.list) {
+            ExerciseListSectionsView(sections: viewModel.list.sections) { item, _ in
+                ExercisePickerRowView(
+                    item: item,
+                    accessory: viewModel.accessory(for: item.definition),
+                    onToggle: viewModel.canPick(item.definition) ? { viewModel.toggle(item.definition) } : nil
                 )
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        SearchField(prompt: "Search exercises", text: $viewModel.searchText)
-                            .padding(.horizontal, 20)
-
-                        if viewModel.availableMuscles.count > 1 {
-                            MuscleFilterBarView(muscles: viewModel.availableMuscles, selection: $viewModel.selectedMuscle)
-                        }
-
-                        VStack(spacing: 14) {
-                            DashedActionCard(title: "New Exercise", cornerRadius: CardStyle.compactCornerRadius) {
-                                viewModel.isCreatingExercise = true
-                            }
-
-                            if !viewModel.filteredDefinitions.isEmpty {
-                                RowsCardView(items: viewModel.filteredDefinitions) { definition in
-                                    let row = ExerciseRowView(
-                                        definition: definition,
-                                        accessory: viewModel.accessory(for: definition),
-                                        minHeight: 60
-                                    )
-                                    if viewModel.canPick(definition) {
-                                        Button {
-                                            viewModel.toggle(definition)
-                                        } label: {
-                                            row
-                                        }
-                                        .buttonStyle(.plain)
-                                        .accessibilityIdentifier(PhoneWorkoutAccessibilityID.pickerRow)
-                                    } else {
-                                        row
-                                    }
-                                }
-                            } else if viewModel.showsNoResults {
-                                EmptyStateView(
-                                    title: viewModel.noResultsTitle,
-                                    message: "Check the spelling or try another muscle.",
-                                    systemImage: "magnifyingglass"
-                                )
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                    }
-                    .padding(.top, 8)
-                    .padding(.bottom, 16)
-                }
-                .scrollDismissesKeyboard(.immediately)
             }
+        } onCreate: { name in
+            viewModel.handleCreateTapped(name: name)
         }
-        .background(Color.appBackground)
         .navigationTitle("Add Exercises")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("New Exercise", systemImage: "plus", action: viewModel.handleNewExerciseTapped)
+            }
+        }
         .safeAreaInset(edge: .bottom) {
-            if !viewModel.selectedIds.isEmpty {
+            if !viewModel.selectedDefinitions.isEmpty {
                 BottomActionBar(title: viewModel.addButtonTitle) {
                     onAdd(viewModel.selectedDefinitions)
                     dismiss()
@@ -97,10 +53,10 @@ struct ExercisePickerView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.snappy, value: viewModel.selectedIds.isEmpty)
-        .sensoryFeedback(.selection, trigger: viewModel.selectedIds)
-        .fullScreenCover(isPresented: $viewModel.isCreatingExercise) {
-            ExerciseEditorScreen(onSaved: viewModel.handleCreated)
+        .animation(.snappy, value: viewModel.selectedDefinitions.isEmpty)
+        .sensoryFeedback(.selection, trigger: viewModel.selectedDefinitions.count)
+        .fullScreenCover(item: $viewModel.newExercise) { newExercise in
+            ExerciseEditorScreen(newName: newExercise.name, onSaved: viewModel.handleCreated)
         }
         .task {
             await viewModel.load()
@@ -113,8 +69,9 @@ struct ExercisePickerView: View {
     NavigationStack {
         ExercisePickerView(
             viewModel: ExercisePickerViewModel(
-                libraryRepository: MockedUserExerciseLibraryRepository(seed: [.mockedBBBenchPress, .mockedBBSquats, .mockedPullUp]),
-                definitionIdsInWorkout: [ExerciseDefinition.mockedBBSquats.id]
+                libraryRepository: MockedUserExerciseLibraryRepository(seed: [.mockedPullUp]),
+                catalogRepository: ExerciseCatalogRepository(),
+                definitionIdsInWorkout: [ExerciseDefinition.mockedPullUp.id]
             ),
             onAdd: { _ in }
         )

@@ -29,7 +29,11 @@ actor ExerciseCatalogRepository: ExerciseCatalogRepositoryProtocol {
     func catalog() async throws -> ExerciseCatalog {
         if let loadedCatalog { return loadedCatalog }
 
-        let exercises = try decode([ExerciseDefinition].self, from: "ExerciseCatalog")
+        // The names people use, by exercise id. An empty file brings back the data's own names.
+        let friendlyNames = try decode([String: String].self, from: "FriendlyExerciseNames")
+        let originals = try decode([ExerciseDefinition].self, from: "ExerciseCatalog")
+        let exercises = originals
+            .map { original in friendlyNames[original.id].map(original.renamed) ?? original }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         // Grouped by main muscle, to make the file easier to go through.
         let wellKnownIDs = try Set(decode([String: [String]].self, from: "WellKnownExercises").values.joined())
@@ -38,7 +42,11 @@ actor ExerciseCatalogRepository: ExerciseCatalogRepositoryProtocol {
         let catalog = ExerciseCatalog(
             exercises: exercises,
             wellKnownExercises: exercises.filter { wellKnownIDs.contains($0.id) },
-            marks: marks
+            marks: marks,
+            originalNames: Dictionary(
+                originals.filter { friendlyNames[$0.id] != nil }.map { ($0.id, $0.name) },
+                uniquingKeysWith: { first, _ in first }
+            )
         )
         logger.info("Loaded \(catalog.exercises.count) exercises, \(catalog.wellKnownExercises.count) well-known")
         loadedCatalog = catalog
@@ -64,7 +72,8 @@ class MockedExerciseCatalogRepository: ExerciseCatalogRepositoryProtocol {
             marks: [
                 ExerciseDefinition.mockedBBBenchPress.id: .mockedBBBenchPress,
                 ExerciseDefinition.mockedBBSquats.id: .mockedBBSquats
-            ]
+            ],
+            originalNames: [:]
         )
     }
 }

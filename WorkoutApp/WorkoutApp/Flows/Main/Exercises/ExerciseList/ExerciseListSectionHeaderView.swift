@@ -1,5 +1,5 @@
 //
-//  ExerciseLibrarySectionHeaderView.swift
+//  ExerciseListSectionHeaderView.swift
 //  WorkoutApp
 //
 //  Created by Raul Pele on 18.12.2026.
@@ -7,9 +7,9 @@
 
 import SwiftUI
 
-// MARK: - ExerciseLibrarySectionHeaderView
+// MARK: - ExerciseListSectionHeaderView
 /// The small uppercase label over a group of library rows: "RECENTLY TRAINED", "CHEST".
-struct ExerciseLibrarySectionHeaderView: View {
+struct ExerciseListSectionHeaderView: View {
 
     // MARK: - Properties
     let title: String

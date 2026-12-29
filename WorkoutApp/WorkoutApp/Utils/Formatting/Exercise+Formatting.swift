@@ -24,7 +24,13 @@ extension ExerciseDefinition {
 
     /// Muscles and equipment, e.g. "Chest, Triceps · Barbell". `nil` when neither is set.
     var detailSummary: String? {
-        let muscles = primaryMuscles.map(\.displayName).joined(separator: ", ")
+        detailSummary(listedUnder: nil)
+    }
+
+    /// The summary for a row that's listed under one of its muscles, e.g. "Barbell" under "Chest".
+    /// `nil` when nothing is left to say.
+    func detailSummary(listedUnder muscle: MuscleGroup?) -> String? {
+        let muscles = primaryMuscles.filter { $0 != muscle }.map(\.displayName).joined(separator: ", ")
         let parts = [muscles.isEmpty ? nil : muscles, equipment?.displayName].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

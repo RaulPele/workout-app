@@ -24,21 +24,30 @@ struct FilterChipBarView<Option: Hashable>: View {
 
     // MARK: - Body
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ChipView(title: allTitle, isSelected: selection == nil, style: .filter, unselectedBackground: .surface) {
-                    selection = nil
-                }
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ChipView(title: allTitle, isSelected: selection == nil, style: .filter, unselectedBackground: .surface) {
+                        selection = nil
+                    }
 
-                ForEach(options, id: \.self) { option in
-                    ChipView(title: title(option), isSelected: selection == option, style: .filter, unselectedBackground: .surface) {
-                        selection = selection == option ? nil : option
+                    ForEach(options, id: \.self) { option in
+                        ChipView(title: title(option), isSelected: selection == option, style: .filter, unselectedBackground: .surface) {
+                            selection = selection == option ? nil : option
+                        }
                     }
                 }
             }
+            .contentMargins(.horizontal, 20, for: .scrollContent)
+            .scrollIndicators(.hidden)
+            // The filter can also be picked elsewhere, such as from "See all".
+            .onChange(of: selection) { _, selection in
+                guard let selection else { return }
+                withAnimation(.snappy) {
+                    proxy.scrollTo(selection)
+                }
+            }
         }
-        .contentMargins(.horizontal, 20, for: .scrollContent)
-        .scrollIndicators(.hidden)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(accessibilityLabel)
     }

@@ -21,6 +21,26 @@ struct ExerciseDefinition: Identifiable, Codable, Hashable {
     let images: [String]
 }
 
+// MARK: - Renaming
+extension ExerciseDefinition {
+    /// The same exercise under another name.
+    func renamed(_ name: String) -> ExerciseDefinition {
+        ExerciseDefinition(
+            id: id,
+            name: name,
+            force: force,
+            level: level,
+            mechanic: mechanic,
+            equipment: equipment,
+            primaryMuscles: primaryMuscles,
+            secondaryMuscles: secondaryMuscles,
+            instructions: instructions,
+            category: category,
+            images: images
+        )
+    }
+}
+
 // MARK: - Legacy Support
 extension ExerciseDefinition {
     static func legacy(name: String) -> ExerciseDefinition {

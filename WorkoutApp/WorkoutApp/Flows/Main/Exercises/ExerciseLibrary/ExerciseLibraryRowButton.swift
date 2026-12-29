@@ -54,18 +54,24 @@ struct ExerciseLibraryRowButton<Label: View>: View {
     }
 }
 
-// MARK: - Library Exercise Row
+// MARK: - ExerciseRowView
 extension ExerciseLibraryRowButton where Label == ExerciseRowView {
 
-    /// The plain library row: name, muscles and equipment.
+    /// The plain row: name, muscles and equipment. Only the user's own exercises can be edited and deleted.
     init(
-        definition: ExerciseDefinition,
+        item: ExerciseListItem,
+        listedMuscle: MuscleGroup?,
         onOpen: @escaping () -> Void,
         onEdit: @escaping () -> Void,
         onDelete: @escaping () -> Void
     ) {
-        self.init(onOpen: onOpen, onEdit: onEdit, onDelete: onDelete) {
-            ExerciseRowView(definition: definition)
+        self.init(onOpen: onOpen, onEdit: item.isYours ? onEdit : nil, onDelete: item.isYours ? onDelete : nil) {
+            ExerciseRowView(
+                definition: item.definition,
+                isYours: item.isYours,
+                listedMuscle: listedMuscle,
+                accessory: .chevron
+            )
         }
     }
 }

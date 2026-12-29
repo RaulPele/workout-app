@@ -27,6 +27,7 @@ final class ExerciseEditorViewModel {
     let isEditing: Bool
 
     @ObservationIgnored private let original: ExerciseDefinition?
+    @ObservationIgnored private let initialName: String
     @ObservationIgnored private let libraryRepository: any UserExerciseLibraryRepositoryProtocol
     @ObservationIgnored private let workoutRepository: any WorkoutRepository
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
@@ -51,7 +52,7 @@ final class ExerciseEditorViewModel {
     }
 
     var hasChanges: Bool {
-        trimmedName != (original?.name ?? "")
+        trimmedName != initialName
             || muscles != Set(original?.primaryMuscles ?? [])
             || equipment != original?.equipment
     }
@@ -75,13 +76,15 @@ final class ExerciseEditorViewModel {
     init(
         libraryRepository: any UserExerciseLibraryRepositoryProtocol,
         workoutRepository: any WorkoutRepository,
-        definition: ExerciseDefinition? = nil
+        definition: ExerciseDefinition? = nil,
+        newName: String = ""
     ) {
         self.libraryRepository = libraryRepository
         self.workoutRepository = workoutRepository
         self.original = definition
         self.isEditing = definition != nil
-        self.name = definition?.name ?? ""
+        self.initialName = definition?.name ?? newName
+        self.name = initialName
         self.muscles = Set(definition?.primaryMuscles ?? [])
         self.equipment = definition?.equipment
         subscribeToLibrary()

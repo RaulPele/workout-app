@@ -21,7 +21,7 @@ struct RecentlyTrainedRowView: View {
     @ScaledMetric(relativeTo: .headline) private var valueWidth: CGFloat = 58
 
     private var summary: String {
-        exercise.definition.detailSummary ?? "No muscles or equipment"
+        ExerciseDetailLineView.text(for: exercise.definition, isYours: exercise.isYours)
     }
 
     // MARK: - Body
@@ -32,9 +32,7 @@ struct RecentlyTrainedRowView: View {
                     .appFont(.headline)
                     .foregroundStyle(.textPrimary)
 
-                Text(summary)
-                    .appFont(.caption)
-                    .foregroundStyle(.textSecondary)
+                ExerciseDetailLineView(definition: exercise.definition, isYours: exercise.isYours)
 
                 if dynamicTypeSize.isAccessibilitySize {
                     Text("\(exercise.valueLabel) \(exercise.valueText)")
@@ -87,7 +85,7 @@ struct RecentlyTrainedRowView: View {
 #Preview {
     let stats = WorkoutStats(sessions: SampleHistory.preview.sessions)
     let exercises = stats.exerciseHistories.prefix(4).map {
-        RecentlyTrainedExercise(history: $0, libraryDefinition: nil)
+        RecentlyTrainedExercise(history: $0, item: nil)
     }
 
     RowsCardView(items: exercises) { exercise in

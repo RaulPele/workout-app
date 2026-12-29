@@ -25,6 +25,7 @@ struct ExercisePickerScreen: View {
         ExercisePickerView(
             viewModel: ExercisePickerViewModel(
                 libraryRepository: dependencyContainer.userExerciseLibraryRepository,
+                catalogRepository: dependencyContainer.exerciseCatalogRepository,
                 definitionIdsInWorkout: definitionIdsInWorkout,
                 allowsRepeats: allowsRepeats
             ),
