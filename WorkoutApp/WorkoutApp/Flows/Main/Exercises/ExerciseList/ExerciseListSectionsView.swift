@@ -36,8 +36,13 @@ struct ExerciseListSectionsView<Row: View>: View {
             }
 
             if let seeAll = section.seeAll {
-                ExerciseListSeeAllRowView(seeAll: seeAll) { onSeeAll(seeAll.muscle) }
-                    .rowsCardSegment(isFirst: false, isLast: true)
+                ExerciseListSeeAllRowView(
+                    count: seeAll.count,
+                    spokenTitle: "See all \(seeAll.count) \(seeAll.muscle.displayName) exercises"
+                ) {
+                    onSeeAll(seeAll.muscle)
+                }
+                .rowsCardSegment(isFirst: false, isLast: true)
             }
         }
     }

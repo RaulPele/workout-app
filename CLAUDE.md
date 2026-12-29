@@ -50,6 +50,8 @@ There are no unit test targets, linters, or CI pipelines configured. On-device U
 | Exercises that come with the app | `WorkoutApp/WorkoutApp/DataLayer/ExerciseCatalog/` |
 | Screen flows | `WorkoutApp/WorkoutApp/Flows/` |
 | Rules that suggest a workout | `WorkoutApp/WorkoutApp/Services/WorkoutBuilder/` |
+| Suggest a Workout screens | `WorkoutApp/WorkoutApp/Flows/Main/WorkoutTemplates/SuggestWorkout/` |
+| Exercise list, shared by the picker and the Exercises tab | `WorkoutApp/WorkoutApp/Flows/Main/Exercises/ExerciseList/` |
 | Running workout, shared by both apps | `WorkoutApp/WorkoutApp/Services/ActiveWorkout/` |
 | Shared UI components | `WorkoutApp/WorkoutApp/Reusables/` |
 | Navigation infrastructure | `WorkoutApp/WorkoutApp/Utils/Navigation/` |

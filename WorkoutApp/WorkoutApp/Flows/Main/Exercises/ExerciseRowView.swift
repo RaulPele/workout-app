@@ -16,6 +16,8 @@ struct ExerciseRowView: View {
         case none
         /// Opens something.
         case chevron
+        /// Takes another exercise's place.
+        case swap
         /// A round checkbox, for picking several exercises.
         case selection(isSelected: Bool)
         /// Already in the workout being edited: dimmed, with an "In workout" tag.

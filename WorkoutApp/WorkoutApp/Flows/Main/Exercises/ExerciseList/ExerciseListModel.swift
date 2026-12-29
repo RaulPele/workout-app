@@ -40,6 +40,8 @@ final class ExerciseListModel {
     /// `nil` while there's something to show, or nothing has loaded yet.
     private(set) var emptyState: ExerciseListEmptyState?
     private(set) var hasLoaded = false
+    /// What the user said they have for suggested workouts. `nil` until they've been asked.
+    private(set) var myEquipment: Set<TrainingEquipment>?
 
     /// Called after `items` changed.
     @ObservationIgnored var onItemsChanged: () -> Void = {}
@@ -47,6 +49,7 @@ final class ExerciseListModel {
     @ObservationIgnored private let style: Style
     @ObservationIgnored private let libraryRepository: any UserExerciseLibraryRepositoryProtocol
     @ObservationIgnored private let catalogRepository: any ExerciseCatalogRepositoryProtocol
+    @ObservationIgnored private let preferencesStore: any WorkoutPreferencesStoreProtocol
     @ObservationIgnored private var ownDefinitions: [ExerciseDefinition] = []
     @ObservationIgnored private var catalog: ExerciseCatalog?
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
@@ -70,17 +73,20 @@ final class ExerciseListModel {
     init(
         style: Style,
         libraryRepository: any UserExerciseLibraryRepositoryProtocol,
-        catalogRepository: any ExerciseCatalogRepositoryProtocol
+        catalogRepository: any ExerciseCatalogRepositoryProtocol,
+        preferencesStore: any WorkoutPreferencesStoreProtocol
     ) {
         self.style = style
         self.libraryRepository = libraryRepository
         self.catalogRepository = catalogRepository
+        self.preferencesStore = preferencesStore
         subscribeToLibrary()
     }
 
     // MARK: - Public Methods
     /// Loads both lists. If one fails, the other still shows.
     func load() async throws {
+        updateMyEquipment()
         let own = await Result { try await libraryRepository.loadData() }
         let builtIn = await Result { try await catalogRepository.catalog() }
         catalog = (try? builtIn.get()) ?? catalog
@@ -100,6 +106,14 @@ final class ExerciseListModel {
                 self?.updateItems()
             }
             .store(in: &cancellables)
+    }
+
+    /// It can have changed since the last time the list appeared.
+    private func updateMyEquipment() {
+        myEquipment = preferencesStore.preferences.equipment?.equipment
+        if case .mine = filter.equipment {
+            filter.equipment = myEquipment.map(ExerciseListEquipment.mine) ?? .any
+        }
     }
 
     private func updateItems() {

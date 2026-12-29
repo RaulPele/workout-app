@@ -8,7 +8,7 @@
 import SwiftUI
 
 // MARK: - WorkoutTemplateEditorScreen
-/// Resolves dependencies from the environment and shows the workout editor.
+/// Resolves dependencies from the environment and shows the workout editor, with its own navigation stack.
 /// Present it with `fullScreenCover`: building a workout is a long, multistep task.
 struct WorkoutTemplateEditorScreen: View {
 
@@ -16,16 +16,16 @@ struct WorkoutTemplateEditorScreen: View {
     @Environment(\.dependencyContainer) private var dependencyContainer
 
     var workout: Workout?
-    var onSaved: () -> Void = {}
 
     // MARK: - Body
     var body: some View {
-        WorkoutTemplateEditorView(
-            viewModel: WorkoutTemplateEditorViewModel(
-                workoutRepository: dependencyContainer.workoutTemplateRepository,
-                workout: workout
-            ),
-            onSaved: onSaved
-        )
+        NavigationStack {
+            WorkoutTemplateEditorView(
+                viewModel: WorkoutTemplateEditorViewModel(
+                    workoutRepository: dependencyContainer.workoutTemplateRepository,
+                    source: workout.map(WorkoutEditorSource.saved) ?? .empty
+                )
+            )
+        }
     }
 }

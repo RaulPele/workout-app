@@ -8,7 +8,7 @@
 import SwiftUI
 
 // MARK: - ExercisePickerView
-/// Pick several exercises at once to add to a workout, from the user's own and the built-in ones.
+/// Pick several exercises at once to add to a workout, or one to swap for, from the user's own and the built-in ones.
 /// Pushed inside the workout editor: Back leaves without adding, the bottom bar adds the selection.
 struct ExercisePickerView: View {
 
@@ -31,13 +31,13 @@ struct ExercisePickerView: View {
                 ExercisePickerRowView(
                     item: item,
                     accessory: viewModel.accessory(for: item.definition),
-                    onToggle: viewModel.canPick(item.definition) ? { viewModel.toggle(item.definition) } : nil
+                    onPick: viewModel.canPick(item.definition) ? { pick(item.definition) } : nil
                 )
             }
         } onCreate: { name in
             viewModel.handleCreateTapped(name: name)
         }
-        .navigationTitle("Add Exercises")
+        .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -56,10 +56,25 @@ struct ExercisePickerView: View {
         .animation(.snappy, value: viewModel.selectedDefinitions.isEmpty)
         .sensoryFeedback(.selection, trigger: viewModel.selectedDefinitions.count)
         .fullScreenCover(item: $viewModel.newExercise) { newExercise in
-            ExerciseEditorScreen(newName: newExercise.name, onSaved: viewModel.handleCreated)
+            ExerciseEditorScreen(newName: newExercise.name, onSaved: handleCreated)
         }
         .task {
             await viewModel.load()
+        }
+    }
+
+    // MARK: - Private Methods
+    private func pick(_ definition: ExerciseDefinition) {
+        switch viewModel.purpose {
+        case .add: viewModel.toggle(definition)
+        case .swap: onAdd([definition])
+        }
+    }
+
+    private func handleCreated(_ definition: ExerciseDefinition) {
+        switch viewModel.purpose {
+        case .add: viewModel.handleCreated(definition)
+        case .swap: onAdd([definition])
         }
     }
 }
@@ -71,6 +86,7 @@ struct ExercisePickerView: View {
             viewModel: ExercisePickerViewModel(
                 libraryRepository: MockedUserExerciseLibraryRepository(seed: [.mockedPullUp]),
                 catalogRepository: ExerciseCatalogRepository(),
+                preferencesStore: MockedWorkoutPreferencesStore(),
                 definitionIdsInWorkout: [ExerciseDefinition.mockedPullUp.id]
             ),
             onAdd: { _ in }

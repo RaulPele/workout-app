@@ -68,6 +68,7 @@ final class ExerciseLibraryViewModel {
     init(
         libraryRepository: any UserExerciseLibraryRepositoryProtocol,
         catalogRepository: any ExerciseCatalogRepositoryProtocol,
+        preferencesStore: any WorkoutPreferencesStoreProtocol,
         statsService: any WorkoutStatsServiceProtocol,
         navigationManager: ExercisesNavigationManager
     ) {
@@ -77,7 +78,8 @@ final class ExerciseLibraryViewModel {
         self.list = ExerciseListModel(
             style: .byMuscle,
             libraryRepository: libraryRepository,
-            catalogRepository: catalogRepository
+            catalogRepository: catalogRepository,
+            preferencesStore: preferencesStore
         )
         list.onItemsChanged = { [weak self] in self?.updateRecentlyTrained() }
         subscribeToStats()

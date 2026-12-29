@@ -12,6 +12,8 @@ import SwiftUI
 struct ExerciseListEquipmentMenuView: View {
 
     // MARK: - Properties
+    /// `nil` until the user has said what they have.
+    let mine: Set<TrainingEquipment>?
     @Binding var selection: ExerciseListEquipment
 
     // MARK: - Body
@@ -19,6 +21,9 @@ struct ExerciseListEquipmentMenuView: View {
         Menu {
             Picker("Equipment", selection: $selection) {
                 Text(ExerciseListEquipment.any.title).tag(ExerciseListEquipment.any)
+                if let mine {
+                    Text("My Equipment").tag(ExerciseListEquipment.mine(mine))
+                }
             }
 
             Picker("Equipment", selection: $selection) {

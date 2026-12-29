@@ -57,6 +57,7 @@ struct MainCoordinatorView: View {
                     ExerciseLibraryWrapper(
                         libraryRepository: dependencyContainer.userExerciseLibraryRepository,
                         catalogRepository: dependencyContainer.exerciseCatalogRepository,
+                        preferencesStore: dependencyContainer.workoutPreferencesStore,
                         statsService: dependencyContainer.workoutStatsService,
                         navigationManager: exercisesNavigationManager
                     )
@@ -328,12 +329,14 @@ private struct ExerciseLibraryWrapper: View {
     init(
         libraryRepository: any UserExerciseLibraryRepositoryProtocol,
         catalogRepository: any ExerciseCatalogRepositoryProtocol,
+        preferencesStore: any WorkoutPreferencesStoreProtocol,
         statsService: any WorkoutStatsServiceProtocol,
         navigationManager: ExercisesNavigationManager
     ) {
         self._viewModel = State(initialValue: ExerciseLibraryViewModel(
             libraryRepository: libraryRepository,
             catalogRepository: catalogRepository,
+            preferencesStore: preferencesStore,
             statsService: statsService,
             navigationManager: navigationManager
         ))

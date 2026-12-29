@@ -15,14 +15,14 @@ struct ExercisePickerRowView: View {
     let item: ExerciseListItem
     let accessory: ExerciseRowView.Accessory
     /// `nil` when it can't be picked.
-    let onToggle: (() -> Void)?
+    let onPick: (() -> Void)?
 
     // MARK: - Body
     var body: some View {
         let row = ExerciseRowView(definition: item.definition, isYours: item.isYours, accessory: accessory)
 
-        if let onToggle {
-            Button(action: onToggle) {
+        if let onPick {
+            Button(action: onPick) {
                 row
             }
             .buttonStyle(.plain)

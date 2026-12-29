@@ -13,6 +13,14 @@ import Observation
 @Observable
 final class ExercisePickerViewModel {
 
+    // MARK: - Purpose
+    enum Purpose {
+        /// Pick several, then add them.
+        case add
+        /// One exercise in place of another: the first tap picks it.
+        case swap
+    }
+
     // MARK: - Properties
     /// The user's own and the built-in exercises, with the search and filters.
     let list: ExerciseListModel
@@ -23,8 +31,13 @@ final class ExercisePickerViewModel {
 
     let definitionIdsInWorkout: Set<String>
     let allowsRepeats: Bool
+    let purpose: Purpose
 
     // MARK: - Computed Properties
+    var title: String {
+        purpose == .swap ? "All Exercises" : "Add Exercises"
+    }
+
     var addButtonTitle: String {
         let count = selectedDefinitions.count
         return "Add \(count) \(count == 1 ? "Exercise" : "Exercises")"
@@ -34,14 +47,18 @@ final class ExercisePickerViewModel {
     init(
         libraryRepository: any UserExerciseLibraryRepositoryProtocol,
         catalogRepository: any ExerciseCatalogRepositoryProtocol,
+        preferencesStore: any WorkoutPreferencesStoreProtocol,
+        purpose: Purpose = .add,
         definitionIdsInWorkout: Set<String>,
         allowsRepeats: Bool = true
     ) {
         self.list = ExerciseListModel(
             style: .ranked,
             libraryRepository: libraryRepository,
-            catalogRepository: catalogRepository
+            catalogRepository: catalogRepository,
+            preferencesStore: preferencesStore
         )
+        self.purpose = purpose
         self.definitionIdsInWorkout = definitionIdsInWorkout
         self.allowsRepeats = allowsRepeats
     }
@@ -61,7 +78,7 @@ final class ExercisePickerViewModel {
         if !isSelected, definitionIdsInWorkout.contains(definition.id) {
             return .inWorkout
         }
-        return .selection(isSelected: isSelected)
+        return purpose == .swap ? .swap : .selection(isSelected: isSelected)
     }
 
     func canPick(_ definition: ExerciseDefinition) -> Bool {

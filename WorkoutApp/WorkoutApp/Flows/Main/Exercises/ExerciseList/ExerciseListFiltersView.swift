@@ -44,7 +44,7 @@ struct ExerciseListFiltersView: View {
                         .foregroundStyle(.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    ExerciseListEquipmentMenuView(selection: $list.filter.equipment)
+                    ExerciseListEquipmentMenuView(mine: list.myEquipment, selection: $list.filter.equipment)
                         // The count is short, so a long name can have more than half the row.
                         .layoutPriority(1)
                 }

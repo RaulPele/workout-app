@@ -52,7 +52,7 @@ enum ExerciseListEmptyState: Equatable {
             [
                 filter.query.isEmpty ? "No exercises" : "No “\(filter.query)”",
                 filter.group.map { "in \($0.title)" },
-                filter.equipment == .any ? nil : "with \(filter.equipment.title)"
+                filter.equipment.phrase
             ].compactMap(\.self).joined(separator: " ")
         }
     }

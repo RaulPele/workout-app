@@ -86,6 +86,7 @@ struct ExerciseLibraryView: View {
         ExerciseLibraryView(viewModel: ExerciseLibraryViewModel(
             libraryRepository: MockedUserExerciseLibraryRepository(seed: SampleHistory.exerciseDefinitions),
             catalogRepository: ExerciseCatalogRepository(),
+            preferencesStore: MockedWorkoutPreferencesStore(),
             statsService: container.workoutStatsService,
             navigationManager: ExercisesNavigationManager()
         ))
@@ -100,6 +101,7 @@ struct ExerciseLibraryView: View {
         ExerciseLibraryView(viewModel: ExerciseLibraryViewModel(
             libraryRepository: MockedUserExerciseLibraryRepository(seed: [.mockedBBBenchPress, .mockedBBSquats, .mockedPullUp]),
             catalogRepository: ExerciseCatalogRepository(),
+            preferencesStore: MockedWorkoutPreferencesStore(),
             statsService: container.workoutStatsService,
             navigationManager: ExercisesNavigationManager()
         ))
@@ -113,6 +115,7 @@ struct ExerciseLibraryView: View {
         ExerciseLibraryView(viewModel: ExerciseLibraryViewModel(
             libraryRepository: MockedUserExerciseLibraryRepository(),
             catalogRepository: ExerciseCatalogRepository(),
+            preferencesStore: MockedWorkoutPreferencesStore(),
             statsService: container.workoutStatsService,
             navigationManager: ExercisesNavigationManager()
         ))

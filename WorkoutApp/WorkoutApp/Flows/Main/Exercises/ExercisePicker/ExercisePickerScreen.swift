@@ -15,9 +15,11 @@ struct ExercisePickerScreen: View {
     // MARK: - Properties
     @Environment(\.dependencyContainer) private var dependencyContainer
 
+    var purpose: ExercisePickerViewModel.Purpose = .add
     let definitionIdsInWorkout: Set<String>
     /// Whether exercises that are in the workout can be added once more.
     var allowsRepeats = true
+    /// Always one exercise for a swap, where closing the picker is up to the screen that pushed it.
     let onAdd: ([ExerciseDefinition]) -> Void
 
     // MARK: - Body
@@ -26,6 +28,8 @@ struct ExercisePickerScreen: View {
             viewModel: ExercisePickerViewModel(
                 libraryRepository: dependencyContainer.userExerciseLibraryRepository,
                 catalogRepository: dependencyContainer.exerciseCatalogRepository,
+                preferencesStore: dependencyContainer.workoutPreferencesStore,
+                purpose: purpose,
                 definitionIdsInWorkout: definitionIdsInWorkout,
                 allowsRepeats: allowsRepeats
             ),
