@@ -11,8 +11,8 @@ import Observation
 
 // MARK: - SessionDetailViewModel
 /// One session: its totals, its heart rate from Apple Health, and each exercise's sets with
-/// est. 1RMs and PR badges from the stats engine. Each exercise's header opens Exercise detail, and
-/// Share makes a card of the session.
+/// est. 1RMs and PR badges from the stats engine. Each exercise's header opens Exercise detail,
+/// Share makes a card of the session, and Save as workout makes a workout of it when there's none.
 @MainActor
 @Observable
 final class SessionDetailViewModel {
@@ -25,6 +25,10 @@ final class SessionDetailViewModel {
     private(set) var heartRate: SessionHeartRate = .loading
     /// The share screen, while it's open.
     var share: ShareWorkoutViewModel?
+    /// For a freestyle session, and one whose workout was deleted.
+    let saveAsWorkout: SaveAsWorkoutViewModel?
+    /// The plan in the workout editor, while it's open.
+    var editedPlan: Workout?
 
     @ObservationIgnored private let statsService: any WorkoutStatsServiceProtocol
     @ObservationIgnored private let heartRateProvider: any HeartRateProvider
@@ -70,12 +74,14 @@ final class SessionDetailViewModel {
         statsService: any WorkoutStatsServiceProtocol,
         heartRateProvider: any HeartRateProvider,
         dragonRepository: any DragonStateRepositoryProtocol,
+        workoutRepository: any WorkoutRepository,
         navigationManager: WorkoutSessionsNavigationManager? = nil
     ) {
         self.session = session
         self.statsService = statsService
         self.heartRateProvider = heartRateProvider
         self.navigationManager = navigationManager
+        self.saveAsWorkout = SaveAsWorkoutViewModel(session: session, workoutRepository: workoutRepository)
         self.exercises = Self.exercises(in: session, stats: nil)
         subscribeToStats()
         subscribeToOutfit(in: dragonRepository)
@@ -107,6 +113,10 @@ final class SessionDetailViewModel {
         share = ShareWorkoutViewModel(content: card) { [weak self] in
             self?.share = nil
         }
+    }
+
+    func handleSaveAsWorkoutTapped() {
+        editedPlan = saveAsWorkout?.plan
     }
 
     // MARK: - Private Methods
@@ -168,7 +178,8 @@ extension SessionDetailViewModel {
             session: session,
             statsService: container.workoutStatsService,
             heartRateProvider: container.heartRateProvider,
-            dragonRepository: container.dragonStateRepository
+            dragonRepository: container.dragonStateRepository,
+            workoutRepository: container.workoutTemplateRepository
         )
     }
 }
