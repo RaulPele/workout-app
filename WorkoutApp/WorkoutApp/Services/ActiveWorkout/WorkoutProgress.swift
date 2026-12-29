@@ -159,6 +159,12 @@ struct WorkoutProgress: Codable, Hashable {
         self.restPauseDate = nil
     }
 
+    /// How long the rest has lasted, without pauses. `nil` when there's none.
+    func restElapsed(at date: Date) -> TimeInterval? {
+        guard let restStartDate else { return nil }
+        return max(0, (restPauseDate ?? date).timeIntervalSince(restStartDate))
+    }
+
     func restRemaining(at date: Date) -> TimeInterval {
         guard let elapsed = restElapsed(at: date), let exercise = currentExercise else { return 0 }
         return max(0, exercise.restBetweenSets - elapsed)
@@ -235,6 +241,15 @@ struct WorkoutProgress: Codable, Hashable {
         }
     }
 
+    /// Sets the rest of the current exercise, also of a rest that's running, and of the exercises without sets.
+    /// The others keep the rest they were done with.
+    mutating func setRestTime(_ restTime: TimeInterval) {
+        guard isFreestyle, let currentID = currentExercise?.id else { return }
+        exerciseQueue = exerciseQueue.map { exercise in
+            exercise.id == currentID || loggedSets(of: exercise).isEmpty ? exercise.resting(for: restTime) : exercise
+        }
+    }
+
     // MARK: - Private Properties
     /// Every exercise with logged sets, as they were logged. One that a freestyle workout came back to keeps its
     /// place, and is in `completedExercises` with the sets from before.
@@ -273,11 +288,6 @@ struct WorkoutProgress: Codable, Hashable {
         let earlier = completedExercises.first { $0.exercise.id == currentExercise?.id }
         currentExerciseID = earlier?.id ?? UUID()
         currentSets = earlier?.sets ?? []
-    }
-
-    private func restElapsed(at date: Date) -> TimeInterval? {
-        guard let restStartDate else { return nil }
-        return max(0, (restPauseDate ?? date).timeIntervalSince(restStartDate))
     }
 
     private mutating func completeCurrentExercise() {

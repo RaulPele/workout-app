@@ -69,6 +69,9 @@ protocol LiveWorkout: AnyObject {
     func switchExercise(to exercise: Exercise)
     /// Takes out an exercise that has no logged sets.
     func removeExercise(_ exercise: Exercise)
+    /// Sets the rest of the current exercise and of those without sets. A rest that's running gets it too, and
+    /// ends if it has lasted that long already.
+    func setRestTime(_ restTime: TimeInterval)
 
     // MARK: - Ending
     /// Ends the workout and saves it. `lifecycle` goes to `.saving`, then `.finished` or `.saveFailed`.

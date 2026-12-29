@@ -62,6 +62,9 @@ struct PhoneWorkoutView: View {
         .fullScreenCover(isPresented: $viewModel.isAddingExercises) {
             FreestyleExercisePickerView(viewModel: viewModel)
         }
+        .sheet(item: $viewModel.restTimePicker) { restTimeViewModel in
+            RestTimeView(viewModel: restTimeViewModel)
+        }
         .sheet(item: $viewModel.endQuestion, onDismiss: viewModel.endQuestionDidClose) { question in
             SaveWorkoutQuestionView(question: question, onAnswer: viewModel.handleEndAnswer)
         }
@@ -200,6 +203,13 @@ private struct PhoneWorkoutPreview: View {
         progress.addExercises(SampleHistory.preview.templates[1].exercises)
         _ = progress.logSet(reps: 8, weight: 70, at: .now)
         progress.finishRest(at: .now)
+    }
+}
+
+#Preview("Freestyle, rest") {
+    PhoneWorkoutPreview(isFreestyle: true) { progress in
+        progress.addExercises(SampleHistory.preview.templates[1].exercises)
+        _ = progress.logSet(reps: 8, weight: 70, at: .now)
     }
 }
 

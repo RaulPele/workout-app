@@ -107,6 +107,13 @@ final class MockedLiveWorkout: LiveWorkout {
         progress?.removeExercise(exercise)
     }
 
+    func setRestTime(_ restTime: TimeInterval) {
+        progress?.setRestTime(restTime)
+        if let progress, progress.isResting, progress.restRemaining(at: .now) == 0 {
+            finishRest()
+        }
+    }
+
     func pauseWorkout() {
         isPaused = true
         progress?.pauseRest(at: .now)

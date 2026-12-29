@@ -230,6 +230,41 @@ struct PhoneWorkoutDriver {
         guard moved else { throw test.failure("Next exercise didn't move on", app: app) }
     }
 
+    /// The rest time of the exercise, on the rest screen of a freestyle workout.
+    func restTime() throws -> TimeInterval {
+        try test.require(element(ID.changeRestTime), "the button for the rest time", in: app)
+        guard let seconds = seconds(in: ID.changeRestTime) else {
+            throw test.failure("The rest time can't be read", app: app)
+        }
+        return seconds
+    }
+
+    /// Opens the rest time during a rest and picks `seconds`, which has to be a multiple of 15. Done isn't tapped.
+    func pickRestTime(_ seconds: TimeInterval) throws {
+        try test.require(element(ID.changeRestTime), "the button for the rest time", in: app).tap()
+        try test.require(element(ID.restTime), "the rest time's − and +", in: app)
+        let picked = test.waitUntil(timeout: Timeout.ui * 2, pollEvery: 0.3) {
+            guard let current = self.seconds(in: ID.restTime) else { return false }
+            if current != seconds {
+                // By the distance from the edge: the card is as wide as the iPhone, also a sideways one.
+                let isUp = current < seconds
+                element(ID.restTime)
+                    .coordinate(withNormalizedOffset: CGVector(dx: isUp ? 1 : 0, dy: 0.5))
+                    .withOffset(CGVector(dx: isUp ? -48 : 48, dy: 0))
+                    .tap()
+            }
+            return current == seconds
+        }
+        guard picked else { throw test.failure("− and + didn't get to a rest of \(Int(seconds)) s", app: app) }
+    }
+
+    func confirmRestTime() throws {
+        element(ID.restTimeDone).tap()
+        guard element(ID.restTimeDone).waitForNonExistence(timeout: Timeout.ui) else {
+            throw test.failure("Done didn't close the rest time", app: app)
+        }
+    }
+
     func skipRestIfNeeded() throws {
         let skip = element(ID.skipRest)
         guard skip.exists else { return }

@@ -45,6 +45,8 @@ final class PhoneWorkoutViewModel: Identifiable {
     /// The exercise picker of a freestyle workout, over the workout or over its exercise list.
     var isAddingExercises = false
     var isAddingExercisesToList = false
+    /// Changing the rest time of a freestyle workout. Shown while it isn't `nil`.
+    var restTimePicker: RestTimeViewModel?
     /// Shown while it isn't `nil`.
     var endQuestion: EndWorkoutQuestion?
     /// Goes up with each logged set, for its haptic.
@@ -56,6 +58,7 @@ final class PhoneWorkoutViewModel: Identifiable {
 
     @ObservationIgnored private let workout: any LiveWorkout
     @ObservationIgnored private let template: Workout
+    @ObservationIgnored private let restSetting: FreestyleRestSetting
     @ObservationIgnored private let onMinimize: () -> Void
     @ObservationIgnored private var step: Step?
     @ObservationIgnored private var stepStart: ContinuousClock.Instant = .now
@@ -75,11 +78,13 @@ final class PhoneWorkoutViewModel: Identifiable {
         template: Workout,
         isFreestyle: Bool = false,
         statsService: any WorkoutStatsServiceProtocol,
+        restSetting: FreestyleRestSetting = FreestyleRestSetting(),
         onMinimize: @escaping () -> Void
     ) {
         self.workout = workout
         self.template = template
         self.isFreestyle = isFreestyle
+        self.restSetting = restSetting
         self.onMinimize = onMinimize
         subscribe(to: statsService)
     }
@@ -348,6 +353,14 @@ final class PhoneWorkoutViewModel: Identifiable {
         workout.finishRest()
     }
 
+    /// Only a freestyle workout's rest can be changed: a planned one has it from its template.
+    func handleRestTimeTapped() {
+        guard isFreestyle, isResting else { return }
+        restTimePicker = RestTimeViewModel(workout: workout, setting: restSetting) { [weak self] in
+            self?.restTimePicker = nil
+        }
+    }
+
     func handleResumeTapped() {
         guard isBottomButtonReady, isPaused else { return }
         workout.resumeWorkout()
@@ -374,10 +387,14 @@ final class PhoneWorkoutViewModel: Identifiable {
         isAddingExercisesToList = true
     }
 
-    /// They get the same reps and rest as a new exercise in the workout editor. The reps are only where the
-    /// first set starts when the exercise is new.
+    /// They get the rest that was picked last, and the reps of a new exercise in the workout editor. The reps
+    /// are only where the first set starts when the exercise is new.
     func handleExercisesAdded(_ definitions: [ExerciseDefinition]) {
-        workout.addExercises(definitions.map { ExerciseDraft(definition: $0).exercise })
+        workout.addExercises(definitions.map { definition in
+            var draft = ExerciseDraft(definition: definition)
+            draft.restSeconds = restSetting.seconds
+            return draft.exercise
+        })
         updateLastTimeSets()
     }
 

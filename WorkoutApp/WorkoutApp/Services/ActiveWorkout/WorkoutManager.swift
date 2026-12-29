@@ -267,6 +267,19 @@ class WorkoutManager: NSObject {
         progress?.removeExercise(exercise)
     }
 
+    /// Sets the rest of the current exercise and of those without sets. A rest that's running gets it too, with
+    /// its alert, and ends if it has lasted that long already.
+    func setRestTime(_ restTime: TimeInterval) {
+        guard lifecycle.isInProgress, progress?.isFreestyle == true else { return }
+        progress?.setRestTime(restTime)
+        guard let progress, progress.isResting, !progress.isRestPaused else { return }
+        if progress.restRemaining(at: .now) > 0 {
+            scheduleRestEnd()
+        } else {
+            finishRest()
+        }
+    }
+
     // MARK: - Starting
     /// Starts a HealthKit session for `template`, keeping any progress already logged
     /// (e.g. when retrying). Safe to call repeatedly, such as when the view's `.task`
