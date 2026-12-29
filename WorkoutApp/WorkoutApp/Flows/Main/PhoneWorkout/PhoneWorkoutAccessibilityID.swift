@@ -13,6 +13,8 @@ enum PhoneWorkoutAccessibilityID {
     // MARK: - Starting
     static let startOnHome = "phone.home.start"
     static let startOnDetail = "phone.workoutDetail.start"
+    static let startFreestyleOnHome = "phone.home.startFreestyle"
+    static let startFreestyleOnWorkouts = "phone.workouts.startFreestyle"
 
     // MARK: - Workout
     static let minimize = "phone.workout.minimize"
@@ -33,6 +35,18 @@ enum PhoneWorkoutAccessibilityID {
     static let nextSet = "phone.rest.nextSet"
     static let skipRest = "phone.rest.skip"
     static let resume = "phone.paused.resume"
+
+    // MARK: - Freestyle
+    /// An exercise in the picker that can be picked.
+    static let pickerRow = "phone.freestyle.pickerRow"
+    static let addExercise = "phone.freestyle.addExercise"
+    static let addExerciseToList = "phone.freestyle.addExerciseToList"
+    static let changeRestTime = "phone.freestyle.changeRestTime"
+    static let restTime = "phone.freestyle.restTime"
+    static let restTimeDone = "phone.freestyle.restTimeDone"
+    static let nextExercise = "phone.freestyle.nextExercise"
+    static let betweenTitle = "phone.freestyle.betweenTitle"
+    static let endWorkout = "phone.freestyle.end"
 
     // MARK: - Ending
     static let saveWorkout = "phone.end.save"

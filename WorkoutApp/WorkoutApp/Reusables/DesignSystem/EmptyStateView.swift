@@ -9,7 +9,7 @@ import SwiftUI
 
 // MARK: - EmptyStateView
 /// Shared empty and error state: an icon or another picture, title, one-line message and an
-/// optional action.
+/// optional action, with room for a second one under it.
 struct EmptyStateView<Picture: View>: View {
 
     // MARK: - Properties
@@ -17,8 +17,14 @@ struct EmptyStateView<Picture: View>: View {
     let message: String
     var actionTitle: String?
     var action: (() -> Void)?
+    var secondaryActionTitle: String?
+    var secondaryAction: (() -> Void)?
     /// What's above the title.
     @ViewBuilder let picture: Picture
+
+    private var hasActions: Bool {
+        actionTitle != nil && action != nil || secondaryActionTitle != nil && secondaryAction != nil
+    }
 
     // MARK: - Body
     var body: some View {
@@ -37,10 +43,23 @@ struct EmptyStateView<Picture: View>: View {
             .multilineTextAlignment(.center)
             .accessibilityElement(children: .combine)
 
-            if let actionTitle, let action {
-                Button(actionTitle, action: action)
-                    .buttonStyle(.filled)
-                    .fixedSize()
+            if hasActions {
+                // As wide as the longest title.
+                VStack(spacing: 10) {
+                    if let actionTitle, let action {
+                        Button(actionTitle, action: action)
+                            .buttonStyle(.filled)
+                    }
+                    if let secondaryActionTitle, let secondaryAction {
+                        Button(secondaryActionTitle, action: secondaryAction)
+                            .buttonStyle(ButtonStyles.Filled(
+                                foregroundColor: .textPrimary,
+                                backgroundColor: .surface,
+                                borderColor: .border
+                            ))
+                    }
+                }
+                .fixedSize()
             }
         }
         .padding(32)
@@ -56,9 +75,18 @@ extension EmptyStateView where Picture == EmptyStateIconView {
         message: String,
         systemImage: String,
         actionTitle: String? = nil,
-        action: (() -> Void)? = nil
+        action: (() -> Void)? = nil,
+        secondaryActionTitle: String? = nil,
+        secondaryAction: (() -> Void)? = nil
     ) {
-        self.init(title: title, message: message, actionTitle: actionTitle, action: action) {
+        self.init(
+            title: title,
+            message: message,
+            actionTitle: actionTitle,
+            action: action,
+            secondaryActionTitle: secondaryActionTitle,
+            secondaryAction: secondaryAction
+        ) {
             EmptyStateIconView(systemImage: systemImage)
         }
     }

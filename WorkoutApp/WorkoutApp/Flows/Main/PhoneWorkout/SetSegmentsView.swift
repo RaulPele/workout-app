@@ -14,23 +14,30 @@ struct SetSegmentsView: View {
 
     // MARK: - Properties
     let loggedSets: [PerformedSet]
-    let plannedSetCount: Int
+    /// `nil` when nothing is planned: then there's a segment for each logged set and one for the next.
+    let plannedSetCount: Int?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var showsValues: Bool {
-        plannedSetCount <= 5 && dynamicTypeSize < .xxxLarge
+        segmentCount <= 5 && dynamicTypeSize < .xxxLarge
+    }
+
+    private var segmentCount: Int {
+        plannedSetCount ?? loggedSets.count + 1
     }
 
     private var accessibilityValue: String {
+        let count = plannedSetCount.map { "\(loggedSets.count) of \($0) sets done" }
+            ?? "\(loggedSets.count) \(loggedSets.count == 1 ? "set" : "sets") done"
         let sets = loggedSets.map { LastTimeSet(reps: $0.reps, weight: $0.weight).spokenText }
-        return (["\(loggedSets.count) of \(plannedSetCount) sets done"] + sets).joined(separator: ". ")
+        return ([count] + sets).joined(separator: ". ")
     }
 
     // MARK: - Body
     var body: some View {
         HStack(alignment: .top, spacing: 5) {
-            ForEach(0..<plannedSetCount, id: \.self) { index in
+            ForEach(0..<segmentCount, id: \.self) { index in
                 VStack(alignment: .leading, spacing: 5) {
                     Capsule()
                         .fill(color(at: index))

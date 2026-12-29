@@ -77,13 +77,14 @@ final class RestNotificationScheduler: RestAlertScheduling {
         }
     }
 
-    /// "Rest is over", "Bench Press · set 3 · 6 reps"
+    /// "Rest is over", "Bench Press · set 3 · 6 reps". A freestyle workout has no target: "Bench Press · set 3".
     private func makeContent(for progress: WorkoutProgress) -> UNNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = "Rest is over"
         if let exercise = progress.currentExercise {
             let reps = exercise.setData.reps
-            content.body = "\(exercise.name) · set \(progress.currentSetNumber) · \(reps) \(reps == 1 ? "rep" : "reps")"
+            let target = progress.isFreestyle ? "" : " · \(reps) \(reps == 1 ? "rep" : "reps")"
+            content.body = "\(exercise.name) · set \(progress.currentSetNumber)\(target)"
         }
         content.sound = .default
         return content

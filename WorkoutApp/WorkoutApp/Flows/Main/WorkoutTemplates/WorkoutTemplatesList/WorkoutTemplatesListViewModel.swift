@@ -46,9 +46,15 @@ extension WorkoutTemplatesList {
 
         @ObservationIgnored private let workoutTemplateRepository: any WorkoutRepository
         @ObservationIgnored private let statsService: any WorkoutStatsServiceProtocol
+        @ObservationIgnored private let phoneWorkout: PhoneWorkoutPresenter
         @ObservationIgnored private var stats: WorkoutStats?
         @ObservationIgnored weak var navigationManager: WorkoutTemplatesNavigationManager?
         @ObservationIgnored private var cancellables = Set<AnyCancellable>()
+
+        /// Not while a workout is running: that one is in the bar above the tabs.
+        var canStart: Bool {
+            !phoneWorkout.hasWorkout
+        }
 
         var isEmpty: Bool {
             hasLoaded && workouts.isEmpty
@@ -67,9 +73,11 @@ extension WorkoutTemplatesList {
         // MARK: - Initializers
         init(workoutTemplateRepository: any WorkoutRepository,
              statsService: any WorkoutStatsServiceProtocol,
+             phoneWorkout: PhoneWorkoutPresenter,
              navigationManager: WorkoutTemplatesNavigationManager) {
             self.workoutTemplateRepository = workoutTemplateRepository
             self.statsService = statsService
+            self.phoneWorkout = phoneWorkout
             self.navigationManager = navigationManager
             subscribeToWorkoutRepository()
             subscribeToStats()
@@ -102,6 +110,10 @@ extension WorkoutTemplatesList {
         // MARK: - Event Handlers
         func handleAddButtonTapped() {
             activeEditor = .create
+        }
+
+        func handleStartFreestyleTapped() {
+            phoneWorkout.startFreestyle()
         }
 
         func handleTemplateTapped(_ template: Workout) {

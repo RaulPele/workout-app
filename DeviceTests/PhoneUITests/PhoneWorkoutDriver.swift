@@ -79,6 +79,22 @@ struct PhoneWorkoutDriver {
         try waitForStart()
     }
 
+    /// Starts a workout with nothing planned, from Home or from the Workouts tab.
+    func startFreestyle(fromWorkoutsTab: Bool = false) throws {
+        if fromWorkoutsTab {
+            app.tabBars.buttons["Workouts"].tap()
+            try test.require(element(ID.startFreestyleOnWorkouts), "Start Freestyle in Workouts", in: app).tap()
+        } else {
+            // Before the first workout ever it's a button under the egg, without the identifier.
+            let start = app.buttons.matching(
+                NSPredicate(format: "identifier == %@ OR label == 'Start Freestyle'", ID.startFreestyleOnHome)
+            ).firstMatch
+            try test.require(start, "Start Freestyle on Home", in: app).tap()
+        }
+        try waitForStart()
+        try test.require(element(ID.addExercise), "Add exercise in a new freestyle workout", in: app)
+    }
+
     private func waitForStart() throws {
         guard test.waitUntil(timeout: Timeout.healthKit, pollEvery: 0.5, { isOpen }) else {
             throw test.failure("The workout screen never opened", app: app)
@@ -134,13 +150,24 @@ struct PhoneWorkoutDriver {
         return (numbers[0], numbers[1])
     }
 
+    /// The sets logged so far. Unlike `sets()`, it also works in a freestyle workout, which has no total.
+    func loggedSets() throws -> Int {
+        guard let logged = app.screen().first(id: ID.setsBar)?.numbers.first else {
+            throw test.failure("The workout doesn't show how many sets are logged", app: app)
+        }
+        return logged
+    }
+
     func value(of id: String) -> String {
         element(id).value as? String ?? ""
     }
 
     /// Taps − or + of the weight or the reps. Unfocused, each is one element, so it goes by position.
     func step(_ id: String, up: Bool) {
-        element(id).coordinate(withNormalizedOffset: CGVector(dx: up ? 0.86 : 0.14, dy: 0.5)).tap()
+        element(id)
+            .coordinate(withNormalizedOffset: CGVector(dx: up ? 0.86 : 0.14, dy: 0.5))
+            .withOffset(CGVector(dx: 0, dy: 18))
+            .tap()
     }
 
     /// Logs the set, by the number it has in the whole workout, and waits until it counts.
@@ -161,6 +188,85 @@ struct PhoneWorkoutDriver {
     private func allowNotifications() {
         let allow = springboard.alerts.buttons["Allow"]
         if allow.waitForExistence(timeout: 3) { allow.tap() }
+    }
+
+    // MARK: - Freestyle
+    /// Picks the first exercises in the open picker that aren't in the workout yet, and adds them.
+    func pickExercises(_ count: Int) throws {
+        let rows = app.buttons.matching(identifier: ID.pickerRow)
+        try test.require(rows.element(boundBy: count - 1), "\(count) exercises to pick", in: app)
+        for index in 0..<count { rows.element(boundBy: index).tap() }
+        test.attachScreenshot("Picked exercises")
+        let add = app.buttons["Add \(count) \(count == 1 ? "Exercise" : "Exercises")"]
+        try test.require(add, "the Add button of the picker", in: app).tap()
+        guard add.waitForNonExistence(timeout: Timeout.ui) else {
+            throw test.failure("Adding the exercises should close the picker", app: app)
+        }
+    }
+
+    /// The exercises that can be removed, in order. The exercise list has to be open.
+    func removableExercises() -> [String] {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove '")).allElementsBoundByIndex
+            .map { String($0.label.dropFirst("Remove ".count)) }
+    }
+
+    func openExercises() throws {
+        try test.require(element(ID.exercises), "Exercises", in: app).tap()
+        try test.require(element(ID.addExerciseToList), "the exercise list", in: app)
+    }
+
+    func closeExercises() throws {
+        app.buttons["Close"].firstMatch.tap()
+        guard element(ID.addExerciseToList).waitForNonExistence(timeout: Timeout.ui) else {
+            throw test.failure("Close didn't close the exercise list", app: app)
+        }
+    }
+
+    /// Next exercise, until `isDone`: the button ignores taps for half a second after the step changes.
+    func moveToNextExercise(until isDone: () -> Bool) throws {
+        let moved = test.waitUntil(timeout: Timeout.ui, pollEvery: 0.7) {
+            if isDone() { return true }
+            let next = element(ID.nextExercise)
+            if next.exists, next.isHittable { next.tap() }
+            return isDone()
+        }
+        guard moved else { throw test.failure("Next exercise didn't move on", app: app) }
+    }
+
+    /// The rest time of the exercise, on the rest screen of a freestyle workout.
+    func restTime() throws -> TimeInterval {
+        try test.require(element(ID.changeRestTime), "the button for the rest time", in: app)
+        guard let seconds = seconds(in: ID.changeRestTime) else {
+            throw test.failure("The rest time can't be read", app: app)
+        }
+        return seconds
+    }
+
+    /// Opens the rest time during a rest and picks `seconds`, which has to be a multiple of 15. Done isn't tapped.
+    func pickRestTime(_ seconds: TimeInterval) throws {
+        try test.require(element(ID.changeRestTime), "the button for the rest time", in: app).tap()
+        try test.require(element(ID.restTime), "the rest time's − and +", in: app)
+        let picked = test.waitUntil(timeout: Timeout.ui * 2, pollEvery: 0.3) {
+            guard let current = self.seconds(in: ID.restTime) else { return false }
+            if current != seconds {
+                // By the distance from the edge: the card is as wide as the iPhone, also a sideways one. Below
+                // the icon, because the whole circle has to take taps.
+                let isUp = current < seconds
+                element(ID.restTime)
+                    .coordinate(withNormalizedOffset: CGVector(dx: isUp ? 1 : 0, dy: 0.5))
+                    .withOffset(CGVector(dx: isUp ? -48 : 48, dy: 18))
+                    .tap()
+            }
+            return current == seconds
+        }
+        guard picked else { throw test.failure("− and + didn't get to a rest of \(Int(seconds)) s", app: app) }
+    }
+
+    func confirmRestTime() throws {
+        element(ID.restTimeDone).tap()
+        guard element(ID.restTimeDone).waitForNonExistence(timeout: Timeout.ui) else {
+            throw test.failure("Done didn't close the rest time", app: app)
+        }
     }
 
     func skipRestIfNeeded() throws {

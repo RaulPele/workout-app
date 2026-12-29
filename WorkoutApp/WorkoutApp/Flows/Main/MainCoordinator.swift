@@ -275,6 +275,7 @@ private struct WorkoutTemplatesListWrapper: View {
         self._viewModel = State(wrappedValue: WorkoutTemplatesList.ViewModel(
             workoutTemplateRepository: workoutTemplateRepository,
             statsService: statsService,
+            phoneWorkout: phoneWorkout,
             navigationManager: navigationManager
         ))
     }
