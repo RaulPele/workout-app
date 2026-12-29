@@ -35,16 +35,14 @@ enum WatchMessage {
     // MARK: - Data Conversion (for sendMessageData)
 
     func toData() throws -> Data {
-        let encoder = JSONEncoder()
-        let envelope = Envelope(messageType: messageType, payload: payloadData(encoder: encoder))
-        return try encoder.encode(envelope)
+        let envelope = Envelope(messageType: messageType, payload: payloadData())
+        return try JSONEncoder().encode(envelope)
     }
 
     static func fromData(_ data: Data) throws -> WatchMessage {
-        let decoder = JSONDecoder()
         let envelope: Envelope
         do {
-            envelope = try decoder.decode(Envelope.self, from: data)
+            envelope = try JSONDecoder().decode(Envelope.self, from: data)
         } catch {
             throw WatchMessageError.decodingFailed(error)
         }
@@ -58,11 +56,11 @@ enum WatchMessage {
             return .requestTemplates
         case .workoutTemplates:
             guard let payload = envelope.payload else { throw WatchMessageError.invalidMessageType }
-            let workouts = try decoder.decode([Workout].self, from: payload)
+            let workouts = try WatchPayload.decode([Workout].self, from: payload)
             return .workoutTemplates(workouts)
         case .workoutSession:
             guard let payload = envelope.payload else { throw WatchMessageError.invalidMessageType }
-            let session = try decoder.decode(WorkoutSession.self, from: payload)
+            let session = try WatchPayload.decode(WorkoutSession.self, from: payload)
             return .workoutSession(session)
         }
     }
@@ -70,21 +68,19 @@ enum WatchMessage {
     // MARK: - Dictionary Conversion (for transferUserInfo / updateApplicationContext)
 
     func toDictionary() throws -> [String: Any] {
-        let encoder = JSONEncoder()
-
         switch self {
         case .requestTemplates:
             return [Keys.messageType: MessageType.requestTemplates.rawValue]
 
         case .workoutTemplates(let workouts):
-            let data = try encoder.encode(workouts)
+            let data = try WatchPayload.encode(workouts)
             return [
                 Keys.messageType: MessageType.workoutTemplates.rawValue,
                 Keys.payload: data
             ]
 
         case .workoutSession(let session):
-            let data = try encoder.encode(session)
+            let data = try WatchPayload.encode(session)
             return [
                 Keys.messageType: MessageType.workoutSession.rawValue,
                 Keys.payload: data
@@ -99,8 +95,6 @@ enum WatchMessage {
             throw WatchMessageError.invalidMessageType
         }
 
-        let decoder = JSONDecoder()
-
         switch type {
         case .requestTemplates:
             return .requestTemplates
@@ -110,7 +104,7 @@ enum WatchMessage {
                 throw WatchMessageError.invalidMessageType
             }
             do {
-                let workouts = try decoder.decode([Workout].self, from: data)
+                let workouts = try WatchPayload.decode([Workout].self, from: data)
                 return .workoutTemplates(workouts)
             } catch {
                 throw WatchMessageError.decodingFailed(error)
@@ -121,7 +115,7 @@ enum WatchMessage {
                 throw WatchMessageError.invalidMessageType
             }
             do {
-                let session = try decoder.decode(WorkoutSession.self, from: data)
+                let session = try WatchPayload.decode(WorkoutSession.self, from: data)
                 return .workoutSession(session)
             } catch {
                 throw WatchMessageError.decodingFailed(error)
@@ -139,14 +133,14 @@ enum WatchMessage {
         }
     }
 
-    private func payloadData(encoder: JSONEncoder) -> Data? {
+    private func payloadData() -> Data? {
         switch self {
         case .requestTemplates:
             return nil
         case .workoutTemplates(let workouts):
-            return try? encoder.encode(workouts)
+            return try? WatchPayload.encode(workouts)
         case .workoutSession(let session):
-            return try? encoder.encode(session)
+            return try? WatchPayload.encode(session)
         }
     }
 

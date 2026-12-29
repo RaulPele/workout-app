@@ -23,7 +23,6 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
 
     private let session = WCSession.default
 
-    private let encoder = JSONEncoder()
     private let logger = CustomLogger(
         subsystem: Bundle.main.bundleIdentifier ?? Constants.appName,
         category: String(describing: WatchCommunicator.self)
@@ -212,7 +211,7 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
                     }
 
                     logger.info("Sending \(workouts.count) workout templates to Watch")
-                    replyData = try encoder.encode(workouts)
+                    replyData = try WatchPayload.encode(workouts)
 
                 default:
                     break
