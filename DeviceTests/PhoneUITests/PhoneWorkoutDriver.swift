@@ -52,7 +52,10 @@ struct PhoneWorkoutDriver {
 
     /// Home's Start button. Before the first workout ever it's another one, under the egg, without the identifier.
     var startButton: XCUIElement {
-        app.buttons.matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH 'Start '", ID.startOnHome)).firstMatch
+        app.buttons.matching(NSPredicate(
+            format: "identifier == %@ OR (label BEGINSWITH 'Start ' AND label != 'Start Freestyle')",
+            ID.startOnHome
+        )).firstMatch
     }
 
     /// Starts Home's "Up next" and returns its name.
