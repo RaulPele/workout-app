@@ -20,6 +20,7 @@ struct WatchContext: Equatable {
     private enum Keys {
         static let lastTimeSets = "lastTimeSets"
         static let trainingHistory = "trainingHistory"
+        static let startRequest = "startRequest"
     }
 
     // MARK: - Properties
@@ -28,12 +29,20 @@ struct WatchContext: Equatable {
     let lastTimeSets: LastTimeSets?
     /// `nil` in the same case.
     let trainingHistory: TrainingHistory?
+    /// Only while the iPhone waits for the Watch to start it.
+    let startRequest: WorkoutStartRequest?
 
     // MARK: - Initializers
-    init(workouts: [Workout], lastTimeSets: LastTimeSets?, trainingHistory: TrainingHistory?) {
+    init(
+        workouts: [Workout],
+        lastTimeSets: LastTimeSets?,
+        trainingHistory: TrainingHistory?,
+        startRequest: WorkoutStartRequest? = nil
+    ) {
         self.workouts = workouts
         self.lastTimeSets = lastTimeSets
         self.trainingHistory = trainingHistory
+        self.startRequest = startRequest
     }
 
     /// Throws when there are no workouts to read. Extras that can't be read are left out instead: the
@@ -45,7 +54,8 @@ struct WatchContext: Equatable {
         self.init(
             workouts: workouts,
             lastTimeSets: Self.decode(dictionary[Keys.lastTimeSets]),
-            trainingHistory: Self.decode(dictionary[Keys.trainingHistory])
+            trainingHistory: Self.decode(dictionary[Keys.trainingHistory]),
+            startRequest: Self.decode(dictionary[Keys.startRequest])
         )
     }
 
@@ -54,6 +64,7 @@ struct WatchContext: Equatable {
         var dictionary = try WatchMessage.workoutTemplates(workouts).toDictionary()
         dictionary[Keys.lastTimeSets] = try lastTimeSets.map { try WatchPayload.encode($0) }
         dictionary[Keys.trainingHistory] = try trainingHistory.map { try WatchPayload.encode($0) }
+        dictionary[Keys.startRequest] = try startRequest.map { try WatchPayload.encode($0) }
         return dictionary
     }
 

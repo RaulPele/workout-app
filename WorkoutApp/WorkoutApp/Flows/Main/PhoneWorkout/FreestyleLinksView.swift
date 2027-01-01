@@ -46,11 +46,13 @@ struct FreestyleLinksView: View {
                 }
                 .buttonStyle(WorkoutLinkButtonStyle())
                 .frame(maxWidth: .infinity)
+                .disabled(!viewModel.canControl)
                 .accessibilityIdentifier(PhoneWorkoutAccessibilityID.nextExercise)
             } else if viewModel.needsExercise, viewModel.loggedSetCount > 0 {
                 Button("End workout", action: viewModel.handleEndTapped)
                     .buttonStyle(WorkoutLinkButtonStyle(foregroundColor: .danger))
                     .frame(maxWidth: .infinity)
+                    .disabled(!viewModel.canControl)
                     .accessibilityIdentifier(PhoneWorkoutAccessibilityID.endWorkout)
             }
         }

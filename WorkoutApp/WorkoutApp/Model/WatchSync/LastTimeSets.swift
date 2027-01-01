@@ -9,7 +9,7 @@ import Foundation
 
 // MARK: - LastTimeSets
 /// What was logged the last time each exercise was done. The Watch keeps no history, so the iPhone works
-/// this out (`WorkoutStats.lastTimeSets(for:)`) and sends it with the workouts.
+/// this out (`WorkoutStats.lastTimeSetsOfAllExercises()`) and sends it with the workouts.
 struct LastTimeSets: Codable, Equatable, Sendable {
 
     // MARK: - Properties

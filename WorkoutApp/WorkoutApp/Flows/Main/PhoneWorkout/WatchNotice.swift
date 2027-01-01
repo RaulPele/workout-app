@@ -40,6 +40,11 @@ struct WatchNotice: Equatable {
         case .resume: "The workout is still paused."
         case .end: "The workout carries on."
         case .discard: "Nothing was discarded. The workout carries on."
+        case .addExercises(let exercises):
+            exercises.count == 1 ? "The exercise isn’t added yet." : "The exercises aren’t added yet."
+        case .moveToNextExercise, .switchExercise: "You’re still on the same exercise."
+        case .removeExercise: "The exercise is still there."
+        case .setRestTime: "The rest time is still the same."
         }
     }
 
@@ -47,7 +52,9 @@ struct WatchNotice: Equatable {
         switch action {
         case .logSet: "The set wasn’t logged."
         case .discard: "It has more sets now, so nothing was discarded."
-        case .skipRest, .swapExercise, .pause, .resume, .end: "Check it and try again."
+        case .removeExercise: "The exercise has sets now, so it stays."
+        case .skipRest, .swapExercise, .pause, .resume, .end,
+             .addExercises, .moveToNextExercise, .switchExercise, .setRestTime: "Check it and try again."
         }
     }
 }

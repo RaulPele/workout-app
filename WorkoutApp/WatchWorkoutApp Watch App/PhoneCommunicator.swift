@@ -17,10 +17,14 @@ protocol PhoneCommunicatorProtocol {
     var lastTimeSetsPublisher: AnyPublisher<LastTimeSets, Never> { get }
     /// The latest streak's workouts, or `nil` until the iPhone has sent them.
     var trainingHistoryPublisher: AnyPublisher<TrainingHistory?, Never> { get }
+    /// The workout that the iPhone wants started here, or `nil` when it doesn't wait for one.
+    var startRequestPublisher: AnyPublisher<WorkoutStartRequest?, Never> { get }
     func requestWorkoutTemplates() async throws -> [Workout]
     func send(workoutSession: WorkoutSession)
     /// The workout that started then is over, saved or discarded.
     func sendWorkoutEnded(startedAt startDate: Date)
+    /// Only gets there while the iPhone is near.
+    func send(_ refusal: WorkoutStartRefusal)
 }
 
 // MARK: - PhoneCommunicator
@@ -39,7 +43,12 @@ class PhoneCommunicator: NSObject, WCSessionDelegate, PhoneCommunicatorProtocol 
         trainingHistorySubject.eraseToAnyPublisher()
     }
 
+    var startRequestPublisher: AnyPublisher<WorkoutStartRequest?, Never> {
+        startRequestSubject.eraseToAnyPublisher()
+    }
+
     private let templatesSubject = CurrentValueSubject<[Workout], Never>([])
+    private let startRequestSubject = CurrentValueSubject<WorkoutStartRequest?, Never>(nil)
     private let lastTimeSetsSubject = CurrentValueSubject<LastTimeSets, Never>(.empty)
     private let trainingHistorySubject = CurrentValueSubject<TrainingHistory?, Never>(nil)
     private let logger = CustomLogger(
@@ -71,6 +80,17 @@ class PhoneCommunicator: NSObject, WCSessionDelegate, PhoneCommunicatorProtocol 
             session.transferUserInfo(try WatchMessage.workoutEnded(startDate: startDate).toDictionary())
         } catch {
             logger.error("Failed to encode that the workout ended: \(error.localizedDescription)")
+        }
+    }
+
+    func send(_ refusal: WorkoutStartRefusal) {
+        do {
+            let data = try WatchMessage.startRefused(refusal).toData()
+            session.sendMessageData(data, replyHandler: { _ in }, errorHandler: { [weak self] error in
+                self?.logger.error("Couldn't tell the iPhone why nothing started: \(error.localizedDescription)")
+            })
+        } catch {
+            logger.error("Failed to encode why nothing started: \(error.localizedDescription)")
         }
     }
 
@@ -151,7 +171,7 @@ class PhoneCommunicator: NSObject, WCSessionDelegate, PhoneCommunicatorProtocol 
         session.activate()
     }
     
-    /// Keeps what's already known when the iPhone sent the workouts without the rest.
+    /// Except for the start, keeps what's already known when the iPhone sent the workouts without the rest.
     private func publishExtras(of context: WatchContext) {
         if let lastTimeSets = context.lastTimeSets {
             lastTimeSetsSubject.send(lastTimeSets)
@@ -159,6 +179,7 @@ class PhoneCommunicator: NSObject, WCSessionDelegate, PhoneCommunicatorProtocol 
         if let trainingHistory = context.trainingHistory {
             trainingHistorySubject.send(trainingHistory)
         }
+        startRequestSubject.send(context.startRequest)
     }
 
     private func templatesFromCachedContext() -> [Workout] {
@@ -204,6 +225,10 @@ class MockedPhoneCommunicator: PhoneCommunicatorProtocol {
         return Just(TrainingHistory(workoutDates: dates, workoutCount: 48)).eraseToAnyPublisher()
     }
 
+    var startRequestPublisher: AnyPublisher<WorkoutStartRequest?, Never> {
+        Just(nil).eraseToAnyPublisher()
+    }
+
     func requestWorkoutTemplates() async throws -> [Workout] {
         [.mockedWorkoutTemplate, .mockedWorkoutTemplate2()]
     }
@@ -211,4 +236,6 @@ class MockedPhoneCommunicator: PhoneCommunicatorProtocol {
     func send(workoutSession: WorkoutSession) {}
 
     func sendWorkoutEnded(startedAt startDate: Date) {}
+
+    func send(_ refusal: WorkoutStartRefusal) {}
 }

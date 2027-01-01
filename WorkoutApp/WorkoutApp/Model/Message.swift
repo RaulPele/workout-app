@@ -20,6 +20,8 @@ enum WatchMessage {
     case workoutSession(WorkoutSession)
     /// The workout on the Watch that started then is over, saved or discarded.
     case workoutEnded(startDate: Date)
+    /// The Watch can't start the workout that the iPhone asked for.
+    case startRefused(WorkoutStartRefusal)
 
     // MARK: - Keys
 
@@ -33,6 +35,7 @@ enum WatchMessage {
         case workoutTemplates
         case workoutSession
         case workoutEnded
+        case startRefused
     }
 
     // MARK: - Data Conversion (for sendMessageData)
@@ -68,6 +71,9 @@ enum WatchMessage {
         case .workoutEnded:
             guard let payload = envelope.payload else { throw WatchMessageError.invalidMessageType }
             return .workoutEnded(startDate: try WatchPayload.decode(Date.self, from: payload))
+        case .startRefused:
+            guard let payload = envelope.payload else { throw WatchMessageError.invalidMessageType }
+            return .startRefused(try WatchPayload.decode(WorkoutStartRefusal.self, from: payload))
         }
     }
 
@@ -96,6 +102,12 @@ enum WatchMessage {
             return [
                 Keys.messageType: MessageType.workoutEnded.rawValue,
                 Keys.payload: try WatchPayload.encode(startDate)
+            ]
+
+        case .startRefused(let refusal):
+            return [
+                Keys.messageType: MessageType.startRefused.rawValue,
+                Keys.payload: try WatchPayload.encode(refusal)
             ]
         }
     }
@@ -142,6 +154,16 @@ enum WatchMessage {
             } catch {
                 throw WatchMessageError.decodingFailed(error)
             }
+
+        case .startRefused:
+            guard let data = dictionary[Keys.payload] as? Data else {
+                throw WatchMessageError.invalidMessageType
+            }
+            do {
+                return .startRefused(try WatchPayload.decode(WorkoutStartRefusal.self, from: data))
+            } catch {
+                throw WatchMessageError.decodingFailed(error)
+            }
         }
     }
 
@@ -153,6 +175,7 @@ enum WatchMessage {
         case .workoutTemplates: MessageType.workoutTemplates.rawValue
         case .workoutSession: MessageType.workoutSession.rawValue
         case .workoutEnded: MessageType.workoutEnded.rawValue
+        case .startRefused: MessageType.startRefused.rawValue
         }
     }
 
@@ -166,6 +189,8 @@ enum WatchMessage {
             return try? WatchPayload.encode(session)
         case .workoutEnded(let startDate):
             return try? WatchPayload.encode(startDate)
+        case .startRefused(let refusal):
+            return try? WatchPayload.encode(refusal)
         }
     }
 

@@ -28,6 +28,16 @@ struct LiveWorkoutRequest: Codable, Equatable, Identifiable, Sendable {
         case end
         /// Throws the workout away, if it still has only the sets that the user was told about.
         case discard(loggedSetCount: Int)
+
+        // Only in a freestyle workout.
+        case addExercises([Exercise])
+        /// Goes on from the exercise with that ID, in `WorkoutProgress.currentExerciseID`.
+        case moveToNextExercise(from: UUID)
+        case switchExercise(to: Exercise.ID)
+        /// Takes out an exercise, if it still has no sets.
+        case removeExercise(Exercise.ID)
+        /// Changes the rest of that exercise, if it's still the current one, and of those without sets.
+        case setRestTime(TimeInterval, during: Exercise.ID)
     }
 
     // MARK: - Properties
@@ -73,6 +83,16 @@ extension LiveWorkoutRequest.Action {
             return !update.isPaused
         case .end, .discard:
             return false // there's no update any more then: the link closes with the workout
+        case .addExercises(let exercises):
+            return exercises.allSatisfy(progress.contains)
+        case .moveToNextExercise(let exerciseID):
+            return progress.currentExerciseID != exerciseID
+        case .switchExercise(let exerciseID):
+            return progress.currentExercise?.id == exerciseID
+        case .removeExercise(let exerciseID):
+            return !progress.exerciseQueue.contains { $0.id == exerciseID }
+        case .setRestTime(let restTime, let exerciseID):
+            return progress.exerciseQueue.first { $0.id == exerciseID }?.restBetweenSets == restTime
         }
     }
 }

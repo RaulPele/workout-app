@@ -11,12 +11,28 @@ import OSLog
 import Combine
 
 // MARK: - Protocol
-protocol WatchCommunicatorProtocol: AnyObject {}
+protocol WatchCommunicatorProtocol: AnyObject {
+    /// Whether there's a paired Watch with the app on it, near or not.
+    var isWatchAppInstalled: Bool { get }
+    /// The Watch can't start the workout it was asked to.
+    var startRefusalPublisher: AnyPublisher<WorkoutStartRefusal, Never> { get }
+    /// The workout for the Watch to start. Set it to `nil` once nothing waits for that, so a Watch that comes back
+    /// later doesn't find it.
+    func setStartRequest(_ request: WorkoutStartRequest?)
+}
 
 // MARK: - WatchCommunicator
 class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol {
 
     // MARK: - Properties
+    var isWatchAppInstalled: Bool {
+        session.activationState == .activated && session.isPaired && session.isWatchAppInstalled
+    }
+
+    var startRefusalPublisher: AnyPublisher<WorkoutStartRefusal, Never> {
+        startRefusals.eraseToAnyPublisher()
+    }
+
     private let workoutRepository: any WorkoutRepository
     private let statsService: any WorkoutStatsServiceProtocol
     private let sessionInbox: WorkoutSessionInbox
@@ -32,6 +48,8 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
     /// Sends when the watch may have missed what was sent before: after activating, which can be for another
     /// watch, once the watch app is installed, and when it asks for the workouts.
     private let resends = PassthroughSubject<Void, Never>()
+    private let startRequests = CurrentValueSubject<WorkoutStartRequest?, Never>(nil)
+    private let startRefusals = PassthroughSubject<WorkoutStartRefusal, Never>()
     private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Initializers
@@ -46,6 +64,11 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
         super.init()
         subscribeToChanges()
         configure()
+    }
+
+    // MARK: - Public Methods
+    func setStartRequest(_ request: WorkoutStartRequest?) {
+        startRequests.send(request)
     }
 
     // MARK: - Private Methods
@@ -76,10 +99,16 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
             .dropFirst()
             .combineLatest(statsService.statsPublisher.map(Optional.some).prepend(nil))
             .map { workouts, stats in
-                WatchContext(
+                (workouts, stats?.lastTimeSetsOfAllExercises(), stats?.latestTrainingHistory())
+            }
+            .combineLatest(startRequests)
+            .map { data, startRequest in
+                let (workouts, lastTimeSets, trainingHistory) = data
+                return WatchContext(
                     workouts: workouts,
-                    lastTimeSets: stats?.lastTimeSets(for: workouts),
-                    trainingHistory: stats?.latestTrainingHistory()
+                    lastTimeSets: lastTimeSets,
+                    trainingHistory: trainingHistory,
+                    startRequest: startRequest
                 )
             }
             .removeDuplicates()
@@ -174,7 +203,7 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
                 let onWorkoutEnded = onWorkoutEnded
                 Task { @MainActor in onWorkoutEnded(startDate) }
                 return
-            case .requestTemplates, .workoutTemplates:
+            case .requestTemplates, .workoutTemplates, .startRefused:
                 return
             }
         } catch {
@@ -224,6 +253,10 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
                     logger.info("Sending \(workouts.count) workout templates to Watch")
                     replyData = try WatchPayload.encode(workouts)
 
+                case .startRefused(let refusal):
+                    logger.info("The Watch can't start the workout: \(refusal.reason.rawValue)")
+                    startRefusals.send(refusal)
+
                 default:
                     break
                 }
@@ -236,4 +269,12 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
 }
 
 // MARK: - MockedWatchCommunicator
-class MockedWatchCommunicator: WatchCommunicatorProtocol {}
+class MockedWatchCommunicator: WatchCommunicatorProtocol {
+    let isWatchAppInstalled = false
+
+    var startRefusalPublisher: AnyPublisher<WorkoutStartRefusal, Never> {
+        Empty().eraseToAnyPublisher()
+    }
+
+    func setStartRequest(_ request: WorkoutStartRequest?) {}
+}

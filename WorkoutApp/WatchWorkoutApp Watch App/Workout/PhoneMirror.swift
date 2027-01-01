@@ -69,6 +69,15 @@ final class PhoneMirror: WorkoutMirroring {
         scheduleSend(after: .zero)
     }
 
+    func showNow() {
+        guard session != nil else { return }
+        if isConnected {
+            updateWasRequested()
+        } else {
+            connect()
+        }
+    }
+
     func sessionDidDisconnect(_ session: HKWorkoutSession) {
         guard session === self.session else { return }
         connectAgain()

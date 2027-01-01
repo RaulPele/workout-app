@@ -20,6 +20,8 @@ protocol WorkoutMirroring: AnyObject {
     func stateDidChange()
     /// The other device waits for the state: it has just connected, or asked for something. Sends it at once.
     func updateWasRequested()
+    /// The other device looks for a workout. Connects now if it was waiting to try again, and sends the state.
+    func showNow()
     /// The link is gone, but the workout isn't.
     func sessionDidDisconnect(_ session: HKWorkoutSession)
     /// The workout is over, saved or not.

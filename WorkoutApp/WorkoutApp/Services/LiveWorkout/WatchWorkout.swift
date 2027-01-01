@@ -25,6 +25,8 @@ final class WatchWorkout: NSObject {
     private(set) var update: LiveWorkoutUpdate?
     private(set) var watchRequest: WatchRequestState?
     private var isConnected = false
+    /// The latest of this iPhone's starts that it gave up on.
+    @ObservationIgnored private(set) var withdrawnStartIDs: [WorkoutStartRequest.ID] = []
 
     @ObservationIgnored private let healthStore = HKHealthStore()
     @ObservationIgnored private var session: HKWorkoutSession?
@@ -43,6 +45,7 @@ final class WatchWorkout: NSObject {
     /// Without a word for this long, the Watch won't say any more that the workout is over, such as when it was
     /// reset.
     private static let maxSilence: TimeInterval = 4 * 3600
+    private static let maxWithdrawnStartCount = 5
 
     // MARK: - Public Methods
     /// Call at every launch: iOS can start the app in the background just for this.
@@ -61,6 +64,16 @@ final class WatchWorkout: NSObject {
         endedStartDate = startDate
         guard update?.progress.startDate == startDate else { return }
         finish()
+    }
+
+    /// The workout of that start isn't wanted any more. When the Watch has started it, or does so late, it's
+    /// discarded, so there's never a second one next to this iPhone's.
+    func withdrawStart(_ id: WorkoutStartRequest.ID) {
+        withdrawnStartIDs = (withdrawnStartIDs + [id]).suffix(Self.maxWithdrawnStartCount)
+        guard let update, let session, lifecycle == .active, isUnwanted(update) else { return }
+        discardUnwanted(update, over: session)
+        self.update = nil
+        lifecycle = .idle
     }
 
     /// Call when the app comes to the front.
@@ -96,6 +109,10 @@ final class WatchWorkout: NSObject {
         guard let newest = updates.max(by: { $0.sentAt < $1.sentAt }),
               newest.progress.startDate != endedStartDate else { return }
         if let update, update.sentAt > newest.sentAt { return }
+        guard !isUnwanted(newest) else {
+            discardUnwanted(newest, over: session)
+            return
+        }
         if lifecycle != .active {
             forgetRequest() // from before the link closed
         }
@@ -124,6 +141,24 @@ final class WatchWorkout: NSObject {
         isConnected = false
         answerTask?.cancel() // what was asked stays on screen while that closes
         lifecycle = update == nil ? .idle : .finished
+    }
+
+    // MARK: - Withdrawn starts
+    /// Once it has sets someone is doing it, and then it stays.
+    private func isUnwanted(_ update: LiveWorkoutUpdate) -> Bool {
+        guard let startID = update.startID else { return false }
+        return withdrawnStartIDs.contains(startID) && update.progress.loggedSetCount == 0
+    }
+
+    private func discardUnwanted(_ update: LiveWorkoutUpdate, over session: HKWorkoutSession) {
+        logger.info("The Watch started a workout that isn't wanted any more, discarding it")
+        let request = LiveWorkoutRequest(
+            action: .discard(loggedSetCount: 0),
+            workoutStartDate: update.progress.startDate
+        )
+        Task {
+            await send(.request(request), over: session)
+        }
     }
 
     // MARK: - Requests
@@ -288,6 +323,34 @@ extension WatchWorkout: LiveWorkout {
         request(.discard(loggedSetCount: progress.loggedSetCount))
     }
 
+    func addExercises(_ exercises: [Exercise]) {
+        guard let progress, progress.isFreestyle else { return }
+        let newExercises = exercises.filter { !progress.contains($0) }
+        guard !newExercises.isEmpty else { return }
+        request(.addExercises(newExercises))
+    }
+
+    func moveToNextExercise() {
+        guard let progress, progress.canMoveOn else { return }
+        request(.moveToNextExercise(from: progress.currentExerciseID))
+    }
+
+    func switchExercise(to exercise: Exercise) {
+        guard let progress, progress.isFreestyle, progress.currentExercise?.id != exercise.id else { return }
+        request(.switchExercise(to: exercise.id))
+    }
+
+    func removeExercise(_ exercise: Exercise) {
+        guard let progress, progress.isFreestyle, progress.loggedSets(of: exercise).isEmpty else { return }
+        request(.removeExercise(exercise.id))
+    }
+
+    func setRestTime(_ restTime: TimeInterval) {
+        guard let progress, progress.isFreestyle, let exercise = progress.currentExercise,
+              exercise.restBetweenSets != restTime else { return }
+        request(.setRestTime(restTime, during: exercise.id))
+    }
+
     // MARK: - Not from the iPhone
     // The Watch runs the workout, and its screens here don't offer any of this.
     var interruptedProgress: WorkoutProgress? { nil }
@@ -300,11 +363,6 @@ extension WatchWorkout: LiveWorkout {
     func waitForRecovery() async {}
     func resumeInterruptedWorkout(_ interrupted: WorkoutProgress) {}
     func discardUnfinishedWorkout() {}
-    func addExercises(_ exercises: [Exercise]) {}
-    func moveToNextExercise() {}
-    func switchExercise(to exercise: Exercise) {}
-    func removeExercise(_ exercise: Exercise) {}
-    func setRestTime(_ restTime: TimeInterval) {}
 }
 
 // MARK: - HKWorkoutSessionDelegate

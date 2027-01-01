@@ -23,6 +23,8 @@ class WorkoutManager: NSObject {
     @ObservationIgnored private let mirror: (any WorkoutMirroring)?
     /// What the iPhone asked of a workout that runs on the Watch.
     @ObservationIgnored private var requestLog = LiveWorkoutRequestLog()
+    /// The iPhone's start that the workout came from. `nil` for one that was started here.
+    @ObservationIgnored private var startID: WorkoutStartRequest.ID?
     /// What `sessionDelivery` is keeping safe while Apple Health saves. `nil` when it doesn't do that.
     @ObservationIgnored private var heldSession: WorkoutSession?
     /// Marks the workout being saved. `nil` once nothing waits for it, so a late answer from Apple Health can't
@@ -335,8 +337,10 @@ class WorkoutManager: NSObject {
         await recoveryTask?.value
 
         switch lifecycle {
-        case .idle, .failedToStart:
+        case .idle:
             break
+        case .failedToStart:
+            startID = nil // retried by hand, after the iPhone was told that it can't start
         case .starting, .active, .saving, .finished, .saveFailed:
             return
         }
@@ -410,7 +414,8 @@ class WorkoutManager: NSObject {
             elapsedTime: elapsedTime(at: now),
             heartRate: currentHeartRate,
             activeEnergy: currentActiveEnergy,
-            declinedRequestIDs: requestLog.declinedIDs
+            declinedRequestIDs: requestLog.declinedIDs,
+            startID: startID
         )
     }
 
@@ -467,6 +472,7 @@ class WorkoutManager: NSObject {
         exercisesToSave = []
         heldSession = nil
         requestLog = LiveWorkoutRequestLog()
+        startID = nil
         isFinalizing = false
         lifecycle = .idle
         running = false
@@ -841,6 +847,28 @@ extension WorkoutManager {
     }
 }
 
+// MARK: - Started from the iPhone
+extension WorkoutManager {
+
+    /// Starts the iPhone's workout. Does nothing when there's another, also an unfinished one, whose sets this
+    /// would overwrite.
+    func startWorkout(from request: WorkoutStartRequest) async {
+        guard lifecycle == .idle, session == nil, progress == nil, interruptedProgress == nil else { return }
+        startID = request.id
+        await startWorkout(template: request.workout, isFreestyle: request.isFreestyle)
+    }
+
+    /// Whether the running workout came from one of these starts, and nothing was logged in it.
+    func isUnused(from startIDs: [WorkoutStartRequest.ID]) -> Bool {
+        guard let startID, startIDs.contains(startID) else { return false }
+        return progress?.loggedSetCount == 0
+    }
+
+    func showOnPhone() {
+        mirror?.showNow()
+    }
+}
+
 // MARK: - Requests from the iPhone
 extension WorkoutManager {
 
@@ -895,6 +923,23 @@ extension WorkoutManager {
         case .discard(let loggedSetCount):
             guard progress.loggedSetCount == loggedSetCount else { return false }
             discardActiveWorkout()
+        case .addExercises(let exercises):
+            guard progress.isFreestyle else { return false }
+            addExercises(exercises)
+        case .moveToNextExercise(let exerciseID):
+            guard progress.canMoveOn, progress.currentExerciseID == exerciseID else { return false }
+            moveToNextExercise()
+        case .switchExercise(let exerciseID):
+            guard progress.isFreestyle,
+                  let exercise = progress.exerciseQueue.first(where: { $0.id == exerciseID }) else { return false }
+            switchExercise(to: exercise)
+        case .removeExercise(let exerciseID):
+            guard progress.isFreestyle, let exercise = progress.exerciseQueue.first(where: { $0.id == exerciseID }),
+                  progress.loggedSets(of: exercise).isEmpty else { return false }
+            removeExercise(exercise)
+        case .setRestTime(let restTime, let exerciseID):
+            guard progress.isFreestyle, progress.currentExercise?.id == exerciseID else { return false }
+            setRestTime(restTime)
         }
         return true
     }

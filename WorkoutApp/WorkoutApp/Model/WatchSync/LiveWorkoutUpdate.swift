@@ -29,4 +29,6 @@ struct LiveWorkoutUpdate: Codable, Equatable, Sendable {
     /// The iPhone's last requests that the Watch didn't do, because the workout had changed. One it did shows in
     /// the rest of this.
     let declinedRequestIDs: [UUID]
+    /// The iPhone's start that this workout came from. `nil` for one that was started on the Watch.
+    let startID: WorkoutStartRequest.ID?
 }
