@@ -240,10 +240,52 @@ class WorkoutManager: NSObject {
         progress?.swapCurrentExercise(with: exercise)
     }
 
+    // MARK: - Freestyle
+    func addExercises(_ exercises: [Exercise]) {
+        guard lifecycle.isInProgress else { return }
+        progress?.addExercises(exercises)
+    }
+
+    /// Goes to the next exercise that's lined up, or to none. Skips what's left of the rest.
+    func moveToNextExercise() {
+        guard lifecycle.isInProgress, progress?.canMoveOn == true else { return }
+        cancelRest()
+        progress?.moveToNextExercise(at: .now)
+    }
+
+    /// Goes to any added exercise, also one with logged sets. Skips what's left of the rest.
+    func switchExercise(to exercise: Exercise) {
+        guard lifecycle.isInProgress, let progress, progress.isFreestyle,
+              progress.currentExercise?.id != exercise.id else { return }
+        cancelRest()
+        self.progress?.switchExercise(to: exercise, at: .now)
+    }
+
+    /// Takes out an exercise that has no logged sets.
+    func removeExercise(_ exercise: Exercise) {
+        guard lifecycle.isInProgress else { return }
+        progress?.removeExercise(exercise)
+    }
+
+    /// Sets the rest of the current exercise and of those without sets. A rest that's running gets it too, with
+    /// its alert, and ends if it has lasted that long already.
+    func setRestTime(_ restTime: TimeInterval) {
+        guard lifecycle.isInProgress, progress?.isFreestyle == true else { return }
+        progress?.setRestTime(restTime)
+        guard let progress, progress.isResting, !progress.isRestPaused else { return }
+        if progress.restRemaining(at: .now) > 0 {
+            scheduleRestEnd()
+        } else {
+            finishRest()
+        }
+    }
+
+    // MARK: - Starting
     /// Starts a HealthKit session for `template`, keeping any progress already logged
     /// (e.g. when retrying). Safe to call repeatedly, such as when the view's `.task`
     /// re-runs: it does nothing unless idle or retrying after a failed start.
-    func startWorkout(template: Workout) async {
+    /// - Parameter isFreestyle: Exercises are added along the way, and only End ends the workout.
+    func startWorkout(template: Workout, isFreestyle: Bool = false) async {
         // Let a launch-time recovery finish first; it may restore this or another workout.
         await recoveryTask?.value
 
@@ -259,7 +301,7 @@ class WorkoutManager: NSObject {
         lifecycle = .starting
         let startDate = Date.now
         if progress == nil {
-            progress = WorkoutProgress(template: template, startDate: startDate)
+            progress = WorkoutProgress(template: template, startDate: startDate, isFreestyle: isFreestyle)
         }
 
         let configuration = HKWorkoutConfiguration()
@@ -520,7 +562,7 @@ class WorkoutManager: NSObject {
         let startDate = workout?.startDate ?? progress.startDate
         var workoutSession = WorkoutSession(
             id: id,
-            workoutTemplate: progress.template,
+            workoutTemplate: progress.planToSave,
             performedExercises: exercises
         )
         workoutSession.title = startDate.toMMMdd()

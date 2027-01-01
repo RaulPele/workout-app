@@ -27,8 +27,12 @@ final class WorkoutTemplateEditorViewModel {
     private(set) var otherWorkoutNames: [String] = []
 
     let isEditing: Bool
+    /// It opens without a name, so the keyboard comes up right away.
+    let needsName: Bool
 
-    @ObservationIgnored private let original: Workout?
+    /// The workout that's edited, the one a session's plan came from, or a new one.
+    @ObservationIgnored private let workoutId: UUID
+    @ObservationIgnored private let initialName: String
     @ObservationIgnored private let initialExercises: [ExerciseDraft]
     @ObservationIgnored private let workoutRepository: any WorkoutRepository
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
@@ -72,7 +76,7 @@ final class WorkoutTemplateEditorViewModel {
     }
 
     var hasChanges: Bool {
-        trimmedName != (original?.name ?? "") || exercises != initialExercises
+        trimmedName != initialName || exercises != initialExercises
     }
 
     var canSave: Bool {
@@ -94,12 +98,21 @@ final class WorkoutTemplateEditorViewModel {
     }
 
     // MARK: - Initializers
-    init(workoutRepository: any WorkoutRepository, workout: Workout? = nil) {
+    /// - Parameters:
+    ///   - workout: The workout to edit.
+    ///   - plan: A session's plan, to make a new workout from. The workout keeps its ID, so its history is there
+    ///     from the start. A freestyle plan still needs a name.
+    init(workoutRepository: any WorkoutRepository, workout: Workout? = nil, plan: Workout? = nil) {
+        let source = workout ?? plan
+        let needsName = workout == nil && plan?.isFreestylePlan != false
+        let name = needsName ? "" : source?.name ?? ""
         self.workoutRepository = workoutRepository
-        self.original = workout
+        self.workoutId = source?.id ?? UUID()
         self.isEditing = workout != nil
-        self.name = workout?.name ?? ""
-        let drafts = workout?.exercises.map(ExerciseDraft.init(exercise:)) ?? []
+        self.name = name
+        self.initialName = name
+        self.needsName = needsName
+        let drafts = source?.exercises.map(ExerciseDraft.init(exercise:)) ?? []
         self.exercises = drafts
         self.initialExercises = drafts
         subscribeToWorkouts()
@@ -164,7 +177,7 @@ final class WorkoutTemplateEditorViewModel {
         defer { isSaving = false }
 
         let workout = Workout(
-            id: original?.id ?? UUID(),
+            id: workoutId,
             name: trimmedName,
             exercises: exercises.map(\.exercise)
         )
@@ -180,12 +193,11 @@ final class WorkoutTemplateEditorViewModel {
 
     // MARK: - Private Methods
     private func subscribeToWorkouts() {
-        let originalId = original?.id
         workoutRepository.entitiesPublisher
             .receive(on: RunLoop.main)
-            .sink { [weak self] workouts in
+            .sink { [weak self, workoutId] workouts in
                 self?.otherWorkoutNames = workouts
-                    .filter { $0.id != originalId }
+                    .filter { $0.id != workoutId }
                     .map(\.name)
             }
             .store(in: &cancellables)

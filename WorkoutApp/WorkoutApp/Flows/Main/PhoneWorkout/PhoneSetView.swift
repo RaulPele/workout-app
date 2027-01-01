@@ -29,12 +29,8 @@ struct PhoneSetView: View {
         verticalSizeClass == .compact
     }
 
-    private var setText: String {
-        "Set \(viewModel.currentSetNumber) of \(viewModel.plannedSetCount)"
-    }
-
     private var setAndLastTimeText: String {
-        [setText, viewModel.lastTimeSet.map { "Last time \($0.text)" }].compactMap(\.self).joined(separator: " · ")
+        [viewModel.setText, viewModel.lastTimeSet.map { "Last time \($0.text)" }].compactMap(\.self).joined(separator: " · ")
     }
 
     // MARK: - Body
@@ -50,7 +46,7 @@ struct PhoneSetView: View {
             }
 
             if !isSideways {
-                if !isTyping {
+                if !isTyping, viewModel.targetText != nil || viewModel.lastTimeSet != nil {
                     SetTargetTilesView(target: viewModel.targetText, lastTime: viewModel.lastTimeSet)
                 }
 
@@ -76,7 +72,7 @@ struct PhoneSetView: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(PhoneWorkoutAccessibilityID.exerciseName)
 
-            Text(isTyping || isSideways ? setAndLastTimeText : setText)
+            Text(isTyping || isSideways ? setAndLastTimeText : viewModel.setText)
                 .appFont(isTyping || isSideways ? .body : .title)
                 .monospacedDigit()
                 .foregroundStyle(.textSecondary)

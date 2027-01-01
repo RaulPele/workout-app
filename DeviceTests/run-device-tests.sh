@@ -557,6 +557,31 @@ suite_phone_workout() {
     fi
 }
 
+# Branch feature/freestyle-workout: workouts with nothing planned, with exercises added along the way.
+suite_phone_freestyle() {
+    if ui_test phone PhoneFreestyleTests/testFreestyleWithThreeExercises; then
+        check_phone_session_once
+        expect_nothing_left_to_save
+    else
+        skip_step phone "Sessions shows the workout once" "the workout step failed"
+    fi
+
+    pause_for 120 "keep the two workouts' start times apart"
+    if ui_test phone PhoneFreestyleTests/testCrashStep1LogSetsAndLeaveRunning; then
+        app_action phone crash
+        pause_for 5 "let iOS handle the crash"
+        if ui_test phone PhoneWorkoutTests/testCrashStep2KeepsLoggedSets "TEMPLATE=$(note_value template)" \
+            "WORKOUT_START=$(note_value workout_start)" "EXPECTED_SETS=$(note_value expected_sets)"; then
+            check_phone_session_once
+            expect_nothing_left_to_save
+        else
+            skip_step phone "Sessions shows the workout once" "the workout didn't survive the crash"
+        fi
+    else
+        skip_step phone "crash and return" "setting up the workout failed"
+    fi
+}
+
 # Branch feature/phone-workout-background: the alert when a rest ends in the background or on a locked iPhone.
 # Needs Do Not Disturb off, and someone there to lock and unlock the iPhone.
 suite_phone_rest_alert() {
@@ -612,7 +637,7 @@ wait_for_locked_rest() {
     report "| $n | phone | rest with the iPhone locked | 🔒 locked $((rest_end - locked_at))s before the end. **Write down whether the alert sounded.** | |"
 }
 
-SUITES="smoke watch-redesign sessions-without-healthkit sync-reliability phone-workout phone-rest-alert"
+SUITES="smoke watch-redesign sessions-without-healthkit sync-reliability phone-workout phone-freestyle phone-rest-alert"
 describe_suite() {
     case "$1" in
         smoke) echo "Launches both installed apps once. Checks the devices, signing and test runners work." ;;
@@ -620,13 +645,14 @@ describe_suite() {
         sessions-without-healthkit) echo "fix/sessions-without-healthkit: a watch session shows in History before Health matches it." ;;
         sync-reliability) echo "fix/watch-sync-reliability: watch template list survives the iPhone app starting; inbox delivers workouts; \"Last time\" follows them." ;;
         phone-workout) echo "feature/phone-workout: log a whole workout on the iPhone, discard one, crash during one; each shows in Sessions once or not at all." ;;
+        phone-freestyle) echo "feature/freestyle-workout: add exercises along the way, go back to one, remove one, crash during a workout; each shows in Sessions once." ;;
         phone-rest-alert) echo "feature/phone-workout-background: the rest alert in the background and on a locked iPhone. Someone has to lock and unlock it." ;;
     esac
 }
 
 # Whether the suite has steps on the watch. Without any, the watch can be away.
 needs_watch() {
-    [[ "$SUITE" != phone-workout && "$SUITE" != phone-rest-alert ]]
+    [[ "$SUITE" != phone-workout && "$SUITE" != phone-freestyle && "$SUITE" != phone-rest-alert ]]
 }
 
 # MARK: - Main

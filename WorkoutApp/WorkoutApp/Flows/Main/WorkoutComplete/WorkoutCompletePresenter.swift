@@ -24,6 +24,7 @@ final class WorkoutCompletePresenter {
     private(set) var hasNews = false
 
     @ObservationIgnored private let dragonRepository: any DragonStateRepositoryProtocol
+    @ObservationIgnored private let workoutRepository: any WorkoutRepository
     @ObservationIgnored private var stats: WorkoutStats?
     @ObservationIgnored private var state = DragonState()
     /// Shown since launch, so a failed save can't bring the screen back up.
@@ -36,8 +37,13 @@ final class WorkoutCompletePresenter {
     }
 
     // MARK: - Initializers
-    init(statsService: any WorkoutStatsServiceProtocol, dragonRepository: any DragonStateRepositoryProtocol) {
+    init(
+        statsService: any WorkoutStatsServiceProtocol,
+        dragonRepository: any DragonStateRepositoryProtocol,
+        workoutRepository: any WorkoutRepository
+    ) {
         self.dragonRepository = dragonRepository
+        self.workoutRepository = workoutRepository
 
         // Sessions that arrive together are saved one after the other: wait for the last of them.
         statsService.statsPublisher
@@ -60,6 +66,7 @@ final class WorkoutCompletePresenter {
 
         presented = WorkoutCompleteViewModel(
             content: WorkoutCompleteContent(news: news, stats: stats, state: state),
+            workoutRepository: workoutRepository,
             onDone: { [weak self] in
                 self?.presented = nil
             },

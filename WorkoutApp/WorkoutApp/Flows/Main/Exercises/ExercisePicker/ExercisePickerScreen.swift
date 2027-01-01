@@ -16,6 +16,8 @@ struct ExercisePickerScreen: View {
     @Environment(\.dependencyContainer) private var dependencyContainer
 
     let definitionIdsInWorkout: Set<String>
+    /// Whether exercises that are in the workout can be added once more.
+    var allowsRepeats = true
     let onAdd: ([ExerciseDefinition]) -> Void
 
     // MARK: - Body
@@ -23,7 +25,8 @@ struct ExercisePickerScreen: View {
         ExercisePickerView(
             viewModel: ExercisePickerViewModel(
                 libraryRepository: dependencyContainer.userExerciseLibraryRepository,
-                definitionIdsInWorkout: definitionIdsInWorkout
+                definitionIdsInWorkout: definitionIdsInWorkout,
+                allowsRepeats: allowsRepeats
             ),
             onAdd: onAdd
         )

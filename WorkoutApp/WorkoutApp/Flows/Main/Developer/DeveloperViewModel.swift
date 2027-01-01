@@ -269,7 +269,12 @@ final class DeveloperViewModel {
             return
         }
         let close: () -> Void = { [weak self] in self?.replay = nil }
-        replay = WorkoutCompleteViewModel(content: content, onDone: close, onOpenSession: close)
+        replay = WorkoutCompleteViewModel(
+            content: content,
+            workoutRepository: templateRepository,
+            onDone: close,
+            onOpenSession: close
+        )
     }
 
     // MARK: - Private Methods

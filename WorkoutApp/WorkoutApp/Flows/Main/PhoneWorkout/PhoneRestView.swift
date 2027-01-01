@@ -17,6 +17,23 @@ struct PhoneRestView: View {
     let isCompact: Bool
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// A freestyle workout's rest time is a button in the ring, unless the ring has no room for it: with large
+    /// text it's a row of its own, and on a sideways iPhone it's beside what's next.
+    private var showsRestTimeRow: Bool {
+        viewModel.isFreestyle && dynamicTypeSize.isAccessibilitySize
+    }
+
+    private var showsRestTimeBesideNextSet: Bool {
+        viewModel.isFreestyle && verticalSizeClass == .compact && !dynamicTypeSize.isAccessibilitySize
+    }
+
+    /// `nil` in a planned workout, which has its rest times from its template.
+    private var changeRestTime: (() -> Void)? {
+        guard viewModel.isFreestyle else { return nil }
+        return { viewModel.handleRestTimeTapped() }
+    }
 
     // MARK: - Body
     var body: some View {
@@ -25,7 +42,18 @@ struct PhoneRestView: View {
             HStack(spacing: 24) {
                 VStack(alignment: .leading, spacing: 14) {
                     justLogged
-                    nextSet(alignment: .leading)
+                    HStack(spacing: 12) {
+                        nextSet(alignment: .leading)
+                        if showsRestTimeBesideNextSet {
+                            Spacer(minLength: 0)
+                            RestTimeButton(
+                                title: "Rest \(viewModel.restDuration.restFormatted)",
+                                duration: viewModel.restDuration,
+                                onTap: viewModel.handleRestTimeTapped
+                            )
+                        }
+                    }
+                    restTimeRow
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -40,6 +68,7 @@ struct PhoneRestView: View {
 
                 VStack(spacing: 22) {
                     countdown(maxSize: isCompact ? 212 : 256)
+                    restTimeRow
                     nextSet(alignment: .center)
                 }
                 .frame(maxWidth: .infinity)
@@ -79,7 +108,20 @@ struct PhoneRestView: View {
             isPaused: viewModel.isPaused,
             remaining: viewModel.restRemaining
         ) { remaining in
-            RestCountdownRingView(remaining: remaining, duration: viewModel.restDuration, maxSize: maxSize)
+            RestCountdownRingView(
+                remaining: remaining,
+                duration: viewModel.restDuration,
+                maxSize: maxSize,
+                showsDuration: !showsRestTimeRow && !showsRestTimeBesideNextSet,
+                onDurationTapped: changeRestTime
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var restTimeRow: some View {
+        if showsRestTimeRow {
+            RestTimeRowView(duration: viewModel.restDuration, onTap: viewModel.handleRestTimeTapped)
         }
     }
 

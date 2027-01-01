@@ -55,5 +55,18 @@ extension WorkoutSession {
                                         activeCalories: 780
     )
     
+    static let mockedFreestyle = WorkoutSession(
+        id: .init(),
+        workoutTemplate: Workout(
+            id: .init(),
+            name: Workout.freestyle().name,
+            exercises: [.mockedBBBenchPress, .mockedBBSquats]
+        ),
+        performedExercises: [.mockedBBBenchPress, .mockedBBSquats],
+        duration: 2900,
+        startDate: .now.addingTimeInterval(-2900),
+        endDate: .now
+    )
+
     static let mockedSet = [WorkoutSession.mocked1, .mocked2, .mocked3, .mocked4]
 }

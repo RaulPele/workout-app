@@ -19,6 +19,12 @@ struct WorkoutTemplatesList {
 
         @Environment(\.scenePhase) private var scenePhase
 
+        /// `nil` while a workout is running.
+        private var startFreestyle: (() -> Void)? {
+            guard viewModel.canStart else { return nil }
+            return { viewModel.handleStartFreestyleTapped() }
+        }
+
         // MARK: - Body
         var body: some View {
             RefreshableScrollView(onRefresh: viewModel.load) {
@@ -29,6 +35,10 @@ struct WorkoutTemplatesList {
                     )
 
                     LazyVStack(spacing: 10) {
+                        if let startFreestyle, !viewModel.workouts.isEmpty {
+                            StartFreestyleCardView(onStart: startFreestyle)
+                        }
+
                         ForEach(viewModel.workouts) { workout in
                             Button {
                                 viewModel.handleTemplateTapped(workout)
@@ -64,7 +74,9 @@ struct WorkoutTemplatesList {
                         message: "Pick exercises, sets and reps, then start it here or on your Apple Watch.",
                         systemImage: "dumbbell",
                         actionTitle: "New Workout",
-                        action: viewModel.handleAddButtonTapped
+                        action: viewModel.handleAddButtonTapped,
+                        secondaryActionTitle: "Start Freestyle",
+                        secondaryAction: startFreestyle
                     )
                 } else if !viewModel.hasLoaded {
                     ProgressView()
@@ -121,6 +133,7 @@ struct WorkoutTemplatesList {
             viewModel: .init(
                 workoutTemplateRepository: container.workoutTemplateRepository,
                 statsService: container.workoutStatsService,
+                phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, statsService: container.workoutStatsService),
                 navigationManager: WorkoutTemplatesNavigationManager()
             ),
             transitionNamespace: namespace
@@ -138,6 +151,7 @@ struct WorkoutTemplatesList {
             viewModel: .init(
                 workoutTemplateRepository: container.workoutTemplateRepository,
                 statsService: container.workoutStatsService,
+                phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, statsService: container.workoutStatsService),
                 navigationManager: WorkoutTemplatesNavigationManager()
             ),
             transitionNamespace: namespace

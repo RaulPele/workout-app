@@ -8,13 +8,17 @@
 import SwiftUI
 
 // MARK: - RestCountdownRingView
-/// The rest counting down inside a ring that empties with it.
+/// The rest counting down inside a ring that empties with it, over how long it is in all.
 struct RestCountdownRingView: View {
 
     // MARK: - Properties
     let remaining: TimeInterval
     let duration: TimeInterval
     var maxSize: CGFloat = 256
+    /// Off when it's somewhere else on the screen.
+    var showsDuration = true
+    /// Makes the duration a button, for a rest that can be changed.
+    var onDurationTapped: (() -> Void)?
 
     private let lineWidth: CGFloat = 16
 
@@ -40,12 +44,14 @@ struct RestCountdownRingView: View {
                 Text(remaining.restFormatted)
                     .appFont(.countdown)
                     .foregroundStyle(.textPrimary)
+                    .accessibilityLabel("Rest")
+                    .accessibilityValue("\(remaining.spokenDuration) left of \(duration.spokenDuration)")
+                    .accessibilityAddTraits(.updatesFrequently)
+                    .accessibilityIdentifier(PhoneWorkoutAccessibilityID.restCountdown)
 
-                Text("of \(duration.restFormatted)")
-                    .appFont(.headline)
-                    .fontWeight(.regular)
-                    .monospacedDigit()
-                    .foregroundStyle(.textSecondary)
+                if showsDuration {
+                    durationView
+                }
             }
             .lineLimit(1)
             .minimumScaleFactor(0.4)
@@ -53,17 +59,33 @@ struct RestCountdownRingView: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .frame(maxWidth: maxSize)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Rest")
-        .accessibilityValue("\(remaining.spokenDuration) left of \(duration.spokenDuration)")
-        .accessibilityAddTraits(.updatesFrequently)
-        .accessibilityIdentifier(PhoneWorkoutAccessibilityID.restCountdown)
+    }
+
+    // MARK: - Private Views
+    @ViewBuilder
+    private var durationView: some View {
+        if let onDurationTapped {
+            RestTimeButton(title: "of \(duration.restFormatted)", duration: duration, onTap: onDurationTapped)
+        } else {
+            Text("of \(duration.restFormatted)")
+                .appFont(.headline)
+                .fontWeight(.regular)
+                .monospacedDigit()
+                .foregroundStyle(.textSecondary)
+                .accessibilityHidden(true)
+        }
     }
 }
 
 // MARK: - Previews
 #Preview {
     RestCountdownRingView(remaining: 84, duration: 120)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.appBackground)
+}
+
+#Preview("Can be changed") {
+    RestCountdownRingView(remaining: 72, duration: 90) {}
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.appBackground)
 }

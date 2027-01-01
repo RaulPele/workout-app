@@ -132,6 +132,10 @@ final class HomeViewModel {
         phoneWorkout.start(upNext)
     }
 
+    func handleStartFreestyleTapped() {
+        phoneWorkout.startFreestyle()
+    }
+
     func handleDragonTapped() {
         navigationManager?.push(DragonRoute())
     }

@@ -36,10 +36,17 @@ final class PhoneWorkoutViewModel: Identifiable {
     }
 
     // MARK: - Properties
+    /// Nothing is planned: exercises are added along the way, and each can have any number of sets.
+    let isFreestyle: Bool
     /// Kilograms.
     var weight: Double = 0
     var reps: Double = 1
     var isShowingExercises = false
+    /// The exercise picker of a freestyle workout, over the workout or over its exercise list.
+    var isAddingExercises = false
+    var isAddingExercisesToList = false
+    /// Changing the rest time of a freestyle workout. Shown while it isn't `nil`.
+    var restTimePicker: RestTimeViewModel?
     /// Shown while it isn't `nil`.
     var endQuestion: EndWorkoutQuestion?
     /// Goes up with each logged set, for its haptic.
@@ -51,11 +58,13 @@ final class PhoneWorkoutViewModel: Identifiable {
 
     @ObservationIgnored private let workout: any LiveWorkout
     @ObservationIgnored private let template: Workout
+    @ObservationIgnored private let restSetting: FreestyleRestSetting
     @ObservationIgnored private let onMinimize: () -> Void
     @ObservationIgnored private var step: Step?
     @ObservationIgnored private var stepStart: ContinuousClock.Instant = .now
     /// What the numbers were set to for this set, to tell whether the user has changed them.
     @ObservationIgnored private var suggestedWeight: Double = 0
+    @ObservationIgnored private var suggestedReps: Double = 1
     @ObservationIgnored private var endAnswer: EndWorkoutQuestion.Answer?
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
 
@@ -67,11 +76,15 @@ final class PhoneWorkoutViewModel: Identifiable {
     init(
         workout: any LiveWorkout,
         template: Workout,
+        isFreestyle: Bool = false,
         statsService: any WorkoutStatsServiceProtocol,
+        restSetting: FreestyleRestSetting = FreestyleRestSetting(),
         onMinimize: @escaping () -> Void
     ) {
         self.workout = workout
         self.template = template
+        self.isFreestyle = isFreestyle
+        self.restSetting = restSetting
         self.onMinimize = onMinimize
         subscribe(to: statsService)
     }
@@ -107,8 +120,9 @@ final class PhoneWorkoutViewModel: Identifiable {
         progress?.loggedSetCount ?? 0
     }
 
-    var totalSetCount: Int {
-        progress?.totalSetCount ?? template.totalSets
+    /// `nil` when nothing is planned.
+    var totalSetCount: Int? {
+        isFreestyle ? nil : progress?.totalSetCount ?? template.totalSets
     }
 
     var saveFailedMessage: String {
@@ -138,8 +152,19 @@ final class PhoneWorkoutViewModel: Identifiable {
         progress?.currentSetNumber ?? 1
     }
 
-    var plannedSetCount: Int {
-        exercise?.numberOfSets ?? 0
+    /// `nil` when nothing is planned.
+    var plannedSetCount: Int? {
+        isFreestyle ? nil : exercise?.numberOfSets ?? 0
+    }
+
+    /// "Set 2 of 4", or "Set 2" when nothing is planned.
+    var setText: String {
+        ["Set \(currentSetNumber)", plannedSetCount.map { "of \($0)" }].compactMap(\.self).joined(separator: " ")
+    }
+
+    /// A freestyle workout has none before the first is added, and between two of them.
+    var needsExercise: Bool {
+        isFreestyle && exercise == nil
     }
 
     /// The current exercise's logged sets.
@@ -147,9 +172,9 @@ final class PhoneWorkoutViewModel: Identifiable {
         progress?.currentSets ?? []
     }
 
-    /// "6 reps"
-    var targetText: String {
-        repsText(exercise?.setData.reps ?? 0)
+    /// "6 reps", or `nil` when nothing is planned.
+    var targetText: String? {
+        isFreestyle ? nil : repsText(exercise?.setData.reps ?? 0)
     }
 
     /// The same set from the last time the exercise was done, or `nil` when it's new.
@@ -170,7 +195,7 @@ final class PhoneWorkoutViewModel: Identifiable {
     }
 
     private var isLastSet: Bool {
-        guard let progress else { return false }
+        guard !isFreestyle, let progress else { return false }
         return progress.remainingExercises.isEmpty && currentSetNumber == plannedSetCount
     }
 
@@ -183,7 +208,7 @@ final class PhoneWorkoutViewModel: Identifiable {
 
     /// "Next: set 3 · 6 reps". A rest is always between two sets of the same exercise.
     var nextSetText: String {
-        "Next: set \(currentSetNumber) · \(targetText)"
+        ["Next: set \(currentSetNumber)", targetText].compactMap(\.self).joined(separator: " · ")
     }
 
     var restStart: Date {
@@ -199,9 +224,9 @@ final class PhoneWorkoutViewModel: Identifiable {
     }
 
     // MARK: - Exercises
-    /// "Exercises · 1 of 6"
+    /// "Exercises · 1 of 6", or "Exercises" when nothing is planned.
     var exercisesTitle: String {
-        guard let progress else { return "Exercises" }
+        guard !isFreestyle, let progress else { return "Exercises" }
         return "Exercises · \(progress.currentExerciseIndex + 1) of \(progress.exerciseQueue.count)"
     }
 
@@ -213,9 +238,34 @@ final class PhoneWorkoutViewModel: Identifiable {
         progress?.canSwap ?? false
     }
 
+    /// Whether the exercise can be done now. In a freestyle workout that's any other one, at any time.
+    func canPick(_ item: WorkoutExerciseItem) -> Bool {
+        isFreestyle ? item.state != .current : item.state == .later && canSwap
+    }
+
+    /// Only a freestyle workout's exercises can be removed, and only before their first set.
+    func canRemove(_ item: WorkoutExerciseItem) -> Bool {
+        isFreestyle && progress?.loggedSets(of: item.exercise).isEmpty == true
+    }
+
+    /// Whether "Next exercise" leads anywhere.
+    var canMoveOn: Bool {
+        progress?.canMoveOn ?? false
+    }
+
+    var definitionIDsInWorkout: Set<String> {
+        Set(progress?.exerciseQueue.map(\.definition.id) ?? [])
+    }
+
+    /// "2 exercises · 8 sets"
+    var doneSummary: String {
+        let count = exerciseItems.count { $0.state == .done }
+        return "\(count) \(count == 1 ? "exercise" : "exercises") · \(loggedSetCount) \(loggedSetCount == 1 ? "set" : "sets")"
+    }
+
     /// What picking another exercise does, or why it can't be done now. `nil` on the last one.
     var exercisesFootnote: String? {
-        guard let progress, let exercise, !progress.remainingExercises.isEmpty else { return nil }
+        guard !isFreestyle, let progress, let exercise, !progress.remainingExercises.isEmpty else { return nil }
         return canSwap
             ? "\(exercise.name) moves after the one you pick."
             : "Finish \(exercise.name) to choose what comes next."
@@ -245,10 +295,17 @@ final class PhoneWorkoutViewModel: Identifiable {
                 WorkoutBarContent(title: "Paused", subtitle: workoutName, systemImage: "pause.fill", clock: .elapsedTime)
             } else if isResting {
                 WorkoutBarContent(title: "Rest", subtitle: nextSetText, systemImage: "timer", clock: .restCountdown)
+            } else if needsExercise {
+                WorkoutBarContent(
+                    title: workoutName,
+                    subtitle: loggedSetCount == 0 ? "Add your first exercise" : "What’s next?",
+                    systemImage: "plus",
+                    clock: .elapsedTime
+                )
             } else {
                 WorkoutBarContent(
                     title: exercise?.name ?? workoutName,
-                    subtitle: "Set \(currentSetNumber) of \(plannedSetCount)",
+                    subtitle: setText,
                     systemImage: "dumbbell.fill",
                     clock: .elapsedTime
                 )
@@ -296,6 +353,14 @@ final class PhoneWorkoutViewModel: Identifiable {
         workout.finishRest()
     }
 
+    /// Only a freestyle workout's rest can be changed: a planned one has it from its template.
+    func handleRestTimeTapped() {
+        guard isFreestyle, isResting else { return }
+        restTimePicker = RestTimeViewModel(workout: workout, setting: restSetting) { [weak self] in
+            self?.restTimePicker = nil
+        }
+    }
+
     func handleResumeTapped() {
         guard isBottomButtonReady, isPaused else { return }
         workout.resumeWorkout()
@@ -307,11 +372,44 @@ final class PhoneWorkoutViewModel: Identifiable {
 
     func handleExercisePicked(_ exercise: Exercise) {
         isShowingExercises = false
-        workout.swapCurrentExercise(with: exercise)
+        if isFreestyle {
+            workout.switchExercise(to: exercise)
+        } else {
+            workout.swapCurrentExercise(with: exercise)
+        }
+    }
+
+    func handleAddExercisesTapped() {
+        isAddingExercises = true
+    }
+
+    func handleAddExercisesToListTapped() {
+        isAddingExercisesToList = true
+    }
+
+    /// They get the rest that was picked last, and the reps of a new exercise in the workout editor. The reps
+    /// are only where the first set starts when the exercise is new.
+    func handleExercisesAdded(_ definitions: [ExerciseDefinition]) {
+        workout.addExercises(definitions.map { definition in
+            var draft = ExerciseDraft(definition: definition)
+            draft.restSeconds = restSetting.seconds
+            return draft.exercise
+        })
+        updateLastTimeSets()
+    }
+
+    func handleRemoveTapped(_ exercise: Exercise) {
+        workout.removeExercise(exercise)
+    }
+
+    /// Ignores a second tap right after the first, which would skip an exercise.
+    func handleNextExerciseTapped() {
+        guard isBottomButtonReady else { return }
+        workout.moveToNextExercise()
     }
 
     func handleRetryTapped() {
-        Task { await workout.startWorkout(template: template) }
+        Task { await workout.startWorkout(template: template, isFreestyle: isFreestyle) }
     }
 
     /// Gives up on a workout that couldn't start. The sets of one that was resumed are kept.
@@ -369,18 +467,38 @@ final class PhoneWorkoutViewModel: Identifiable {
             .store(in: &cancellables)
     }
 
-    /// Last time's weight can arrive after the first set is on screen. It doesn't replace one that was typed.
+    /// Last time's numbers can arrive after the first set is on screen. They don't replace ones that were typed.
     private func apply(_ stats: WorkoutStats) {
         self.stats = stats
-        lastTimeSets = stats.lastTimeSets(for: [template])
+        updateLastTimeSets()
         if weight == suggestedWeight {
             suggestWeight()
         }
+        if reps == suggestedReps {
+            suggestReps()
+        }
+    }
+
+    /// Call when exercises were added too: a freestyle workout's aren't in the template.
+    private func updateLastTimeSets() {
+        guard let stats else { return }
+        let plan = isFreestyle
+            ? Workout(id: template.id, name: template.name, exercises: progress?.exerciseQueue ?? [])
+            : template
+        lastTimeSets = stats.lastTimeSets(for: [plan])
     }
 
     private func suggestNumbers() {
-        reps = LogNumberFormat.reps.normalized(Double(exercise?.setData.reps ?? 1))
+        suggestReps()
         suggestWeight()
+    }
+
+    /// The target. Without one, as many as in the set before, or as last time for the first set.
+    private func suggestReps() {
+        let target = exercise?.setData.reps ?? 1
+        let suggestion = isFreestyle ? loggedSets.last?.reps ?? lastTimeSet?.reps ?? target : target
+        suggestedReps = LogNumberFormat.reps.normalized(Double(suggestion))
+        reps = suggestedReps
     }
 
     private func suggestWeight() {
