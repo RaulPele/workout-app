@@ -307,6 +307,7 @@
 		F418E87916E22A04500FE3B7 /* Exercises */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Exercises; sourceTree = "<group>"; };
 		CE8CFCA2976E733C555C3A5A /* History */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = History; sourceTree = "<group>"; };
 		DB04C36CD66F345B85F57075 /* WorkoutTemplateDetail */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WorkoutTemplateDetail; sourceTree = "<group>"; };
+		5A7A3A000000000000000031 /* SuggestWorkout */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = SuggestWorkout; sourceTree = "<group>"; };
 		6278AEE276A44114011030CD /* WorkoutTemplateEditor */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WorkoutTemplateEditor; sourceTree = "<group>"; };
 		5A7A3A000000000000000001 /* Stats */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (5A7A3A000000000000000014 /* Exceptions for "Stats" folder in "WatchWorkoutApp Watch App" target */, ); explicitFileTypes = {}; explicitFolders = (); path = Stats; sourceTree = "<group>"; };
 		5A7A3A000000000000000002 /* SampleData */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = SampleData; sourceTree = "<group>"; };
@@ -709,6 +710,7 @@
 		DEF951992A24E4A800D80381 /* WorkoutTemplates */ = {
 			isa = PBXGroup;
 			children = (
+				5A7A3A000000000000000031 /* SuggestWorkout */,
 				6278AEE276A44114011030CD /* WorkoutTemplateEditor */,
 				DB04C36CD66F345B85F57075 /* WorkoutTemplateDetail */,
 				DEF951A32A27302D00D80381 /* WorkoutTemplateBuilder */,
@@ -779,6 +781,7 @@
 				DEAF7F432A0D353400682ACD /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				5A7A3A000000000000000031 /* SuggestWorkout */,
 				6278AEE276A44114011030CD /* WorkoutTemplateEditor */,
 				DB04C36CD66F345B85F57075 /* WorkoutTemplateDetail */,
 				CE8CFCA2976E733C555C3A5A /* History */,

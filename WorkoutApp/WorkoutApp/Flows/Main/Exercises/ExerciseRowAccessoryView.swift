@@ -8,7 +8,7 @@
 import SwiftUI
 
 // MARK: - ExerciseRowAccessoryView
-/// The trailing end of an `ExerciseRowView`: a round checkbox or an "In workout" tag.
+/// The trailing end of an `ExerciseRowView`: a chevron, a swap icon, a round checkbox or an "In workout" tag.
 struct ExerciseRowAccessoryView: View {
 
     // MARK: - Properties
@@ -21,6 +21,16 @@ struct ExerciseRowAccessoryView: View {
         switch accessory {
         case .none:
             EmptyView()
+        case .chevron:
+            Image(systemName: "chevron.right")
+                .appFont(.body)
+                .foregroundStyle(.textSecondary)
+                .accessibilityHidden(true)
+        case .swap:
+            Image(systemName: "arrow.up.arrow.down")
+                .appFont(.headline)
+                .foregroundStyle(.accent)
+                .accessibilityHidden(true)
         case .selection(let isSelected):
             ZStack {
                 Circle()

@@ -8,13 +8,16 @@
 import SwiftUI
 
 // MARK: - ExerciseRowView
-/// A library exercise as a row in a `RowsCardView`: name, muscles and equipment, plus an
-/// optional trailing accessory.
+/// An exercise as a row in a card: name, muscles and equipment, plus an optional trailing accessory.
 struct ExerciseRowView: View {
 
     // MARK: - Accessory
     enum Accessory: Equatable {
         case none
+        /// Opens something.
+        case chevron
+        /// Takes another exercise's place.
+        case swap
         /// A round checkbox, for picking several exercises.
         case selection(isSelected: Bool)
         /// Already in the workout being edited: dimmed, with an "In workout" tag.
@@ -23,8 +26,12 @@ struct ExerciseRowView: View {
 
     // MARK: - Properties
     let definition: ExerciseDefinition
+    /// Marks an exercise the user made, in a list that has built-in ones too.
+    var isYours = false
+    /// The muscle the row is listed under, which it doesn't repeat.
+    var listedMuscle: MuscleGroup?
     var accessory: Accessory = .none
-    var minHeight: CGFloat = 64
+    var minHeight: CGFloat = 60
 
     // MARK: - Body
     var body: some View {
@@ -34,9 +41,7 @@ struct ExerciseRowView: View {
                     .appFont(.headline)
                     .foregroundStyle(.textPrimary)
 
-                Text(definition.detailSummary ?? "No muscles or equipment")
-                    .appFont(.caption)
-                    .foregroundStyle(.textSecondary)
+                ExerciseDetailLineView(definition: definition, isYours: isYours, listedMuscle: listedMuscle)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .opacity(accessory == .inWorkout ? 0.6 : 1)
@@ -64,7 +69,7 @@ struct ExerciseRowView: View {
         case ExerciseDefinition.mockedBBSquats.id:
             ExerciseRowView(definition: definition, accessory: .inWorkout)
         default:
-            ExerciseRowView(definition: definition, accessory: .selection(isSelected: false))
+            ExerciseRowView(definition: definition, isYours: true, accessory: .selection(isSelected: false))
         }
     }
     .padding(20)

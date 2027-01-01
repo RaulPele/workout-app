@@ -8,7 +8,8 @@
 import SwiftUI
 
 // MARK: - FlowLayout
-/// Lays subviews out left to right and wraps them onto new rows when they run out of width.
+/// Lays subviews out left to right and wraps them onto new rows when they run out of width. One that's wider
+/// than a whole row gets the row's width, so its text wraps.
 struct FlowLayout: Layout {
 
     // MARK: - Properties
@@ -29,7 +30,7 @@ struct FlowLayout: Layout {
         for row in rows {
             var x = bounds.minX
             for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
+                let size = size(of: subviews[index], maxWidth: bounds.width)
                 subviews[index].place(
                     at: CGPoint(x: x, y: y + (row.height - size.height) / 2),
                     proposal: ProposedViewSize(size)
@@ -41,12 +42,17 @@ struct FlowLayout: Layout {
     }
 
     // MARK: - Private Methods
+    private func size(of subview: LayoutSubview, maxWidth: CGFloat) -> CGSize {
+        let size = subview.sizeThatFits(.unspecified)
+        return size.width > maxWidth ? subview.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil)) : size
+    }
+
     private func makeRows(maxWidth: CGFloat, subviews: Subviews) -> [Row] {
         var rows: [Row] = []
         var current = Row()
 
         for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
+            let size = size(of: subviews[index], maxWidth: maxWidth)
             let proposedWidth = current.indices.isEmpty ? size.width : current.width + spacing + size.width
 
             if proposedWidth > maxWidth, !current.indices.isEmpty {

@@ -19,4 +19,6 @@ struct ExerciseCatalog {
     let wellKnownExercises: [ExerciseDefinition]
     /// What the well-known ones need, load and count, by exercise id. For suggesting a workout.
     let marks: [String: ExerciseMarks]
+    /// What the data calls the ones with a friendlier name, by exercise id. For finding them by both.
+    let originalNames: [String: String]
 }

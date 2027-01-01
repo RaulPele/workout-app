@@ -22,13 +22,13 @@ struct RecentlyTrainedSectionView: View {
     // MARK: - Body
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ExerciseLibrarySectionHeaderView(title: "Recently trained")
+            ExerciseListSectionHeaderView(title: "Recently trained")
 
             RowsCardView(items: exercises) { exercise in
                 ExerciseLibraryRowButton(
                     onOpen: { onOpen(exercise.definition) },
-                    onEdit: exercise.isInLibrary ? { onEdit(exercise.definition) } : nil,
-                    onDelete: exercise.isInLibrary ? { onDelete(exercise.definition) } : nil
+                    onEdit: exercise.isYours ? { onEdit(exercise.definition) } : nil,
+                    onDelete: exercise.isYours ? { onDelete(exercise.definition) } : nil
                 ) {
                     RecentlyTrainedRowView(exercise: exercise)
                 }
@@ -41,7 +41,7 @@ struct RecentlyTrainedSectionView: View {
 #Preview {
     let stats = WorkoutStats(sessions: SampleHistory.preview.sessions)
     let exercises = stats.exerciseHistories.prefix(3).map {
-        RecentlyTrainedExercise(history: $0, libraryDefinition: $0.definition)
+        RecentlyTrainedExercise(history: $0, item: ExerciseListItem(definition: $0.definition, isYours: true))
     }
 
     RecentlyTrainedSectionView(exercises: exercises, onOpen: { _ in }, onEdit: { _ in }, onDelete: { _ in })

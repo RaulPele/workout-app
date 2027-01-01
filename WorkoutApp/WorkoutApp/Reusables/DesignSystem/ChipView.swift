@@ -18,6 +18,8 @@ struct ChipView: View {
         case option
         /// A filter along the top of a list: no check, semibold, a little wider.
         case filter
+        /// One of a few in a row that share its width: no check.
+        case segment
     }
 
     // MARK: - Properties
@@ -44,9 +46,10 @@ struct ChipView: View {
             .appFont(.body)
             .fontWeight(isSelected || style == .filter ? .semibold : .medium)
             .foregroundStyle(isSelected ? Color.textOnAccent : Color.textPrimary)
+            .multilineTextAlignment(.leading)
             .padding(.leading, showsCheckmark ? 10 : horizontalPadding)
             .padding(.trailing, horizontalPadding)
-            .frame(minHeight: 44)
+            .frame(maxWidth: style == .segment ? .infinity : nil, minHeight: 44)
             .background(isSelected ? Color.accent : unselectedBackground, in: .capsule)
             .overlay {
                 Capsule()
@@ -66,7 +69,11 @@ struct ChipView: View {
     }
 
     private var horizontalPadding: CGFloat {
-        style == .filter ? 16 : 14
+        switch style {
+        case .option: 14
+        case .filter: 16
+        case .segment: 4
+        }
     }
 }
 

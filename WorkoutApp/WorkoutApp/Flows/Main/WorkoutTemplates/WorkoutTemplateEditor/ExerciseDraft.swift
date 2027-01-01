@@ -10,7 +10,7 @@ import Foundation
 // MARK: - ExerciseDraft
 /// An editable copy of a template exercise. `Exercise` is immutable and shared with the watch,
 /// so the editor works on drafts and converts back when saving.
-struct ExerciseDraft: Identifiable, Equatable {
+struct ExerciseDraft: Identifiable, Hashable {
 
     // MARK: - Defaults
     static let defaultSets = 3
@@ -26,6 +26,15 @@ struct ExerciseDraft: Identifiable, Equatable {
     var restSeconds: Int
 
     // MARK: - Initializers
+    private init(id: UUID, setId: UUID, definition: ExerciseDefinition, sets: Int, reps: Int, restSeconds: Int) {
+        self.id = id
+        self.setId = setId
+        self.definition = definition
+        self.sets = sets
+        self.reps = reps
+        self.restSeconds = restSeconds
+    }
+
     init(exercise: Exercise) {
         self.id = exercise.id
         self.setId = exercise.setData.id
@@ -42,6 +51,13 @@ struct ExerciseDraft: Identifiable, Equatable {
         self.sets = Self.defaultSets
         self.reps = Self.defaultReps
         self.restSeconds = Self.defaultRestSeconds
+    }
+
+    // MARK: - Swapping
+    /// Another exercise with the same targets. A new one to the rest of the app, so nothing logged for the
+    /// old one counts for it.
+    func swapped(for definition: ExerciseDefinition) -> ExerciseDraft {
+        ExerciseDraft(id: UUID(), setId: UUID(), definition: definition, sets: sets, reps: reps, restSeconds: restSeconds)
     }
 
     // MARK: - Conversion

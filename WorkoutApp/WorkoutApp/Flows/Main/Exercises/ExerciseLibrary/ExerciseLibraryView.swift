@@ -17,74 +17,41 @@ struct ExerciseLibraryView: View {
 
     // MARK: - Body
     var body: some View {
-        RefreshableScrollView(onRefresh: viewModel.load) {
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 14) {
-                    ExerciseLibraryHeaderView(onNewExercise: viewModel.handleNewExerciseTapped)
-
-                    if viewModel.showsSearch {
-                        SearchField(prompt: "Search exercises", text: $viewModel.searchText)
-                    }
-                }
-                .padding(.horizontal, 20)
-
-                if viewModel.availableMuscles.count > 1 {
-                    MuscleFilterBarView(muscles: viewModel.availableMuscles, selection: $viewModel.selectedMuscle)
-                }
-
-                LazyVStack(alignment: .leading, spacing: 18) {
-                    if viewModel.showsRecentlyTrained {
-                        RecentlyTrainedSectionView(
-                            exercises: viewModel.recentlyTrained,
-                            onOpen: viewModel.handleExerciseTapped,
-                            onEdit: viewModel.handleEditTapped,
-                            onDelete: viewModel.handleDeleteTapped
-                        )
-                    }
-
-                    ForEach(viewModel.sections) { section in
-                        ExerciseLibrarySectionView(
-                            section: section,
-                            onOpen: viewModel.handleExerciseTapped,
-                            onEdit: viewModel.handleEditTapped,
-                            onDelete: viewModel.handleDeleteTapped
-                        )
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 4)
-
-                if viewModel.showsNoResults {
-                    EmptyStateView(
-                        title: viewModel.noResultsTitle,
-                        message: "Check the spelling or try another muscle.",
-                        systemImage: "magnifyingglass"
-                    )
-                }
+        ExerciseListScrollView(list: viewModel.list, onRefresh: viewModel.load) {
+            if viewModel.showsRecentlyTrained {
+                RecentlyTrainedSectionView(
+                    exercises: viewModel.recentlyTrained,
+                    onOpen: viewModel.handleExerciseTapped,
+                    onEdit: viewModel.handleEditTapped,
+                    onDelete: viewModel.handleDeleteTapped
+                )
+                .padding(.bottom, 18)
             }
-            .padding(.top, 8)
-            .padding(.bottom, 16)
-        }
-        .scrollDismissesKeyboard(.immediately)
-        .background(Color.appBackground)
-        .overlay {
-            if viewModel.isLibraryEmpty {
-                EmptyStateView(
-                    title: "Add your first exercise",
-                    message: "Exercises are the building blocks of your workouts.",
-                    systemImage: "figure.strengthtraining.traditional",
-                    actionTitle: "New Exercise",
-                    action: viewModel.handleNewExerciseTapped
+
+            ExerciseListSectionsView(
+                sections: viewModel.list.sections,
+                onSeeAll: viewModel.handleSeeAllTapped
+            ) { item, section in
+                ExerciseLibraryRowButton(
+                    item: item,
+                    listedMuscle: section.muscle,
+                    onOpen: { viewModel.handleExerciseTapped(item.definition) },
+                    onEdit: { viewModel.handleEditTapped(item.definition) },
+                    onDelete: { viewModel.handleDeleteTapped(item.definition) }
                 )
             }
+        } header: {
+            ExerciseLibraryHeaderView(onNewExercise: viewModel.handleNewExerciseTapped)
+                .padding(.horizontal, 20)
+        } onCreate: { name in
+            viewModel.handleCreateTapped(name: name)
         }
-        .animation(.snappy, value: viewModel.selectedMuscle)
         .animation(.snappy, value: viewModel.recentlyTrained)
         // The header replaces the bar; the title still names this screen in the back menu.
         .navigationTitle("Exercises")
         .toolbar(.hidden, for: .navigationBar)
         .fullScreenCover(item: $viewModel.activeEditor) { editor in
-            ExerciseEditorScreen(definition: editor.definition)
+            ExerciseEditorScreen(definition: editor.definition, newName: editor.newName)
         }
         .confirmationDialog(
             "Delete \(viewModel.pendingDeletion?.name ?? "exercise")?",
@@ -118,6 +85,8 @@ struct ExerciseLibraryView: View {
     NavigationStack {
         ExerciseLibraryView(viewModel: ExerciseLibraryViewModel(
             libraryRepository: MockedUserExerciseLibraryRepository(seed: SampleHistory.exerciseDefinitions),
+            catalogRepository: ExerciseCatalogRepository(),
+            preferencesStore: MockedWorkoutPreferencesStore(),
             statsService: container.workoutStatsService,
             navigationManager: ExercisesNavigationManager()
         ))
@@ -131,6 +100,8 @@ struct ExerciseLibraryView: View {
     NavigationStack {
         ExerciseLibraryView(viewModel: ExerciseLibraryViewModel(
             libraryRepository: MockedUserExerciseLibraryRepository(seed: [.mockedBBBenchPress, .mockedBBSquats, .mockedPullUp]),
+            catalogRepository: ExerciseCatalogRepository(),
+            preferencesStore: MockedWorkoutPreferencesStore(),
             statsService: container.workoutStatsService,
             navigationManager: ExercisesNavigationManager()
         ))
@@ -138,11 +109,13 @@ struct ExerciseLibraryView: View {
     .environment(\.dependencyContainer, container)
 }
 
-#Preview("Empty") {
+#Preview("None of your own") {
     let container = MockedDependencyContainer(sessions: [])
     NavigationStack {
         ExerciseLibraryView(viewModel: ExerciseLibraryViewModel(
             libraryRepository: MockedUserExerciseLibraryRepository(),
+            catalogRepository: ExerciseCatalogRepository(),
+            preferencesStore: MockedWorkoutPreferencesStore(),
             statsService: container.workoutStatsService,
             navigationManager: ExercisesNavigationManager()
         ))

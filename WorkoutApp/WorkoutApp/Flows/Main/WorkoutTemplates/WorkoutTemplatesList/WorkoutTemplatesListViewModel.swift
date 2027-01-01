@@ -17,11 +17,14 @@ extension WorkoutTemplatesList {
         // MARK: - Editor
         enum Editor: Identifiable {
             case create
+            /// Suggest a Workout, which ends in the editor.
+            case suggest
             case edit(Workout)
 
             var id: String {
                 switch self {
                 case .create: "create"
+                case .suggest: "suggest"
                 case .edit(let workout): "edit-\(workout.id)"
                 }
             }
@@ -110,6 +113,16 @@ extension WorkoutTemplatesList {
         // MARK: - Event Handlers
         func handleAddButtonTapped() {
             activeEditor = .create
+        }
+
+        func handleSuggestTapped() {
+            activeEditor = .suggest
+        }
+
+        /// Opens the new workout, where it can be started.
+        func handleSuggestionSaved(_ workout: Workout) {
+            activeEditor = nil
+            navigationManager?.push(WorkoutTemplateDetailRoute(workoutId: workout.id))
         }
 
         func handleStartFreestyleTapped() {

@@ -19,11 +19,11 @@ struct RecentlyTrainedExercise: Identifiable, Equatable {
 
     /// Keyed the stats engine's way: by id, or by name for exercises with nothing but a name.
     let id: ExerciseKey
-    /// What the row shows and opens: the library's own exercise when it has this one, so the
-    /// detail offers Edit; otherwise the exercise as the latest session saved it.
+    /// What the row shows and opens: the exercise as the list has it now, so the detail offers Edit for the
+    /// user's own; otherwise as the latest session saved it.
     let definition: ExerciseDefinition
-    /// Whether `definition` is in the library, so the row can offer Edit and Delete.
-    let isInLibrary: Bool
+    /// Whether the user made it and still has it, so the row can offer Edit and Delete.
+    let isYours: Bool
     /// "96 kg", "12".
     let valueText: String
     /// "Est. 1RM", "Best reps".
@@ -34,11 +34,11 @@ struct RecentlyTrainedExercise: Identifiable, Equatable {
     let trend: [Double]
 
     // MARK: - Initializers
-    /// `libraryDefinition` is the library's exercise with the same `ExerciseKey`, if any.
-    init(history: ExerciseHistory, libraryDefinition: ExerciseDefinition?) {
+    /// `item` is the list's exercise with the same `ExerciseKey`, if any.
+    init(history: ExerciseHistory, item: ExerciseListItem?) {
         id = history.key
-        definition = libraryDefinition ?? history.definition
-        isInLibrary = libraryDefinition != nil
+        definition = item?.definition ?? history.definition
+        isYours = item?.isYours ?? false
 
         if history.isBodyweight, let bestSet = history.bestSet {
             valueText = bestSet.reps.formatted()

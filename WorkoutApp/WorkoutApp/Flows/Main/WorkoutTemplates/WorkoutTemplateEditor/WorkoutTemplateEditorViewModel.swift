@@ -22,6 +22,9 @@ final class WorkoutTemplateEditorViewModel {
     var isPickerPresented = false
     /// The remote catalog picker brings its own navigation stack, so it still opens as a sheet.
     var isCatalogPickerPresented = false
+    /// The exercise Swap Exercise is open for.
+    var swappedExercise: ExerciseDraft?
+    var isConfirmingReplacement = false
     var errorMessage: String?
     private(set) var isSaving = false
     private(set) var otherWorkoutNames: [String] = []
@@ -29,15 +32,25 @@ final class WorkoutTemplateEditorViewModel {
     let isEditing: Bool
     /// It opens without a name, so the keyboard comes up right away.
     let needsName: Bool
-
+    /// Set for a suggested workout.
+    private(set) var suggestion: WorkoutEditorSuggestion?
+    /// What another suggestion came back with, when that was what the workout had already.
+    private var lastSuggestionIds: Set<String>?
+    private var initialName: String
+    private var initialExercises: [ExerciseDraft]
+    /// The name a prefilled workout came with, before it got a number.
+    @ObservationIgnored private let prefilledName: String?
     /// The workout that's edited, the one a session's plan came from, or a new one.
     @ObservationIgnored private let workoutId: UUID
-    @ObservationIgnored private let initialName: String
-    @ObservationIgnored private let initialExercises: [ExerciseDraft]
     @ObservationIgnored private let workoutRepository: any WorkoutRepository
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Computed Properties
+    /// Another suggestion came back with the same exercises: nothing else fits.
+    var isOutOfSuggestions: Bool {
+        lastSuggestionIds == definitionIdsInWorkout
+    }
+
     var trimmedName: String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -63,11 +76,15 @@ final class WorkoutTemplateEditorViewModel {
         return nil
     }
 
-    /// The line under the exercises: what's still missing, else a reorder tip once there are
-    /// two exercises to reorder.
+    /// The line under the exercises: what's still missing or what a short suggestion leaves out, else a
+    /// reorder tip once there are two exercises to reorder.
     var footnote: String? {
         if let requirementMessage {
             return requirementMessage
+        }
+        if let suggestion, suggestion.hasShorterRests, !hasChangedExercises {
+            return "\(suggestion.choices.minutes) minutes fits \(exercises.count) \(exercises.count == 1 ? "exercise" : "exercises") "
+                + "with shorter rests. Warm up first: it isn't counted."
         }
         if exercises.count >= 2 {
             return "Drag the handles to reorder. Your Watch gets the changes when you save."
@@ -76,7 +93,11 @@ final class WorkoutTemplateEditorViewModel {
     }
 
     var hasChanges: Bool {
-        trimmedName != initialName || exercises != initialExercises
+        trimmedName != initialName || hasChangedExercises
+    }
+
+    private var hasChangedExercises: Bool {
+        exercises != initialExercises
     }
 
     var canSave: Bool {
@@ -90,7 +111,10 @@ final class WorkoutTemplateEditorViewModel {
     var exercisesSubtitle: String? {
         guard !exercises.isEmpty else { return nil }
         let totalSets = exercises.reduce(0) { $0 + $1.sets }
-        return "\(exercises.count) \(exercises.count == 1 ? "exercise" : "exercises") · \(totalSets) \(totalSets == 1 ? "set" : "sets")"
+        let summary = "\(exercises.count) \(exercises.count == 1 ? "exercise" : "exercises") · \(totalSets) \(totalSets == 1 ? "set" : "sets")"
+        guard let suggestion else { return summary }
+        let minutes = suggestion.suggester.estimatedMinutes(of: exercises.map(\.exercise))
+        return "\(summary) · about \(minutes.roundedToFive) min"
     }
 
     var definitionIdsInWorkout: Set<String> {
@@ -98,21 +122,18 @@ final class WorkoutTemplateEditorViewModel {
     }
 
     // MARK: - Initializers
-    /// - Parameters:
-    ///   - workout: The workout to edit.
-    ///   - plan: A session's plan, to make a new workout from. The workout keeps its ID, so its history is there
-    ///     from the start. A freestyle plan still needs a name.
-    init(workoutRepository: any WorkoutRepository, workout: Workout? = nil, plan: Workout? = nil) {
-        let source = workout ?? plan
-        let needsName = workout == nil && plan?.isFreestylePlan != false
-        let name = needsName ? "" : source?.name ?? ""
+    init(workoutRepository: any WorkoutRepository, source: WorkoutEditorSource = .empty) {
+        let workout = source.workout
         self.workoutRepository = workoutRepository
-        self.workoutId = source?.id ?? UUID()
-        self.isEditing = workout != nil
+        self.workoutId = workout?.id ?? UUID()
+        self.isEditing = if case .saved = source { true } else { false }
+        self.suggestion = source.suggestion
+        self.needsName = source.needsName
+        self.prefilledName = if case .prefilled(let workout, _) = source { workout.name } else { nil }
+        let name = source.needsName ? "" : workout?.name ?? ""
         self.name = name
         self.initialName = name
-        self.needsName = needsName
-        let drafts = source?.exercises.map(ExerciseDraft.init(exercise:)) ?? []
+        let drafts = workout?.exercises.map(ExerciseDraft.init(exercise:)) ?? []
         self.exercises = drafts
         self.initialExercises = drafts
         subscribeToWorkouts()
@@ -169,10 +190,55 @@ final class WorkoutTemplateEditorViewModel {
         }
     }
 
+    // MARK: - Swapping
+    func handleSwapTapped(_ id: UUID) {
+        swappedExercise = exercises.first { $0.id == id }
+    }
+
+    /// Sets, reps and rest stay the same.
+    func swapExercise(for definition: ExerciseDefinition) {
+        guard let swapped = swappedExercise,
+              let index = exercises.firstIndex(where: { $0.id == swapped.id }) else { return }
+        let replacement = exercises[index].swapped(for: definition)
+        exercises[index] = replacement
+        if expandedExerciseId == swapped.id {
+            expandedExerciseId = replacement.id
+        }
+        swappedExercise = nil
+    }
+
+    // MARK: - Suggesting Another
+    func handleSuggestAnotherTapped() {
+        if hasChangedExercises {
+            isConfirmingReplacement = true
+        } else {
+            suggestAnother()
+        }
+    }
+
+    /// Other exercises for the same choices. A name the user typed stays.
+    func suggestAnother() {
+        guard var suggestion else { return }
+        let current = Workout(id: UUID(), name: trimmedName, exercises: exercises.map(\.exercise))
+        guard let next = suggestion.suggester
+            .suggestion(for: suggestion.choices, replacing: current).suggestedWorkout else { return }
+
+        let nextIds = Set(next.workout.exercises.map(\.definition.id))
+        lastSuggestionIds = nextIds == definitionIdsInWorkout ? nextIds : nil
+        suggestion.hasShorterRests = next.hasShorterRests
+        self.suggestion = suggestion
+        let drafts = next.workout.exercises.map(ExerciseDraft.init(exercise:))
+        withAnimation(.snappy) {
+            expandedExerciseId = nil
+            exercises = drafts
+            initialExercises = drafts
+        }
+    }
+
     // MARK: - Saving
-    /// Saves the workout. Returns `true` on success.
-    func save() async -> Bool {
-        guard canSave else { return false }
+    /// Saves the workout, and returns it on success.
+    func save() async -> Workout? {
+        guard canSave else { return nil }
         isSaving = true
         defer { isSaving = false }
 
@@ -184,10 +250,10 @@ final class WorkoutTemplateEditorViewModel {
 
         do {
             try await workoutRepository.save(entity: workout)
-            return true
+            return workout
         } catch {
             errorMessage = "Your workout couldn't be saved. Try again."
-            return false
+            return nil
         }
     }
 
@@ -199,7 +265,15 @@ final class WorkoutTemplateEditorViewModel {
                 self?.otherWorkoutNames = workouts
                     .filter { $0.id != workoutId }
                     .map(\.name)
+                self?.numberSuggestedName()
             }
             .store(in: &cancellables)
+    }
+
+    /// A filled-in name that's taken gets a number, unless the user changed it already.
+    private func numberSuggestedName() {
+        guard let prefilledName, name == initialName else { return }
+        initialName = Workout.freeName(prefilledName, existingNames: otherWorkoutNames)
+        name = initialName
     }
 }

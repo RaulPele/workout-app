@@ -16,6 +16,8 @@ struct EmptyStateView<Picture: View>: View {
     let title: String
     let message: String
     var actionTitle: String?
+    /// An icon before `actionTitle`.
+    var actionSystemImage: String?
     var action: (() -> Void)?
     var secondaryActionTitle: String?
     var secondaryAction: (() -> Void)?
@@ -28,6 +30,27 @@ struct EmptyStateView<Picture: View>: View {
 
     // MARK: - Body
     var body: some View {
+        let actions = VStack(spacing: 10) {
+            if let actionTitle, let action {
+                Button(action: action) {
+                    if let actionSystemImage {
+                        Label(actionTitle, systemImage: actionSystemImage)
+                    } else {
+                        Text(actionTitle)
+                    }
+                }
+                .buttonStyle(.filled)
+            }
+            if let secondaryActionTitle, let secondaryAction {
+                Button(secondaryActionTitle, action: secondaryAction)
+                    .buttonStyle(ButtonStyles.Filled(
+                        foregroundColor: .textPrimary,
+                        backgroundColor: .surface,
+                        borderColor: .border
+                    ))
+            }
+        }
+
         VStack(spacing: 20) {
             picture
 
@@ -44,22 +67,11 @@ struct EmptyStateView<Picture: View>: View {
             .accessibilityElement(children: .combine)
 
             if hasActions {
-                // As wide as the longest title.
-                VStack(spacing: 10) {
-                    if let actionTitle, let action {
-                        Button(actionTitle, action: action)
-                            .buttonStyle(.filled)
-                    }
-                    if let secondaryActionTitle, let secondaryAction {
-                        Button(secondaryActionTitle, action: secondaryAction)
-                            .buttonStyle(ButtonStyles.Filled(
-                                foregroundColor: .textPrimary,
-                                backgroundColor: .surface,
-                                borderColor: .border
-                            ))
-                    }
+                // As wide as the longest title, unless that doesn't fit.
+                ViewThatFits(in: .horizontal) {
+                    actions.fixedSize()
+                    actions
                 }
-                .fixedSize()
             }
         }
         .padding(32)
@@ -75,6 +87,7 @@ extension EmptyStateView where Picture == EmptyStateIconView {
         message: String,
         systemImage: String,
         actionTitle: String? = nil,
+        actionSystemImage: String? = nil,
         action: (() -> Void)? = nil,
         secondaryActionTitle: String? = nil,
         secondaryAction: (() -> Void)? = nil
@@ -83,6 +96,7 @@ extension EmptyStateView where Picture == EmptyStateIconView {
             title: title,
             message: message,
             actionTitle: actionTitle,
+            actionSystemImage: actionSystemImage,
             action: action,
             secondaryActionTitle: secondaryActionTitle,
             secondaryAction: secondaryAction

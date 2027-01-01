@@ -16,6 +16,8 @@ struct ExerciseEditorScreen: View {
     @Environment(\.dependencyContainer) private var dependencyContainer
 
     var definition: ExerciseDefinition?
+    /// Filled in for a new exercise.
+    var newName = ""
     var onSaved: (ExerciseDefinition) -> Void = { _ in }
 
     // MARK: - Body
@@ -24,7 +26,8 @@ struct ExerciseEditorScreen: View {
             viewModel: ExerciseEditorViewModel(
                 libraryRepository: dependencyContainer.userExerciseLibraryRepository,
                 workoutRepository: dependencyContainer.workoutTemplateRepository,
-                definition: definition
+                definition: definition,
+                newName: newName
             ),
             onSaved: onSaved
         )

@@ -1,5 +1,5 @@
 //
-//  StartFreestyleCardView.swift
+//  StartFreestyleHeaderView.swift
 //  WorkoutApp
 //
 //  Created by Raul Pele on 28.12.2026.
@@ -7,9 +7,9 @@
 
 import SwiftUI
 
-// MARK: - StartFreestyleCardView
-/// Starts a freestyle workout, above the workouts on the Workouts tab.
-struct StartFreestyleCardView: View {
+// MARK: - StartFreestyleHeaderView
+/// Starts a freestyle workout, in the card above the workouts on the Workouts tab.
+struct StartFreestyleHeaderView: View {
 
     // MARK: - Properties
     let onStart: () -> Void
@@ -38,12 +38,12 @@ struct StartFreestyleCardView: View {
                 .accessibilityLabel("Start Freestyle")
                 .accessibilityIdentifier(PhoneWorkoutAccessibilityID.startFreestyleOnWorkouts)
         }
-        .cardStyle(padding: EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 12))
+        .padding(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 12))
     }
 }
 
 #Preview {
-    StartFreestyleCardView {}
+    StartFreestyleHeaderView {}
         .padding(20)
         .frame(maxHeight: .infinity)
         .background(Color.appBackground)

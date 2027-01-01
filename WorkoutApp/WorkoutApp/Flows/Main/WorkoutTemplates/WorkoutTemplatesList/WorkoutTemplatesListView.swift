@@ -18,6 +18,7 @@ struct WorkoutTemplatesList {
         let transitionNamespace: Namespace.ID
 
         @Environment(\.scenePhase) private var scenePhase
+        @State private var viewportHeight: CGFloat = 0
 
         /// `nil` while a workout is running.
         private var startFreestyle: (() -> Void)? {
@@ -34,9 +35,21 @@ struct WorkoutTemplatesList {
                         onNewWorkout: viewModel.handleAddButtonTapped
                     )
 
+                    if viewModel.isEmpty {
+                        FirstWorkoutView(
+                            onSuggest: viewModel.handleSuggestTapped,
+                            onNewWorkout: viewModel.handleAddButtonTapped,
+                            onStartFreestyle: startFreestyle
+                        )
+                        .frame(minHeight: viewportHeight * 0.7)
+                    }
+
                     LazyVStack(spacing: 10) {
-                        if let startFreestyle, !viewModel.workouts.isEmpty {
-                            StartFreestyleCardView(onStart: startFreestyle)
+                        if !viewModel.workouts.isEmpty {
+                            NewWorkoutCardView(
+                                onStartFreestyle: startFreestyle,
+                                onSuggest: viewModel.handleSuggestTapped
+                            )
                         }
 
                         ForEach(viewModel.workouts) { workout in
@@ -66,19 +79,14 @@ struct WorkoutTemplatesList {
                 .padding(.top, 8)
                 .padding(.bottom, 16)
             }
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                geometry.containerSize.height
+            } action: { _, height in
+                viewportHeight = height
+            }
             .background(Color.appBackground)
             .overlay {
-                if viewModel.isEmpty {
-                    EmptyStateView(
-                        title: "Build your first workout",
-                        message: "Pick exercises, sets and reps, then start it here or on your Apple Watch.",
-                        systemImage: "dumbbell",
-                        actionTitle: "New Workout",
-                        action: viewModel.handleAddButtonTapped,
-                        secondaryActionTitle: "Start Freestyle",
-                        secondaryAction: startFreestyle
-                    )
-                } else if !viewModel.hasLoaded {
+                if !viewModel.hasLoaded {
                     ProgressView()
                 }
             }
@@ -86,7 +94,10 @@ struct WorkoutTemplatesList {
             .navigationTitle("Workouts")
             .toolbar(.hidden, for: .navigationBar)
             .fullScreenCover(item: $viewModel.activeEditor) { editor in
-                WorkoutTemplateEditorScreen(workout: editor.workout)
+                switch editor {
+                case .suggest: SuggestWorkoutScreen(onSaved: viewModel.handleSuggestionSaved)
+                case .create, .edit: WorkoutTemplateEditorScreen(workout: editor.workout)
+                }
             }
             .confirmationDialog(
                 "Delete \(viewModel.pendingDeletion?.name ?? "workout")?",
