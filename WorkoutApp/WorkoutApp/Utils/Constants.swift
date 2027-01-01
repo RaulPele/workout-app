@@ -9,6 +9,6 @@ import Foundation
 
 struct Constants {
 
-    static let appName = "WorkoutApp"
+    static let appName = "Wyrmup"
     static let apiBaseURL = URL(string: "http://192.168.0.248:8080")!
 }
