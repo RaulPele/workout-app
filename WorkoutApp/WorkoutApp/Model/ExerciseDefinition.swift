@@ -21,6 +21,27 @@ struct ExerciseDefinition: Identifiable, Codable, Hashable {
     let images: [String]
 }
 
+// MARK: - Live Link
+extension ExerciseDefinition {
+    /// The same exercise without the text of its instructions and its images. That it has instructions still
+    /// shows, because `mayHaveUnstableID` looks at it to tell which exercise this is.
+    var withoutDetails: ExerciseDefinition {
+        ExerciseDefinition(
+            id: id,
+            name: name,
+            force: force,
+            level: level,
+            mechanic: mechanic,
+            equipment: equipment,
+            primaryMuscles: primaryMuscles,
+            secondaryMuscles: secondaryMuscles,
+            instructions: instructions.isEmpty && images.isEmpty ? [] : [""],
+            category: category,
+            images: []
+        )
+    }
+}
+
 // MARK: - Legacy Support
 extension ExerciseDefinition {
     static func legacy(name: String) -> ExerciseDefinition {

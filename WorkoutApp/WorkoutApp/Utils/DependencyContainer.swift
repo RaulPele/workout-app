@@ -31,6 +31,8 @@ protocol DependencyContainerProtocol {
     var workoutSessionInbox: WorkoutSessionInbox { get }
     /// The workout running on this iPhone, one for the whole app.
     @MainActor var liveWorkout: any LiveWorkout { get }
+    /// The workout running on the Watch, which this iPhone only shows.
+    @MainActor var watchWorkout: WatchWorkout { get }
 }
 
 // MARK: - Live Implementation
@@ -50,6 +52,7 @@ struct DependencyContainer: DependencyContainerProtocol {
     let dragonStateRepository: any DragonStateRepositoryProtocol
     let workoutSessionInbox: WorkoutSessionInbox
     let liveWorkout: any LiveWorkout
+    let watchWorkout: WatchWorkout
 
     @MainActor
     static func live() -> DependencyContainer {
@@ -64,10 +67,12 @@ struct DependencyContainer: DependencyContainerProtocol {
             repository: workoutRepository,
             dragonRepository: dragonStateRepository
         )
+        let watchWorkout = WatchWorkout()
         let watchCommunicator = WatchCommunicator(
             workoutRepository: workoutTemplateRepository,
             statsService: workoutStatsService,
-            sessionInbox: workoutSessionInbox
+            sessionInbox: workoutSessionInbox,
+            onWorkoutEnded: { watchWorkout.workoutDidEnd(startedAt: $0) }
         )
         let liveWorkout = WorkoutManager(
             hapticPlayer: PhoneWorkoutHapticPlayer(),
@@ -100,7 +105,8 @@ struct DependencyContainer: DependencyContainerProtocol {
             heartRateProvider: heartRateProvider,
             dragonStateRepository: dragonStateRepository,
             workoutSessionInbox: workoutSessionInbox,
-            liveWorkout: liveWorkout
+            liveWorkout: liveWorkout,
+            watchWorkout: watchWorkout
         )
     }
 }
@@ -135,6 +141,8 @@ struct MockedDependencyContainer: DependencyContainerProtocol {
 
     /// A new, idle one each time: this container is also an environment default, made off the main actor.
     @MainActor var liveWorkout: any LiveWorkout { MockedLiveWorkout() }
+    /// The same, and it doesn't listen for a Watch.
+    @MainActor var watchWorkout: WatchWorkout { WatchWorkout() }
 
     /// The sample history (12 weeks) and its Push, Pull and Leg Day workouts by default. Pass `[]`
     /// for a user with no sessions or no workouts.

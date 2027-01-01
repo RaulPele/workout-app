@@ -189,6 +189,33 @@ struct WorkoutProgress: Codable, Hashable {
         currentExerciseID = UUID()
     }
 
+    // MARK: - Live link
+    /// A copy for the iPhone to show. The exercises leave out their instructions and images, which are most of
+    /// their size: Apple allows 100 KB in 10 seconds, and an exercise can be in the plan, the queue and the
+    /// completed ones.
+    var withoutExerciseDetails: WorkoutProgress {
+        var copy = WorkoutProgress(
+            template: Workout(
+                id: template.id,
+                name: template.name,
+                exercises: template.exercises.map(\.withoutDetails)
+            ),
+            startDate: startDate,
+            isFreestyle: isFreestyle
+        )
+        copy.exerciseQueue = exerciseQueue.map(\.withoutDetails)
+        copy.currentExerciseIndex = currentExerciseIndex
+        copy.currentExerciseID = currentExerciseID
+        copy.completedExercises = completedExercises.map {
+            PerformedExercise(id: $0.id, exercise: $0.exercise.withoutDetails, sets: $0.sets)
+        }
+        copy.currentSets = currentSets
+        copy.restStartDate = restStartDate
+        copy.restPauseDate = restPauseDate
+        copy.isComplete = isComplete
+        return copy
+    }
+
     // MARK: - Freestyle
     /// The sets logged so far for one of the added exercises.
     func loggedSets(of exercise: Exercise) -> [PerformedSet] {

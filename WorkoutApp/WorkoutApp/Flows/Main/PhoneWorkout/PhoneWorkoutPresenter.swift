@@ -9,8 +9,8 @@ import Foundation
 import Observation
 
 // MARK: - PhoneWorkoutPresenter
-/// Starts workouts on the iPhone, and opens and minimises the one that's running. The tabs' screens share it.
-/// Also asks about one the app closed on.
+/// Starts workouts on the iPhone, and opens and minimises the one that's running, here or on the Watch. The
+/// tabs' screens share it. Also asks about one the app closed on.
 @MainActor
 @Observable
 final class PhoneWorkoutPresenter {
@@ -22,11 +22,20 @@ final class PhoneWorkoutPresenter {
         let isFreestyle: Bool
     }
 
+    // MARK: - WatchState
+    struct WatchState: Equatable {
+        let lifecycle: WorkoutLifecycle
+        let startDate: Date?
+    }
+
     // MARK: - Properties
     /// The workout that's up, full screen.
     var presented: PhoneWorkoutViewModel?
-    /// The workout that's running, on screen or in the bar above the tabs.
-    private(set) var current: PhoneWorkoutViewModel?
+    /// The workout that's running on this iPhone, on screen or in the bar above the tabs.
+    private var phoneWorkout: PhoneWorkoutViewModel?
+    /// The one that's running on the Watch.
+    private var watchWorkout: PhoneWorkoutViewModel?
+    @ObservationIgnored private var watchWorkoutStart: Date?
 
     /// Shown while it isn't `nil`.
     var unfinishedQuestion: UnfinishedWorkoutQuestion?
@@ -37,16 +46,29 @@ final class PhoneWorkoutPresenter {
     @ObservationIgnored private var pendingStart: PendingStart?
 
     @ObservationIgnored private let workout: any LiveWorkout
+    @ObservationIgnored private let watch: any LiveWorkout
     @ObservationIgnored private let statsService: any WorkoutStatsServiceProtocol
 
     // MARK: - Computed Properties
-    /// There's one at a time, so nothing offers to start another meanwhile.
+    /// What the bar above the tabs is about. This iPhone's own comes first, because only that one can be ended
+    /// here.
+    var current: PhoneWorkoutViewModel? {
+        phoneWorkout ?? watchWorkout
+    }
+
+    /// There's one at a time, so nothing offers to start another meanwhile. One on a Watch that's out of reach
+    /// doesn't count: it may never come back.
     var hasWorkout: Bool {
-        current != nil
+        phoneWorkout != nil || watchWorkout.map { $0.lostSince == nil } ?? false
     }
 
     var lifecycle: WorkoutLifecycle {
         workout.lifecycle
+    }
+
+    /// Changes when the Watch starts, ends or goes on to another workout.
+    var watchState: WatchState {
+        WatchState(lifecycle: watch.lifecycle, startDate: watch.progress?.startDate)
     }
 
     var needsToAskAboutUnfinished: Bool {
@@ -54,8 +76,9 @@ final class PhoneWorkoutPresenter {
     }
 
     // MARK: - Initializers
-    init(workout: any LiveWorkout, statsService: any WorkoutStatsServiceProtocol) {
+    init(workout: any LiveWorkout, watch: any LiveWorkout, statsService: any WorkoutStatsServiceProtocol) {
         self.workout = workout
+        self.watch = watch
         self.statsService = statsService
     }
 
@@ -80,15 +103,37 @@ final class PhoneWorkoutPresenter {
         switch workout.lifecycle {
         case .finished, .idle:
             // Closing the full screen first keeps the workout on it while it slides away.
-            if presented == nil {
-                putAway()
+            if let presented, presented === phoneWorkout {
+                self.presented = nil
             } else {
-                presented = nil
+                putAway()
             }
         case .starting, .failedToStart, .active, .saving, .saveFailed:
             if pickUpWorkout(), canOpen {
                 open()
             }
+        }
+    }
+
+    /// Call whenever `watchState` changes, and when the tabs appear. The Watch's workout only shows in the bar:
+    /// it was started there, so it doesn't open by itself.
+    func watchStateDidChange() {
+        guard watch.lifecycle == .active, let progress = watch.progress else {
+            // As above, closing the full screen first.
+            if let presented, presented === watchWorkout {
+                self.presented = nil
+            } else {
+                putAwayWatchWorkout()
+            }
+            return
+        }
+        guard watchWorkout == nil || watchWorkoutStart != progress.startDate else { return }
+        let isOpen = presented != nil && presented === watchWorkout
+        let viewModel = makeViewModel(workout: watch, template: progress.template, isFreestyle: progress.isFreestyle)
+        watchWorkout = viewModel
+        watchWorkoutStart = progress.startDate
+        if isOpen {
+            presented = viewModel
         }
     }
 
@@ -98,6 +143,9 @@ final class PhoneWorkoutPresenter {
 
     /// Minimised, or the workout is over.
     func presentedDidClose() {
+        if watch.lifecycle == .finished {
+            putAwayWatchWorkout()
+        }
         switch workout.lifecycle {
         case .finished, .saveFailed, .idle:
             putAway()
@@ -147,8 +195,8 @@ final class PhoneWorkoutPresenter {
         Task {
             await workout.waitForRecovery()
             pickUpWorkout()
-            if current != nil {
-                open()
+            if let phoneWorkout {
+                presented = phoneWorkout
             } else if workout.interruptedProgress != nil {
                 pendingStart = start
                 askAboutUnfinished()
@@ -159,7 +207,7 @@ final class PhoneWorkoutPresenter {
     }
 
     private func begin(_ start: PendingStart) {
-        current = makeViewModel(template: start.template, isFreestyle: start.isFreestyle)
+        phoneWorkout = makeViewModel(workout: workout, template: start.template, isFreestyle: start.isFreestyle)
         open()
         Task { await workout.startWorkout(template: start.template, isFreestyle: start.isFreestyle) }
     }
@@ -168,17 +216,27 @@ final class PhoneWorkoutPresenter {
     /// tabs went away, as they do when the user signs out. Returns whether there was one.
     @discardableResult
     private func pickUpWorkout() -> Bool {
-        guard current == nil, let progress = workout.progress else { return false }
-        current = makeViewModel(template: progress.template, isFreestyle: progress.isFreestyle)
+        guard phoneWorkout == nil, let progress = workout.progress else { return false }
+        phoneWorkout = makeViewModel(workout: workout, template: progress.template, isFreestyle: progress.isFreestyle)
         return true
     }
 
     private func putAway() {
         workout.dismissSummary()
-        current = nil
+        phoneWorkout = nil
     }
 
-    private func makeViewModel(template: Workout, isFreestyle: Bool) -> PhoneWorkoutViewModel {
+    private func putAwayWatchWorkout() {
+        watch.dismissSummary()
+        watchWorkout = nil
+        watchWorkoutStart = nil
+    }
+
+    private func makeViewModel(
+        workout: any LiveWorkout,
+        template: Workout,
+        isFreestyle: Bool
+    ) -> PhoneWorkoutViewModel {
         PhoneWorkoutViewModel(
             workout: workout,
             template: template,

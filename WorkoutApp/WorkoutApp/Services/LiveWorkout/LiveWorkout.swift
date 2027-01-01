@@ -10,7 +10,7 @@ import HealthKit
 
 // MARK: - LiveWorkout
 /// The workout that's running, as the iPhone's workout screens see it: what they show, and what they can ask
-/// for. `WorkoutManager` runs one on this iPhone.
+/// for. `WorkoutManager` runs one on this iPhone, and `WatchWorkout` shows the one on the Watch.
 ///
 /// The screens go through this rather than the manager, so they can show a workout that runs somewhere else.
 @MainActor
@@ -23,6 +23,10 @@ protocol LiveWorkout: AnyObject {
     var isPaused: Bool { get }
     /// Beats per minute. `nil` without a reading, which is usual with no Apple Watch or strap on.
     var currentHeartRate: Int? { get }
+    /// Kilocalories so far. `nil` without a reading.
+    var currentActiveEnergy: Int? { get }
+    /// `nil` for a workout that runs on this iPhone.
+    var watchConnection: WatchConnection? { get }
     /// Call when the iPhone locks, which can stop new readings: an old one isn't the heart rate any more.
     func forgetHeartRate()
     var workoutStartDate: Date? { get }
@@ -84,9 +88,7 @@ protocol LiveWorkout: AnyObject {
 
 // MARK: - WorkoutManager
 extension WorkoutManager: LiveWorkout {
-    var currentHeartRate: Int? {
-        heartRate > 0 ? Int(heartRate.rounded()) : nil
-    }
+    var watchConnection: WatchConnection? { nil }
 
     func discardUnfinishedWorkout() {
         guard let startDate = interruptedProgress?.startDate else { return }

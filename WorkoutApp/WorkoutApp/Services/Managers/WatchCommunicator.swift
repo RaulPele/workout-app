@@ -20,6 +20,7 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
     private let workoutRepository: any WorkoutRepository
     private let statsService: any WorkoutStatsServiceProtocol
     private let sessionInbox: WorkoutSessionInbox
+    private let onWorkoutEnded: @MainActor (_ startDate: Date) -> Void
 
     private let session = WCSession.default
 
@@ -36,10 +37,12 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
     // MARK: - Initializers
     init(workoutRepository: any WorkoutRepository,
          statsService: any WorkoutStatsServiceProtocol,
-         sessionInbox: WorkoutSessionInbox) {
+         sessionInbox: WorkoutSessionInbox,
+         onWorkoutEnded: @escaping @MainActor (_ startDate: Date) -> Void = { _ in }) {
         self.workoutRepository = workoutRepository
         self.statsService = statsService
         self.sessionInbox = sessionInbox
+        self.onWorkoutEnded = onWorkoutEnded
         super.init()
         subscribeToChanges()
         configure()
@@ -164,8 +167,16 @@ class WatchCommunicator: NSObject, WCSessionDelegate, WatchCommunicatorProtocol 
 
         let workoutSession: WorkoutSession
         do {
-            guard case .workoutSession(let received) = try WatchMessage.fromDictionary(userInfo) else { return }
-            workoutSession = received
+            switch try WatchMessage.fromDictionary(userInfo) {
+            case .workoutSession(let received):
+                workoutSession = received
+            case .workoutEnded(let startDate):
+                let onWorkoutEnded = onWorkoutEnded
+                Task { @MainActor in onWorkoutEnded(startDate) }
+                return
+            case .requestTemplates, .workoutTemplates:
+                return
+            }
         } catch {
             logger.error("Failed to decode user info: \(error.localizedDescription)")
             return

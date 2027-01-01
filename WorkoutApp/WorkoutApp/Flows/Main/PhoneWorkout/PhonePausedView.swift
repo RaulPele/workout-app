@@ -59,6 +59,7 @@ struct PhonePausedView: View {
                 .appFont(.display)
                 .foregroundStyle(.textPrimary)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(PhoneWorkoutAccessibilityID.paused)
 
             Text("Your time is stopped.")
                 .appFont(.body)

@@ -116,7 +116,7 @@ struct WorkoutTemplateDetailView: View {
             workoutId: pullDay.id,
             workoutRepository: container.workoutTemplateRepository,
             statsService: container.workoutStatsService,
-            phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, statsService: container.workoutStatsService),
+            phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, watch: container.watchWorkout, statsService: container.workoutStatsService),
             navigationManager: WorkoutTemplatesNavigationManager()
         ))
         .task { try? await container.workoutTemplateRepository.loadData() }
@@ -131,7 +131,7 @@ struct WorkoutTemplateDetailView: View {
             workoutId: Workout.mockedWorkoutTemplate.id,
             workoutRepository: container.workoutTemplateRepository,
             statsService: container.workoutStatsService,
-            phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, statsService: container.workoutStatsService),
+            phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, watch: container.watchWorkout, statsService: container.workoutStatsService),
             navigationManager: WorkoutTemplatesNavigationManager()
         ))
         .task { try? await container.workoutTemplateRepository.loadData() }

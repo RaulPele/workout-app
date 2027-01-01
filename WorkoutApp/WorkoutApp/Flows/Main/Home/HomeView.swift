@@ -125,7 +125,7 @@ private struct HomePreview: View {
                 statsService: container.workoutStatsService,
                 workoutRepository: container.workoutTemplateRepository,
                 dragonRepository: container.dragonStateRepository,
-                phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, statsService: container.workoutStatsService),
+                phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, watch: container.watchWorkout, statsService: container.workoutStatsService),
                 navigationManager: nil
             ))
         }

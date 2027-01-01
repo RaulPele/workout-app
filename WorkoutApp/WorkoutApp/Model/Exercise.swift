@@ -29,6 +29,17 @@ struct Exercise: Identifiable, Codable, Hashable {
         )
     }
 
+    /// The same exercise without its instructions and images.
+    var withoutDetails: Exercise {
+        Exercise(
+            id: id,
+            definition: definition.withoutDetails,
+            numberOfSets: numberOfSets,
+            setData: setData,
+            restBetweenSets: restBetweenSets
+        )
+    }
+
     // MARK: - Codable
     enum CodingKeys: String, CodingKey {
         case id, definition, name, numberOfSets, setData, restBetweenSets

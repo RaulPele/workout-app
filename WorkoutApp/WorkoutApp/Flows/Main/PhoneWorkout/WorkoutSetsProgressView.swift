@@ -16,6 +16,7 @@ struct WorkoutSetsProgressView: View {
     /// `nil` when nothing is planned: then it only counts, without a bar.
     let totalSetCount: Int?
     var heartRate: Int?
+    var isOnWatch = false
 
     private var text: String {
         guard let totalSetCount else { return "\(loggedSetCount) \(loggedSetCount == 1 ? "set" : "sets")" }
@@ -26,9 +27,22 @@ struct WorkoutSetsProgressView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
+                if isOnWatch {
+                    HStack(spacing: 6) {
+                        Image(systemName: "applewatch")
+                            .foregroundStyle(.accent)
+                            .accessibilityHidden(true)
+                        Text("On your Apple Watch")
+                            .foregroundStyle(.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier(PhoneWorkoutAccessibilityID.onWatch)
+                }
+
                 Text(text)
                     .foregroundStyle(.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: isOnWatch ? nil : .infinity, alignment: .leading)
                     .accessibilityIdentifier(PhoneWorkoutAccessibilityID.setsBar)
 
                 if let heartRate {

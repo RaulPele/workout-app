@@ -23,4 +23,6 @@ struct WorkoutBarContent: Equatable {
     let systemImage: String
     /// `nil` when there's no time to show.
     let clock: Clock?
+    /// The icon isn't in the accent color: what it says isn't up to date.
+    var isMuted = false
 }

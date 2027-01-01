@@ -19,6 +19,8 @@ protocol PhoneCommunicatorProtocol {
     var trainingHistoryPublisher: AnyPublisher<TrainingHistory?, Never> { get }
     func requestWorkoutTemplates() async throws -> [Workout]
     func send(workoutSession: WorkoutSession)
+    /// The workout that started then is over, saved or discarded.
+    func sendWorkoutEnded(startedAt startDate: Date)
 }
 
 // MARK: - PhoneCommunicator
@@ -61,6 +63,14 @@ class PhoneCommunicator: NSObject, WCSessionDelegate, PhoneCommunicatorProtocol 
             logger.info("Queued workout session for transfer via transferUserInfo")
         } catch {
             logger.error("Failed to encode workout session for transfer: \(error.localizedDescription)")
+        }
+    }
+
+    func sendWorkoutEnded(startedAt startDate: Date) {
+        do {
+            session.transferUserInfo(try WatchMessage.workoutEnded(startDate: startDate).toDictionary())
+        } catch {
+            logger.error("Failed to encode that the workout ended: \(error.localizedDescription)")
         }
     }
 
@@ -199,4 +209,6 @@ class MockedPhoneCommunicator: PhoneCommunicatorProtocol {
     }
 
     func send(workoutSession: WorkoutSession) {}
+
+    func sendWorkoutEnded(startedAt startDate: Date) {}
 }

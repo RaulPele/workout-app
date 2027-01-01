@@ -10,7 +10,7 @@ import Foundation
 import Observation
 
 // MARK: - PhoneWorkoutViewModel
-/// A workout running on the iPhone, for its full screen and for the bar above the tabs. The workout itself
+/// A workout running on the iPhone, or on the Watch and shown here, for its full screen and for the bar above the tabs. The workout itself
 /// lives in `LiveWorkout`; this holds what's on screen: the numbers about to be logged, and what's open.
 ///
 /// It outlives the full screen, so a weight typed before minimising is still there afterwards.
@@ -94,6 +94,22 @@ final class PhoneWorkoutViewModel: Identifiable {
         template.name
     }
 
+    /// It runs on the Watch: there's nothing to log or control here.
+    var isOnWatch: Bool {
+        workout.watchConnection != nil
+    }
+
+    /// When the Watch last said something, if the connection was lost since. `nil` while it's connected.
+    var lostSince: Date? {
+        guard case .lost(let lastUpdate) = workout.watchConnection else { return nil }
+        return lastUpdate
+    }
+
+    /// The clocks stand still, also when nobody knows how the workout went on.
+    var isClockStopped: Bool {
+        isPaused || lostSince != nil
+    }
+
     var screen: Screen {
         switch workout.lifecycle {
         case .idle, .starting, .active: .workout
@@ -109,6 +125,10 @@ final class PhoneWorkoutViewModel: Identifiable {
 
     var heartRate: Int? {
         workout.currentHeartRate
+    }
+
+    var activeEnergy: Int? {
+        workout.currentActiveEnergy
     }
 
     /// Where the clock's seconds count from.
@@ -132,7 +152,7 @@ final class PhoneWorkoutViewModel: Identifiable {
     }
 
     func elapsedTime(at date: Date) -> TimeInterval {
-        workout.elapsedTime(at: date)
+        workout.elapsedTime(at: lostSince ?? date)
     }
 
     private var progress: WorkoutProgress? {
@@ -219,8 +239,13 @@ final class PhoneWorkoutViewModel: Identifiable {
         exercise?.restBetweenSets ?? 0
     }
 
+    /// Only for a freestyle workout on this iPhone: a planned one has its rest times from its template.
+    var canChangeRestTime: Bool {
+        isFreestyle && !isOnWatch
+    }
+
     func restRemaining(at date: Date) -> TimeInterval {
-        progress?.restRemaining(at: date) ?? 0
+        progress?.restRemaining(at: lostSince ?? date) ?? 0
     }
 
     // MARK: - Exercises
@@ -235,17 +260,18 @@ final class PhoneWorkoutViewModel: Identifiable {
     }
 
     var canSwap: Bool {
-        progress?.canSwap ?? false
+        !isOnWatch && progress?.canSwap == true
     }
 
     /// Whether the exercise can be done now. In a freestyle workout that's any other one, at any time.
     func canPick(_ item: WorkoutExerciseItem) -> Bool {
-        isFreestyle ? item.state != .current : item.state == .later && canSwap
+        guard !isOnWatch else { return false }
+        return isFreestyle ? item.state != .current : item.state == .later && canSwap
     }
 
     /// Only a freestyle workout's exercises can be removed, and only before their first set.
     func canRemove(_ item: WorkoutExerciseItem) -> Bool {
-        isFreestyle && progress?.loggedSets(of: item.exercise).isEmpty == true
+        isFreestyle && !isOnWatch && progress?.loggedSets(of: item.exercise).isEmpty == true
     }
 
     /// Whether "Next exercise" leads anywhere.
@@ -265,7 +291,7 @@ final class PhoneWorkoutViewModel: Identifiable {
 
     /// What picking another exercise does, or why it can't be done now. `nil` on the last one.
     var exercisesFootnote: String? {
-        guard !isFreestyle, let progress, let exercise, !progress.remainingExercises.isEmpty else { return nil }
+        guard !isOnWatch, !isFreestyle, let progress, let exercise, !progress.remainingExercises.isEmpty else { return nil }
         return canSwap
             ? "\(exercise.name) moves after the one you pick."
             : "Finish \(exercise.name) to choose what comes next."
@@ -273,6 +299,32 @@ final class PhoneWorkoutViewModel: Identifiable {
 
     // MARK: - Bar
     var bar: WorkoutBarContent {
+        isOnWatch ? watchBar : phoneBar
+    }
+
+    private var watchBar: WorkoutBarContent {
+        if let lostSince {
+            let time = lostSince.formatted(.dateTime.hour().minute())
+            return WorkoutBarContent(
+                title: "Not connected to your Watch",
+                subtitle: "\(workoutName) · Last update \(time)",
+                systemImage: "exclamationmark.triangle",
+                clock: nil,
+                isMuted: true
+            )
+        }
+        if isResting, !isPaused {
+            return WorkoutBarContent(title: "Rest", subtitle: nextSetText, systemImage: "applewatch", clock: .restCountdown)
+        }
+        return WorkoutBarContent(
+            title: isPaused ? "Paused" : exercise?.name ?? workoutName,
+            subtitle: "\(isPaused ? workoutName : setText) · On your Apple Watch",
+            systemImage: "applewatch",
+            clock: .elapsedTime
+        )
+    }
+
+    private var phoneBar: WorkoutBarContent {
         switch workout.lifecycle {
         case .saving, .finished:
             WorkoutBarContent(title: "Saving…", subtitle: workoutName, systemImage: "checkmark", clock: nil)

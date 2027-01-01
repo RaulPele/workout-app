@@ -18,6 +18,8 @@ enum WatchMessage {
     case requestTemplates
     case workoutTemplates([Workout])
     case workoutSession(WorkoutSession)
+    /// The workout on the Watch that started then is over, saved or discarded.
+    case workoutEnded(startDate: Date)
 
     // MARK: - Keys
 
@@ -30,6 +32,7 @@ enum WatchMessage {
         case requestTemplates
         case workoutTemplates
         case workoutSession
+        case workoutEnded
     }
 
     // MARK: - Data Conversion (for sendMessageData)
@@ -62,6 +65,9 @@ enum WatchMessage {
             guard let payload = envelope.payload else { throw WatchMessageError.invalidMessageType }
             let session = try WatchPayload.decode(WorkoutSession.self, from: payload)
             return .workoutSession(session)
+        case .workoutEnded:
+            guard let payload = envelope.payload else { throw WatchMessageError.invalidMessageType }
+            return .workoutEnded(startDate: try WatchPayload.decode(Date.self, from: payload))
         }
     }
 
@@ -84,6 +90,12 @@ enum WatchMessage {
             return [
                 Keys.messageType: MessageType.workoutSession.rawValue,
                 Keys.payload: data
+            ]
+
+        case .workoutEnded(let startDate):
+            return [
+                Keys.messageType: MessageType.workoutEnded.rawValue,
+                Keys.payload: try WatchPayload.encode(startDate)
             ]
         }
     }
@@ -120,6 +132,16 @@ enum WatchMessage {
             } catch {
                 throw WatchMessageError.decodingFailed(error)
             }
+
+        case .workoutEnded:
+            guard let data = dictionary[Keys.payload] as? Data else {
+                throw WatchMessageError.invalidMessageType
+            }
+            do {
+                return .workoutEnded(startDate: try WatchPayload.decode(Date.self, from: data))
+            } catch {
+                throw WatchMessageError.decodingFailed(error)
+            }
         }
     }
 
@@ -130,6 +152,7 @@ enum WatchMessage {
         case .requestTemplates: MessageType.requestTemplates.rawValue
         case .workoutTemplates: MessageType.workoutTemplates.rawValue
         case .workoutSession: MessageType.workoutSession.rawValue
+        case .workoutEnded: MessageType.workoutEnded.rawValue
         }
     }
 
@@ -141,6 +164,8 @@ enum WatchMessage {
             return try? WatchPayload.encode(workouts)
         case .workoutSession(let session):
             return try? WatchPayload.encode(session)
+        case .workoutEnded(let startDate):
+            return try? WatchPayload.encode(startDate)
         }
     }
 

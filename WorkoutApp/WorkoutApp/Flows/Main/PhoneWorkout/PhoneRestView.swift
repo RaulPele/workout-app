@@ -22,16 +22,16 @@ struct PhoneRestView: View {
     /// A freestyle workout's rest time is a button in the ring, unless the ring has no room for it: with large
     /// text it's a row of its own, and on a sideways iPhone it's beside what's next.
     private var showsRestTimeRow: Bool {
-        viewModel.isFreestyle && dynamicTypeSize.isAccessibilitySize
+        viewModel.canChangeRestTime && dynamicTypeSize.isAccessibilitySize
     }
 
     private var showsRestTimeBesideNextSet: Bool {
-        viewModel.isFreestyle && verticalSizeClass == .compact && !dynamicTypeSize.isAccessibilitySize
+        viewModel.canChangeRestTime && verticalSizeClass == .compact && !dynamicTypeSize.isAccessibilitySize
     }
 
     /// `nil` in a planned workout, which has its rest times from its template.
     private var changeRestTime: (() -> Void)? {
-        guard viewModel.isFreestyle else { return nil }
+        guard viewModel.canChangeRestTime else { return nil }
         return { viewModel.handleRestTimeTapped() }
     }
 
@@ -105,7 +105,7 @@ struct PhoneRestView: View {
     private func countdown(maxSize: CGFloat) -> some View {
         RestClockView(
             start: viewModel.restStart,
-            isPaused: viewModel.isPaused,
+            isPaused: viewModel.isClockStopped,
             remaining: viewModel.restRemaining
         ) { remaining in
             RestCountdownRingView(
