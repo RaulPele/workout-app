@@ -69,6 +69,7 @@ struct MainCoordinatorView: View {
                     ProgressWrapper(
                         statsService: dependencyContainer.workoutStatsService,
                         workoutRepository: dependencyContainer.workoutRepository,
+                        workoutTemplateRepository: dependencyContainer.workoutTemplateRepository,
                         heartRateProvider: dependencyContainer.heartRateProvider,
                         dragonRepository: dependencyContainer.dragonStateRepository,
                         navigationManager: progressNavigationManager
@@ -81,6 +82,7 @@ struct MainCoordinatorView: View {
         .modifier(WorkoutCompletePresentation(
             statsService: dependencyContainer.workoutStatsService,
             dragonRepository: dependencyContainer.dragonStateRepository,
+            workoutRepository: dependencyContainer.workoutTemplateRepository,
             onOpenSession: showSession
         ))
         .task {
@@ -154,6 +156,7 @@ private struct YourDragonWrapper: View {
 private struct ProgressWrapper: View {
     let statsService: any WorkoutStatsServiceProtocol
     let workoutRepository: any WorkoutSessionRepository
+    let workoutTemplateRepository: any WorkoutRepository
     let heartRateProvider: any HeartRateProvider
     let dragonRepository: any DragonStateRepositoryProtocol
     let navigationManager: WorkoutSessionsNavigationManager
@@ -163,12 +166,14 @@ private struct ProgressWrapper: View {
     init(
         statsService: any WorkoutStatsServiceProtocol,
         workoutRepository: any WorkoutSessionRepository,
+        workoutTemplateRepository: any WorkoutRepository,
         heartRateProvider: any HeartRateProvider,
         dragonRepository: any DragonStateRepositoryProtocol,
         navigationManager: WorkoutSessionsNavigationManager
     ) {
         self.statsService = statsService
         self.workoutRepository = workoutRepository
+        self.workoutTemplateRepository = workoutTemplateRepository
         self.heartRateProvider = heartRateProvider
         self.dragonRepository = dragonRepository
         self.navigationManager = navigationManager
@@ -194,6 +199,7 @@ private struct ProgressWrapper: View {
                     statsService: statsService,
                     heartRateProvider: heartRateProvider,
                     dragonRepository: dragonRepository,
+                    workoutTemplateRepository: workoutTemplateRepository,
                     navigationManager: navigationManager
                 )
                 // A new session at the same place in the stack gets its own view model.
@@ -239,6 +245,7 @@ private struct SessionDetailWrapper: View {
         statsService: any WorkoutStatsServiceProtocol,
         heartRateProvider: any HeartRateProvider,
         dragonRepository: any DragonStateRepositoryProtocol,
+        workoutTemplateRepository: any WorkoutRepository,
         navigationManager: WorkoutSessionsNavigationManager
     ) {
         self._viewModel = State(wrappedValue: SessionDetailViewModel(
@@ -246,6 +253,7 @@ private struct SessionDetailWrapper: View {
             statsService: statsService,
             heartRateProvider: heartRateProvider,
             dragonRepository: dragonRepository,
+            workoutRepository: workoutTemplateRepository,
             navigationManager: navigationManager
         ))
     }

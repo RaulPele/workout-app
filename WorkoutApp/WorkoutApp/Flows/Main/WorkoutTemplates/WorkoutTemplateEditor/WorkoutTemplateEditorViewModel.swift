@@ -30,13 +30,18 @@ final class WorkoutTemplateEditorViewModel {
     private(set) var otherWorkoutNames: [String] = []
 
     let isEditing: Bool
+    /// It opens without a name, so the keyboard comes up right away.
+    let needsName: Bool
     /// Set for a suggested workout.
     private(set) var suggestion: WorkoutEditorSuggestion?
     /// What another suggestion came back with, when that was what the workout had already.
     private var lastSuggestionIds: Set<String>?
     private var initialName: String
     private var initialExercises: [ExerciseDraft]
-    @ObservationIgnored private let original: Workout?
+    /// The name a prefilled workout came with, before it got a number.
+    @ObservationIgnored private let prefilledName: String?
+    /// The workout that's edited, the one a session's plan came from, or a new one.
+    @ObservationIgnored private let workoutId: UUID
     @ObservationIgnored private let workoutRepository: any WorkoutRepository
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
 
@@ -120,11 +125,14 @@ final class WorkoutTemplateEditorViewModel {
     init(workoutRepository: any WorkoutRepository, source: WorkoutEditorSource = .empty) {
         let workout = source.workout
         self.workoutRepository = workoutRepository
-        self.original = workout
+        self.workoutId = workout?.id ?? UUID()
         self.isEditing = if case .saved = source { true } else { false }
         self.suggestion = source.suggestion
-        self.name = workout?.name ?? ""
-        self.initialName = workout?.name ?? ""
+        self.needsName = source.needsName
+        self.prefilledName = if case .prefilled(let workout, _) = source { workout.name } else { nil }
+        let name = source.needsName ? "" : workout?.name ?? ""
+        self.name = name
+        self.initialName = name
         let drafts = workout?.exercises.map(ExerciseDraft.init(exercise:)) ?? []
         self.exercises = drafts
         self.initialExercises = drafts
@@ -235,7 +243,7 @@ final class WorkoutTemplateEditorViewModel {
         defer { isSaving = false }
 
         let workout = Workout(
-            id: original?.id ?? UUID(),
+            id: workoutId,
             name: trimmedName,
             exercises: exercises.map(\.exercise)
         )
@@ -251,12 +259,11 @@ final class WorkoutTemplateEditorViewModel {
 
     // MARK: - Private Methods
     private func subscribeToWorkouts() {
-        let originalId = original?.id
         workoutRepository.entitiesPublisher
             .receive(on: RunLoop.main)
-            .sink { [weak self] workouts in
+            .sink { [weak self, workoutId] workouts in
                 self?.otherWorkoutNames = workouts
-                    .filter { $0.id != originalId }
+                    .filter { $0.id != workoutId }
                     .map(\.name)
                 self?.numberSuggestedName()
             }
@@ -265,8 +272,8 @@ final class WorkoutTemplateEditorViewModel {
 
     /// A filled-in name that's taken gets a number, unless the user changed it already.
     private func numberSuggestedName() {
-        guard !isEditing, let original, name == initialName else { return }
-        initialName = Workout.freeName(original.name, existingNames: otherWorkoutNames)
+        guard let prefilledName, name == initialName else { return }
+        initialName = Workout.freeName(prefilledName, existingNames: otherWorkoutNames)
         name = initialName
     }
 }

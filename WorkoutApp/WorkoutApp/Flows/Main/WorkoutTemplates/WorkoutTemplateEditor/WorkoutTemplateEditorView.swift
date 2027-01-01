@@ -42,7 +42,7 @@ struct WorkoutTemplateEditorView: View {
                     text: $viewModel.name,
                     message: viewModel.nameMessage,
                     isError: true,
-                    autofocus: viewModel.exercises.isEmpty && !viewModel.isEditing
+                    autofocus: viewModel.needsName
                 )
 
                 SectionHeaderView(title: "Exercises", subtitle: viewModel.exercisesSubtitle)
@@ -195,6 +195,15 @@ struct WorkoutTemplateEditorView: View {
 #Preview("New") {
     NavigationStack {
         WorkoutTemplateEditorView(viewModel: WorkoutTemplateEditorViewModel(workoutRepository: MockedWorkoutRepository()))
+    }
+}
+
+#Preview("From a freestyle session") {
+    NavigationStack {
+        WorkoutTemplateEditorView(viewModel: WorkoutTemplateEditorViewModel(
+            workoutRepository: MockedWorkoutRepository(),
+            source: .sessionPlan(WorkoutSession.mockedFreestyle.workoutTemplate)
+        ))
     }
 }
 
