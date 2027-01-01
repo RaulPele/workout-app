@@ -208,6 +208,9 @@ final class PhoneLiveLinkTests: XCTestCase {
         }
         guard isThere else { throw failure("The iPhone doesn't show the Watch's workout", app: driver.app) }
         try requireConnected(driver)
+        // The step before may have failed with the exercises open.
+        let close = driver.app.buttons["Close"].firstMatch
+        if close.exists { close.tap() }
     }
 
     @MainActor
