@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-WorkoutApp is a native iOS + watchOS fitness tracking application built with Swift 6.2 and SwiftUI. It allows users to build workout templates, track workout sessions via HealthKit, and sync data between iPhone and Apple Watch. Targets iOS 26.0+ and watchOS 26.0+.
+Wyrmup is a native iOS + watchOS fitness tracking application built with Swift 6.2 and SwiftUI. It allows users to build workout templates, track workout sessions via HealthKit, and sync data between iPhone and Apple Watch. Targets iOS 26.0+ and watchOS 26.0+. Only the name people see is Wyrmup so far: the project, targets, folders and bundle IDs still say WorkoutApp.
 
 ## Build & Run
 
