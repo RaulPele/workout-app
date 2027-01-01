@@ -529,7 +529,70 @@ suite_phone_rest_alert() {
     fi
 }
 
-# The workout an earlier step saved on the iPhone is in Sessions, once.
+# Branch feature/live-workout-link: the iPhone shows the workout that runs on the watch. The workout stays open
+# on the watch between its steps; each iPhone step checks what the watch step before it left.
+suite_live_link() {
+    # One that's discarded, with the iPhone app open when it starts. First, so the saved workout can't be
+    # mistaken for it.
+    app_action phone launch
+    if ui_test watch LiveLinkWatchTests/testStart ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
+        live_link_check testFollowsTheSet "CURRENT_SET=$(note_value current_set)"
+        if live_link_watch_step testDiscard; then
+            live_link_check testGoesAwayAtTheEnd
+            ui_test phone PhoneHistoryTests/testDiscardedWorkoutStaysOutOfSessions \
+                "TEMPLATE=$(note_value template)" "WORKOUT_START=$(note_value workout_start)"
+        else
+            skip_step phone "the discarded workout goes away and isn't in Sessions" "the watch step failed"
+            skip_step watch "a whole workout" "the discarded one is still open on the watch"
+            return
+        fi
+    else
+        skip_step phone "the iPhone shows the workout" "the watch step failed"
+    fi
+
+    pause_for 120 "keep the two workouts' start times apart"
+
+    # A whole one, with the iPhone app closed when it starts.
+    app_action phone terminate
+    if ! ui_test watch LiveLinkWatchTests/testStartAndRest ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
+        skip_step phone "the iPhone follows a whole workout" "the watch step failed"
+        return
+    fi
+    live_link_check testFollowsTheRest "REST_END=$(note_value rest_end)"
+    if live_link_watch_step testPause; then
+        live_link_check testFollowsThePause
+        if live_link_watch_step testResumeAndLogASet; then
+            live_link_check testFollowsTheNextSet "CURRENT_SET=$(note_value current_set)"
+        else
+            skip_step phone "the iPhone shows the next set" "the watch step failed"
+        fi
+    else
+        skip_step phone "the iPhone shows the pause" "the watch step failed"
+    fi
+    # Whatever failed before, so no workout is left open on the watch.
+    if live_link_watch_step testEndAndSave; then
+        live_link_check testGoesAwayAtTheEnd
+        check_phone_session_once
+        expect_nothing_left_to_save
+    else
+        skip_step phone "Sessions shows the workout once" "the watch step failed"
+    fi
+}
+
+# live_link_watch_step <test> — goes on with the workout that's open on the watch.
+live_link_watch_step() {
+    ui_test watch "LiveLinkWatchTests/$1" "TEMPLATE=$(note_value template)" \
+        "WORKOUT_START=$(note_value workout_start)" "EXPECTED_SETS=$(note_value expected_sets)"
+}
+
+# live_link_check <test> [KEY=VALUE ...] — checks what the iPhone shows of it.
+live_link_check() {
+    local test="$1"; shift
+    ui_test phone "PhoneLiveLinkTests/$test" "WORKOUT_START=$(note_value workout_start)" \
+        "EXPECTED_SETS=$(note_value expected_sets)" "$@"
+}
+
+# The workout an earlier step saved is in Sessions, once.
 check_phone_session_once() {
     ui_test phone PhoneHistoryTests/testWatchSessionAppearsInHistory \
         "TEMPLATE=$(note_value template)" "WORKOUT_START=$(note_value workout_start)" \
@@ -567,7 +630,7 @@ wait_for_locked_rest() {
     report "| $n | phone | rest with the iPhone locked | 🔒 locked $((rest_end - locked_at))s before the end. **Write down whether the alert sounded.** | |"
 }
 
-SUITES="smoke watch-redesign sessions-without-healthkit sync-reliability phone-workout phone-freestyle phone-rest-alert"
+SUITES="smoke watch-redesign sessions-without-healthkit sync-reliability phone-workout phone-freestyle phone-rest-alert live-link"
 describe_suite() {
     case "$1" in
         smoke) echo "Launches both installed apps once. Checks the devices, signing and test runners work." ;;
@@ -577,6 +640,7 @@ describe_suite() {
         phone-workout) echo "feature/phone-workout: log a whole workout on the iPhone, discard one, crash during one; each shows in Sessions once or not at all." ;;
         phone-freestyle) echo "feature/freestyle-workout: add exercises along the way, go back to one, remove one, crash during a workout; each shows in Sessions once." ;;
         phone-rest-alert) echo "feature/phone-workout-background: the rest alert in the background and on a locked iPhone. Someone has to lock and unlock it." ;;
+        live-link) echo "feature/live-workout-link: the iPhone shows the workout on the watch: sets, rest, pause and its end; it's in Sessions once, or not at all." ;;
     esac
 }
 

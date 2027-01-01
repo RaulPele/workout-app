@@ -9,8 +9,8 @@ test code merged in.
 
 | Folder | What's in it |
 |---|---|
-| `PhoneUITests/` | iPhone tests: `PhoneWorkoutTests` and `PhoneRestTests` for workouts on the iPhone, driven by `PhoneWorkoutDriver`, and `PhoneHistoryTests` for the Sessions list under Progress and a session's detail |
-| `WatchUITests/` | Watch tests: `RedesignedWatchWorkoutTests` for workouts, `WatchSyncTests` for what the watch and iPhone exchange. Both use the `RedesignedWatchApp` driver. |
+| `PhoneUITests/` | iPhone tests: `PhoneWorkoutTests` and `PhoneRestTests` for workouts on the iPhone, driven by `PhoneWorkoutDriver`, `PhoneLiveLinkTests` for the watch's workout on the iPhone, and `PhoneHistoryTests` for the Sessions list under Progress and a session's detail |
+| `WatchUITests/` | Watch tests: `RedesignedWatchWorkoutTests` for workouts, `WatchSyncTests` for what the watch and iPhone exchange, `LiveLinkWatchTests` for the watch's half of `live-link`. All use the `RedesignedWatchApp` driver. |
 | `Shared/` | Helpers compiled into both targets |
 | `run-device-tests.sh` | Builds a branch, installs it on both devices, runs a suite, writes a report |
 
@@ -47,6 +47,7 @@ DeviceTests/run-device-tests.sh <suite> --app <checkout of the branch to test>
 | `phone-workout` | `feature/phone-workout` | A workout started on the iPhone from Home asks before ending when it's short, and Discard keeps it out of Sessions. One started from its detail screen can be logged to the last set, with a pause and the bar above the tabs on the way, then shows in Sessions once and leaves nothing waiting to be saved. A crash (SIGKILL) mid-workout keeps the logged sets, and the workout can still be saved, once. Needs only the iPhone. Check in the Health app that each is there once too. |
 | `phone-freestyle` | `feature/freestyle-workout` | A freestyle workout started from Home takes 3 exercises from the picker. Its sets rest without a last one, Next exercise skips the rest, a new rest time counts right away and for exercises without sets, one shorter than the rest so far ends it, an exercise can be gone back to and one without sets removed. After End it's in Sessions once, and nothing is left waiting to be saved. One started from the Workouts tab keeps its sets after a crash (SIGKILL). It puts the rest time back that it found, unless it fails on the way. Needs only the iPhone, and 3 exercises in the Exercises library. |
 | `phone-rest-alert` | `feature/phone-workout-background` | A rest that ends with the app in the background shows an alert, which leads back to the workout. After a rest with the iPhone locked, the rest is over, the clock counted the locked time, and the workout is saved once. Needs only the iPhone, and **someone to lock and unlock it** when the script says so, and to note whether the alert sounded. The first exercise needs 3 sets or more, and a rest of about a minute. |
+| `live-link` | `feature/live-workout-link` | The iPhone shows the workout that runs on the watch, whether its app was open or closed when it started. The bar appears by itself, and tapping it opens a screen with nothing to log or control. Sets, the rest's countdown and a pause follow the watch. A discarded workout goes away and stays out of Sessions; a saved one is there once. The template needs 2+ sets in its first exercise, and a rest of 90 seconds or more, because the iPhone's check starts while the watch rests. Saves one workout to Apple Health. |
 
 To get a baseline that shows a test can catch the bug, run the same suite with `--app` pointing at a
 `main` checkout. The watch tests find things by the identifiers in `WatchAccessibilityID.swift`, so they
@@ -69,6 +70,8 @@ Each run writes `DeviceTests/.results/<timestamp>-<suite>/` (gitignored):
 - **Ending a workout with the iPhone locked:** UI tests can't drive a locked screen. Do it by hand: log a set, train past 2 minutes, tap End and lock the iPhone straight away, then unlock it a minute later and check Sessions and Health.
 - **A user force-quit:** the crash tests use SIGKILL, so the system can treat it as a crash.
 - **"Unfinished workout" on the iPhone:** it only shows when the workout can't be recovered. The crash test accepts both, and notes which it was as `after_crash`.
+- **Losing the watch and getting it back:** by hand, because someone has to walk out of range. The iPhone should say "Not connected to your Apple Watch", and catch up by itself once the watch is near. End or discard one workout out of range too: it should go away when the watch is back.
+- **The live link with the iPhone locked when the workout starts:** UI tests can't unlock it. By hand: lock it, start on the watch, unlock, and look for the bar.
 - **Another app starting a workout on the iPhone:** by hand. Log a set, start a workout in another app on the iPhone, then check that the set is in Sessions.
 - **The inbox's crash-mid-save race:** the test checks the path works end to end, not that the race is gone.
 - **A session reaching the iPhone before its Health workout:** Health usually syncs the watch's workout to the iPhone within seconds, before the Sessions check opens, so the iPhone tests pass on `main`'s iPhone app too. They catch a session not arriving, not the wait for Health.
