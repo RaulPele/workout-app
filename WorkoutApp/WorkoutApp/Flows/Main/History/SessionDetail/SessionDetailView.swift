@@ -9,7 +9,8 @@ import SwiftUI
 
 // MARK: - SessionDetailView
 /// What was done in one session: when, the totals, the heart rate when Apple Health has it, then
-/// every exercise with its sets, est. 1RMs and PRs. An exercise's header opens its progress.
+/// every exercise with its sets, est. 1RMs and PRs. An exercise's header opens its progress. A
+/// session without a workout can be saved as one.
 struct SessionDetailView: View {
 
     // MARK: - Properties
@@ -24,6 +25,10 @@ struct SessionDetailView: View {
                 SessionDetailHeaderView(title: viewModel.title, dateText: viewModel.dateText)
 
                 SessionStatsCardView(stats: viewModel.stats)
+
+                if let saveAsWorkout = viewModel.saveAsWorkout, saveAsWorkout.state == .unsaved {
+                    SaveAsWorkoutCardView(message: saveAsWorkout.message, onSave: viewModel.handleSaveAsWorkoutTapped)
+                }
 
                 // Nothing while it loads: the read usually finishes during the push, and a
                 // placeholder would leave a gap for every session without heart rate.
@@ -69,7 +74,10 @@ struct SessionDetailView: View {
         .sheet(item: $viewModel.share) { viewModel in
             ShareWorkoutView(viewModel: viewModel)
         }
-        .holdsWorkoutComplete(while: viewModel.share != nil)
+        .fullScreenCover(item: $viewModel.editedPlan) { plan in
+            WorkoutTemplateEditorScreen(plan: plan)
+        }
+        .holdsWorkoutComplete(while: viewModel.share != nil || viewModel.editedPlan != nil)
     }
 }
 
@@ -79,6 +87,12 @@ struct SessionDetailView: View {
     let session = WorkoutSession.mockedHistory.first { !stats.prSetIDs(inSessionWithID: $0.id).isEmpty } ?? .mocked1
     NavigationStack {
         SessionDetailView(viewModel: .preview(session: session))
+    }
+}
+
+#Preview("Freestyle") {
+    NavigationStack {
+        SessionDetailView(viewModel: .preview(session: .mockedFreestyle))
     }
 }
 

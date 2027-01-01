@@ -16,6 +16,8 @@ struct WorkoutTemplateEditorScreen: View {
     @Environment(\.dependencyContainer) private var dependencyContainer
 
     var workout: Workout?
+    /// A session's plan, to make a new workout from.
+    var plan: Workout?
     var onSaved: () -> Void = {}
 
     // MARK: - Body
@@ -23,7 +25,8 @@ struct WorkoutTemplateEditorScreen: View {
         WorkoutTemplateEditorView(
             viewModel: WorkoutTemplateEditorViewModel(
                 workoutRepository: dependencyContainer.workoutTemplateRepository,
-                workout: workout
+                workout: workout,
+                plan: plan
             ),
             onSaved: onSaved
         )

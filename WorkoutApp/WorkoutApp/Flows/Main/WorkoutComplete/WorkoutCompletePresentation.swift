@@ -27,12 +27,14 @@ struct WorkoutCompletePresentation: ViewModifier {
     init(
         statsService: any WorkoutStatsServiceProtocol,
         dragonRepository: any DragonStateRepositoryProtocol,
+        workoutRepository: any WorkoutRepository,
         onOpenSession: @escaping (WorkoutSession) -> Void
     ) {
         self.onOpenSession = onOpenSession
         self._presenter = State(wrappedValue: WorkoutCompletePresenter(
             statsService: statsService,
-            dragonRepository: dragonRepository
+            dragonRepository: dragonRepository,
+            workoutRepository: workoutRepository
         ))
     }
 
