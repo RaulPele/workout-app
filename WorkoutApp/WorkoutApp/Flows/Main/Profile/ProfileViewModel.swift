@@ -5,8 +5,10 @@
 //  Created by Raul Pele on 17.05.2026.
 //
 
+import AuthenticationServices
 import Combine
 import Foundation
+import SwiftUI
 
 extension Profile.ContentView {
 
@@ -15,17 +17,18 @@ extension Profile.ContentView {
     final class ViewModel {
 
         // MARK: - Properties
-        var isLoading = false
+        /// What the account buttons are busy with, if anything.
+        var activity: AccountActivity?
         var errorMessage: String?
         /// Every session on this iPhone; `nil` until the first load, so the totals show dashes
         /// rather than zeros while they're unknown.
         private(set) var sessions: [WorkoutSession]?
 
-        var currentUser: AuthUser? { authService.currentUser }
+        private(set) var currentUser: AuthUser?
 
         @ObservationIgnored private let authService: any AuthServiceProtocol
         @ObservationIgnored private let workoutRepository: any WorkoutSessionRepository
-        @ObservationIgnored private var signOutTask: Task<Void, Never>?
+        @ObservationIgnored private var accountTask: Task<Void, Never>?
         @ObservationIgnored private var cancellables = Set<AnyCancellable>()
         private let logger = CustomLogger(
             subsystem: Bundle.main.bundleIdentifier ?? "WorkoutApp",
@@ -66,6 +69,8 @@ extension Profile.ContentView {
         init(authService: any AuthServiceProtocol, workoutRepository: any WorkoutSessionRepository) {
             self.authService = authService
             self.workoutRepository = workoutRepository
+            self.currentUser = authService.currentUser
+            subscribeToAuthState()
             subscribeToSessions()
         }
 
@@ -79,25 +84,71 @@ extension Profile.ContentView {
             }
         }
 
-        // MARK: - Sign Out
+        // MARK: - Account
+        func prepareSignIn(_ request: ASAuthorizationAppleIDRequest) {
+            authService.prepareAppleSignInRequest(request)
+        }
+
+        func completeSignIn(_ result: Result<ASAuthorization, Error>) {
+            perform(.signingIn, failureMessage: "We couldn't sign you in. Please try again.") { [authService] in
+                try await authService.completeAppleSignIn(result)
+            }
+        }
+
         func signOut() {
-            signOutTask?.cancel()
-            isLoading = true
+            perform(.signingOut, failureMessage: "We couldn't sign you out. Please try again.") { [authService] in
+                try await authService.signOut()
+            }
+        }
 
-            signOutTask = Task { @MainActor [weak self] in
-                guard let self else { return }
-                defer { self.isLoading = false }
-
-                do {
-                    try await self.authService.signOut()
-                } catch {
-                    self.logger.error("Sign-out failed: \(error.localizedDescription)")
-                    self.errorMessage = "We couldn't sign you out. Please try again."
+        /// Asks Apple to confirm it's the same person, then deletes the account. Workouts stay.
+        /// - Parameter askApple: Shows Apple's sheet for the request. Only a view can.
+        func deleteAccount(askApple: @escaping (ASAuthorizationAppleIDRequest) async throws -> ASAuthorizationResult) {
+            perform(.deleting, failureMessage: "We couldn't delete your account. Please try again.") { [authService] in
+                let request = ASAuthorizationAppleIDProvider().createRequest()
+                authService.prepareAppleSignInRequest(request)
+                guard case .appleID(let credential) = try await askApple(request) else {
+                    throw AuthError.invalidCredential
                 }
+                try await authService.deleteAccount(confirmedBy: credential)
             }
         }
 
         // MARK: - Private Methods
+        /// Runs one account action at a time. Closing Apple's sheet isn't an error.
+        private func perform(
+            _ activity: AccountActivity,
+            failureMessage: String,
+            action: @escaping () async throws -> Void
+        ) {
+            guard self.activity == nil else { return }
+            self.activity = activity
+
+            accountTask = Task { [weak self] in
+                defer { self?.activity = nil }
+                do {
+                    try await action()
+                } catch {
+                    if (error as? ASAuthorizationError)?.code == .canceled { return }
+                    self?.logger.error("\(failureMessage) \(error.localizedDescription)")
+                    self?.errorMessage = failureMessage
+                }
+            }
+        }
+
+        private func subscribeToAuthState() {
+            authService.authStatePublisher
+                .receive(on: RunLoop.main)
+                .sink { [weak self] state in
+                    switch state {
+                    case .loading: break
+                    case .signedOut: self?.currentUser = nil
+                    case .signedIn(let user): self?.currentUser = user
+                    }
+                }
+                .store(in: &cancellables)
+        }
+
         private func subscribeToSessions() {
             workoutRepository.entitiesPublisher
                 // The repository starts with an empty placeholder before anything has loaded;

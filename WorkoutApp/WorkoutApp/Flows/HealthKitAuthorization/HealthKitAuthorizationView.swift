@@ -12,12 +12,12 @@ struct HealthKitAuthorization {
     struct ContentView: View {
 
         // MARK: - Properties
-        let viewModel: ViewModel
+        @State private var viewModel: ViewModel
         @Environment(\.scenePhase) private var scenePhase
 
         // MARK: - Initializers
         init(viewModel: ViewModel) {
-            self.viewModel = viewModel
+            self._viewModel = State(initialValue: viewModel)
         }
 
         // MARK: - Body
@@ -47,5 +47,5 @@ struct HealthKitAuthorization {
 }
 
 #Preview {
-    HealthKitAuthorization.ContentView(viewModel: .init(healthKitManager: MockedHealthKitManager()))
+    HealthKitAuthorization.ContentView(viewModel: .init(healthKitManager: MockedHealthKitManager(), onFinished: {}))
 }

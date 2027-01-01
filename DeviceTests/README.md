@@ -22,7 +22,7 @@ These need a person once; the tests never do them:
 - **Watch:** off the charger and unlocked. Either wear it, or turn off Wrist Detection while testing. A locked watch fails the test runner with "Authentication canceled by user"; the script waits up to 5 minutes for you to unlock it, then retries once.
 - **Notifications:** turn on Do Not Disturb on both devices. A notification covers the app, so the tests' taps land on it instead, and it can have a Reply button. Only `phone-rest-alert` needs it **off**, because it silences the alert that suite is about.
 - **Permission for notifications:** the first rest on the iPhone asks for it, and the tests tap Allow. If you said no before, allow WorkoutApp's notifications in Settings before `phone-rest-alert`.
-- **Signed in and Health access:** the iPhone app is signed in, and both apps have Health access.
+- **Health access:** the iPhone app was opened once, and both apps have Health access. No account is needed.
 - **Templates:** the watch has at least one workout template. Pick one with `TEMPLATE=<name>`; it needs 2+ sets in its first exercise.
 - **No real workout open:** don't run while a real workout is open in the watch app.
 

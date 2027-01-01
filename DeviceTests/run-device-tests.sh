@@ -601,7 +601,7 @@ report "# Device test run: $SUITE"
 report ""
 report "- **Started:** $(date '+%Y-%m-%d %H:%M:%S %Z')"
 report "- **Suite:** $(describe_suite "$SUITE")"
-report "- **Xcode:** $DEVELOPER_DIR"
+report "- **Xcode:** ${DEVELOPER_DIR:-$(xcode-select -p)}"
 
 IPHONE_ID="${IPHONE_ID:-$(find_device iOS)}"
 needs_watch && WATCH_ID="${WATCH_ID:-$(find_device watchOS)}"

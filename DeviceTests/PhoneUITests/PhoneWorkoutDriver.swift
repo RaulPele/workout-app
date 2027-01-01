@@ -4,7 +4,7 @@ private typealias ID = PhoneWorkoutAccessibilityID
 
 // MARK: - PhoneWorkoutDriver
 /// Drives a workout on the iPhone: starting it, logging, the bar above the tabs, and ending. Assumes the
-/// iPhone is signed in and Health access was granted once.
+/// iPhone app was set up and Health access was granted once.
 @MainActor
 struct PhoneWorkoutDriver {
     let phone: PhoneApp
@@ -42,7 +42,7 @@ struct PhoneWorkoutDriver {
             return homeTab.exists && homeTab.isHittable || app.buttons["Authorize"].exists || isOpen
         }
         guard ready, !app.buttons["Authorize"].exists else {
-            throw test.failure("The tabs never appeared. Check that the app is signed in and has Health access.", app: app)
+            throw test.failure("The tabs never appeared. Open the app once and check that it has Health access.", app: app)
         }
         guard !isOpen, !element(ID.bar).exists else {
             throw test.failure("A workout is already running on the iPhone. End it first, then rerun.", app: app)

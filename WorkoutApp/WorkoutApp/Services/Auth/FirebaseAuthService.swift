@@ -68,20 +68,7 @@ final class FirebaseAuthService: AuthServiceProtocol {
             guard let appleIDCredential = authorization.credential as? ASAuthorizationAppleIDCredential else {
                 throw AuthError.invalidCredential
             }
-            guard let rawNonce = currentNonce else {
-                throw AuthError.missingNonce
-            }
-            guard let identityTokenData = appleIDCredential.identityToken,
-                  let identityToken = String(data: identityTokenData, encoding: .utf8) else {
-                throw AuthError.missingIdentityToken
-            }
-
-            let credential = OAuthProvider.appleCredential(
-                withIDToken: identityToken,
-                rawNonce: rawNonce,
-                fullName: appleIDCredential.fullName
-            )
-
+            let credential = try firebaseCredential(from: appleIDCredential)
             _ = try await Auth.auth().signIn(with: credential)
             currentNonce = nil
         }
@@ -92,8 +79,51 @@ final class FirebaseAuthService: AuthServiceProtocol {
         try Auth.auth().signOut()
     }
 
+    func deleteAccount(confirmedBy credential: ASAuthorizationAppleIDCredential) async throws {
+        guard let user = Auth.auth().currentUser else { throw AuthError.notSignedIn }
+
+        // Firebase only deletes after a recent sign-in, and refuses here if it's another Apple ID.
+        try await user.reauthenticate(with: firebaseCredential(from: credential))
+        currentNonce = nil
+
+        await revokeAppleAccess(with: credential)
+        try await user.delete()
+    }
+
+    /// Takes the app off the list of apps that use the person's Apple ID. The account goes even when this
+    /// fails: keeping it because of that would be worse.
+    private func revokeAppleAccess(with credential: ASAuthorizationAppleIDCredential) async {
+        guard let codeData = credential.authorizationCode,
+              let code = String(data: codeData, encoding: .utf8) else {
+            logger.error("Apple sent no authorization code, so its access wasn't revoked")
+            return
+        }
+        do {
+            try await Auth.auth().revokeToken(withAuthorizationCode: code)
+        } catch {
+            logger.error("Revoking the Apple ID access failed: \(error.localizedDescription)")
+        }
+    }
+
     func currentIDToken() async throws -> String? {
         try await Auth.auth().currentUser?.getIDToken()
+    }
+
+    // MARK: - Private Methods
+    /// The credential Firebase needs, from an Apple request that used the current nonce.
+    private func firebaseCredential(from credential: ASAuthorizationAppleIDCredential) throws -> AuthCredential {
+        guard let rawNonce = currentNonce else {
+            throw AuthError.missingNonce
+        }
+        guard let identityTokenData = credential.identityToken,
+              let identityToken = String(data: identityTokenData, encoding: .utf8) else {
+            throw AuthError.missingIdentityToken
+        }
+        return OAuthProvider.appleCredential(
+            withIDToken: identityToken,
+            rawNonce: rawNonce,
+            fullName: credential.fullName
+        )
     }
 
     // MARK: - Nonce Helpers

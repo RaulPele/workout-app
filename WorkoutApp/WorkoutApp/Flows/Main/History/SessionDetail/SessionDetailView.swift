@@ -11,10 +11,17 @@ import SwiftUI
 /// What was done in one session: when, the totals, the heart rate when Apple Health has it, then
 /// every exercise with its sets, est. 1RMs and PRs. An exercise's header opens its progress. A
 /// session without a workout can be saved as one.
+/// It owns its view model, so the heart-rate read and the stats subscription survive re-renders of
+/// the destination.
 struct SessionDetailView: View {
 
     // MARK: - Properties
-    let viewModel: SessionDetailViewModel
+    @State private var viewModel: SessionDetailViewModel
+
+    // MARK: - Initializers
+    init(viewModel: SessionDetailViewModel) {
+        self._viewModel = State(initialValue: viewModel)
+    }
 
     // MARK: - Body
     var body: some View {

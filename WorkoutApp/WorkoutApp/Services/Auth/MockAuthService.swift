@@ -41,6 +41,10 @@ final class MockAuthService: AuthServiceProtocol {
         authStateSubject.send(.signedOut)
     }
 
+    func deleteAccount(confirmedBy credential: ASAuthorizationAppleIDCredential) async throws {
+        authStateSubject.send(.signedOut)
+    }
+
     func currentIDToken() async throws -> String? {
         currentUser != nil ? "mock-id-token" : nil
     }

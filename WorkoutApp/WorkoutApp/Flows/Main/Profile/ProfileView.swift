@@ -14,7 +14,6 @@ enum Profile {
         // MARK: - Properties
         let viewModel: ViewModel
         let achievementsViewModel: AchievementsViewModel
-        @State private var isConfirmingSignOut = false
 
         // MARK: - Body
         var body: some View {
@@ -28,16 +27,7 @@ enum Profile {
 
                     AchievementsCardView(viewModel: achievementsViewModel)
 
-                    Buttons.Filled(
-                        title: "Sign out",
-                        backgroundColor: .surface,
-                        foregroundColor: .danger,
-                        borderColor: .border,
-                        cornerRadius: CardStyle.compactCornerRadius,
-                        isLoading: viewModel.isLoading
-                    ) {
-                        isConfirmingSignOut = true
-                    }
+                    AccountActionsView(viewModel: viewModel)
 
                     #if DEBUG
                     DeveloperProfileRow()
@@ -53,14 +43,7 @@ enum Profile {
                 await viewModel.loadSessions()
             }
             .alert(
-                "Sign out of \(Constants.appName)?",
-                isPresented: $isConfirmingSignOut
-            ) {
-                Button("Sign out", role: .destructive) { viewModel.signOut() }
-                Button("Cancel", role: .cancel) {}
-            }
-            .alert(
-                "Sign-Out Failed",
+                "Something went wrong",
                 isPresented: errorAlertBinding,
                 actions: { Button("OK") { viewModel.errorMessage = nil } },
                 message: { Text(viewModel.errorMessage ?? "") }
@@ -92,6 +75,13 @@ enum Profile {
     )
 }
 
+#Preview("Not signed in") {
+    Profile.ContentView(
+        viewModel: .init(authService: MockAuthService(), workoutRepository: MockedWorkoutSessionRepository()),
+        achievementsViewModel: AchievementsViewModel(statsService: MockedWorkoutStatsService())
+    )
+}
+
 #Preview("Email only, no sessions") {
     Profile.ContentView(
         viewModel: .init(
@@ -115,7 +105,7 @@ enum Profile {
         ),
         workoutRepository: MockedWorkoutSessionRepository()
     )
-    viewModel.isLoading = true
+    viewModel.activity = .signingOut
     return Profile.ContentView(
         viewModel: viewModel,
         achievementsViewModel: AchievementsViewModel(statsService: MockedWorkoutStatsService())
@@ -131,7 +121,7 @@ enum Profile {
         ),
         workoutRepository: MockedWorkoutSessionRepository()
     )
-    viewModel.errorMessage = "Something went wrong. Please try again."
+    viewModel.errorMessage = "We couldn't sign you out. Please try again."
     return Profile.ContentView(
         viewModel: viewModel,
         achievementsViewModel: AchievementsViewModel(statsService: MockedWorkoutStatsService())
