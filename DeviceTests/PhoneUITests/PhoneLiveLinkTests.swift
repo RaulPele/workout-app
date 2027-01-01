@@ -111,10 +111,11 @@ final class PhoneLiveLinkTests: XCTestCase {
         RunReport.note("bar_appeared", String(format: "%.1f s after opening the iPhone app", Date().timeIntervalSince(started)))
         XCTAssertFalse(driver.element(ID.onWatch).exists, "The Watch's workout shouldn't open by itself")
         driver.app.tabBars.buttons["Home"].tap()
-        XCTAssertFalse(driver.element(ID.startOnHome).exists, "Home shouldn't offer a workout while the Watch runs one")
+        let offersWorkout = driver.element(ID.startOnHome).exists
         attachScreenshot("The bar")
         bar.tap()
-        try requireConnected(driver)
+        try requireConnected(driver) // first, because Home does offer one when the connection is lost
+        XCTAssertFalse(offersWorkout, "Home shouldn't offer a workout while the Watch runs one")
     }
 
     /// The workout may still be open from the last step.
