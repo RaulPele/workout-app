@@ -38,7 +38,7 @@ final class PhoneWorkoutTests: XCTestCase {
         try driver.tapBelowBanners(driver.element(ID.end))
         try require(driver.element(ID.discardWorkout), "Discard", in: app).tap()
         XCTAssertTrue(driver.element(ID.end).waitForNonExistence(timeout: Timeout.ui), "Discard should close the workout")
-        try require(driver.element(ID.startOnHome), "Start on Home after discarding", in: app)
+        try require(driver.startButton, "Start on Home after discarding", in: app)
         XCTAssertFalse(driver.element(ID.bar).exists, "The bar should go away with the workout")
         RunReport.savedWorkout(template: template, start: start, outcome: "discarded, not in Health")
     }
