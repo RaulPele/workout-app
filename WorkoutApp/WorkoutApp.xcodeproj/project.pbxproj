@@ -98,6 +98,8 @@
 		DED4576F2A1E70B900066DAE /* Message.swift in Sources */ = {isa = PBXBuildFile; fileRef = DED4576D2A1E704500066DAE /* Message.swift */; };
 		DED457702A1E724300066DAE /* Workout.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEE2FBED2A1A2BA60062437A /* Workout.swift */; };
 		DEDA4AB229CF2127000AFBBF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DEDA4AB129CF2127000AFBBF /* Assets.xcassets */; };
+		5A7A3A0000000000000000A1 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 5A7A3A0000000000000000A0 /* AppIcon.icon */; };
+		5A7A3A0000000000000000A2 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 5A7A3A0000000000000000A0 /* AppIcon.icon */; };
 		DEDC056E2A3F69E5007E90B4 /* ExerciseRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEDC056D2A3F69E5007E90B4 /* ExerciseRepository.swift */; };
 		DEDFC2F12A0AC6B300E736E0 /* HKWorkout + Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEDFC2F02A0AC6B300E736E0 /* HKWorkout + Extensions.swift */; };
 		DEDFC2F62A0B827800E736E0 /* HealthKitAuthorizationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEDFC2F52A0B827800E736E0 /* HealthKitAuthorizationView.swift */; };
@@ -231,6 +233,7 @@
 		DED4576D2A1E704500066DAE /* Message.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Message.swift; sourceTree = "<group>"; };
 		DEDA4AA529CF2125000AFBBF /* WorkoutApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WorkoutApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DEDA4AB129CF2127000AFBBF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5A7A3A0000000000000000A0 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		DEDA4AB629CF2127000AFBBF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		DEDC056D2A3F69E5007E90B4 /* ExerciseRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseRepository.swift; sourceTree = "<group>"; };
 		DEDFC2F02A0AC6B300E736E0 /* HKWorkout + Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HKWorkout + Extensions.swift"; sourceTree = "<group>"; };
@@ -578,6 +581,7 @@
 				DEDA4AC029CF612B000AFBBF /* Utils */,
 				DEDA4ABF29CF611B000AFBBF /* Reusables */,
 				DEDA4AB129CF2127000AFBBF /* Assets.xcassets */,
+				5A7A3A0000000000000000A0 /* AppIcon.icon */,
 				DEDA4AB629CF2127000AFBBF /* Info.plist */,
 			);
 			path = WorkoutApp;
@@ -859,6 +863,7 @@
 			files = (
 				DEAF7F412A0D353400682ACD /* Preview Assets.xcassets in Resources */,
 				DEAF7F3E2A0D353400682ACD /* Assets.xcassets in Resources */,
+				5A7A3A0000000000000000A2 /* AppIcon.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -867,6 +872,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DEDA4AB229CF2127000AFBBF /* Assets.xcassets in Resources */,
+				5A7A3A0000000000000000A1 /* AppIcon.icon in Resources */,
 				DE3D3DF82FAA81FC002C8C4F /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
