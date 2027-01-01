@@ -71,6 +71,11 @@ struct WorkoutProgress: Codable, Hashable {
         currentSets.count + 1
     }
 
+    /// The set the user is working on (or resting before). Logging it makes this another one, for good.
+    var currentSetID: WorkoutSetID {
+        WorkoutSetID(exerciseID: currentExerciseID, number: currentSetNumber)
+    }
+
     /// `currentSetNumber`, carrying on from the exercise's earlier sets when the workout lists it twice.
     /// Its last session counts them the same way.
     var currentSetNumberInWorkout: Int {
@@ -120,6 +125,10 @@ struct WorkoutProgress: Codable, Hashable {
     }
 
     // MARK: - Public Methods
+    func isLogged(_ set: WorkoutSetID) -> Bool {
+        loggedExercises.contains { $0.id == set.exerciseID && $0.sets.count >= set.number }
+    }
+
     /// Logs a set for the current exercise, then starts a rest, moves to the next
     /// exercise, or completes the workout. Returns `nil` if no set can be logged.
     mutating func logSet(reps: Int, weight: Double, at date: Date) -> LogSetOutcome? {

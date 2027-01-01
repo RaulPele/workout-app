@@ -27,6 +27,7 @@ struct LogNumberField: View {
     @State private var stepCount = 0
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isEnabled) private var isEnabled
 
     private var buttonSize: CGFloat {
         isCompact ? 56 : 64
@@ -133,11 +134,11 @@ struct LogNumberField: View {
                     .tint(.accent)
                 }
                 .appFont(.logNumber)
-                .foregroundStyle(.textPrimary)
+                .foregroundStyle(isEnabled ? .textPrimary : .textDisabled)
 
             Text(unit)
                 .appFont(.headline)
-                .foregroundStyle(.textSecondary)
+                .foregroundStyle(isEnabled ? .textSecondary : .textDisabled)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         }
         .frame(maxWidth: .infinity, minHeight: buttonSize)
@@ -163,6 +164,7 @@ struct LogNumberField: View {
 
     // MARK: - Private Methods
     private func step(to newValue: Double) {
+        guard isEnabled else { return } // VoiceOver can still adjust it
         value = newValue
         stepCount += 1
     }

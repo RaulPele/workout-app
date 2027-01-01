@@ -10,8 +10,9 @@ import Foundation
 import Observation
 
 // MARK: - PhoneWorkoutViewModel
-/// A workout running on the iPhone, or on the Watch and shown here, for its full screen and for the bar above the tabs. The workout itself
-/// lives in `LiveWorkout`; this holds what's on screen: the numbers about to be logged, and what's open.
+/// A workout running on the iPhone, or on the Watch and followed here, for its full screen and for the bar above
+/// the tabs. The workout itself lives in `LiveWorkout`; this holds what's on screen: the numbers about to be
+/// logged, and what's open.
 ///
 /// It outlives the full screen, so a weight typed before minimising is still there afterwards.
 @MainActor
@@ -65,7 +66,11 @@ final class PhoneWorkoutViewModel: Identifiable {
     /// What the numbers were set to for this set, to tell whether the user has changed them.
     @ObservationIgnored private var suggestedWeight: Double = 0
     @ObservationIgnored private var suggestedReps: Double = 1
+    /// A set the Watch was asked to log, until it has.
+    @ObservationIgnored private var sentSet: WorkoutSetID?
     @ObservationIgnored private var endAnswer: EndWorkoutQuestion.Answer?
+    /// How many sets the question said there were.
+    @ObservationIgnored private var askedSetCount = 0
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
 
     /// The big button ignores taps this soon after it changed. A double tap on Skip, or a rest that ends under
@@ -94,9 +99,35 @@ final class PhoneWorkoutViewModel: Identifiable {
         template.name
     }
 
-    /// It runs on the Watch: there's nothing to log or control here.
+    /// It runs on the Watch, which is asked for everything that's done here.
     var isOnWatch: Bool {
         workout.watchConnection != nil
+    }
+
+    /// The Watch was asked for something, and hasn't confirmed it yet.
+    var isSending: Bool {
+        workout.watchRequest?.isSending == true
+    }
+
+    /// Whether anything can be logged or changed now. Always so for a workout on this iPhone.
+    var canControl: Bool {
+        !isSending && lostSince == nil
+    }
+
+    /// Why what was asked of the Watch isn't done. Not while the connection is lost, which says enough.
+    var watchNotice: WatchNotice? {
+        lostSince == nil ? WatchNotice(state: workout.watchRequest) : nil
+    }
+
+    /// The Watch didn't answer to what the big button does now.
+    var canTryAgain: Bool {
+        guard case .noAnswer(let action) = workout.watchRequest, lostSince == nil else { return false }
+        switch action {
+        case .logSet: return !isPaused && !isResting
+        case .skipRest: return !isPaused && isResting
+        case .resume: return isPaused
+        case .swapExercise, .pause, .end, .discard: return false
+        }
     }
 
     /// When the Watch last said something, if the connection was lost since. `nil` while it's connected.
@@ -260,13 +291,12 @@ final class PhoneWorkoutViewModel: Identifiable {
     }
 
     var canSwap: Bool {
-        !isOnWatch && progress?.canSwap == true
+        canControl && progress?.canSwap == true
     }
 
     /// Whether the exercise can be done now. In a freestyle workout that's any other one, at any time.
     func canPick(_ item: WorkoutExerciseItem) -> Bool {
-        guard !isOnWatch else { return false }
-        return isFreestyle ? item.state != .current : item.state == .later && canSwap
+        isFreestyle ? !isOnWatch && item.state != .current : item.state == .later && canSwap
     }
 
     /// Only a freestyle workout's exercises can be removed, and only before their first set.
@@ -291,7 +321,7 @@ final class PhoneWorkoutViewModel: Identifiable {
 
     /// What picking another exercise does, or why it can't be done now. `nil` on the last one.
     var exercisesFootnote: String? {
-        guard !isOnWatch, !isFreestyle, let progress, let exercise, !progress.remainingExercises.isEmpty else { return nil }
+        guard canControl, !isFreestyle, let progress, let exercise, !progress.remainingExercises.isEmpty else { return nil }
         return canSwap
             ? "\(exercise.name) moves after the one you pick."
             : "Finish \(exercise.name) to choose what comes next."
@@ -383,25 +413,47 @@ final class PhoneWorkoutViewModel: Identifiable {
         if previousStep?.exerciseID != currentStep.exerciseID || previousStep?.setNumber != currentStep.setNumber {
             suggestNumbers()
         }
+        if let sentSet, progress?.isLogged(sentSet) == true {
+            self.sentSet = nil
+            loggedSetHaptic += 1
+        }
+    }
+
+    /// Call when `loggedSetCount` changes. The question before ending was about the sets there were: one that the
+    /// Watch logged meanwhile mustn't be thrown away with them.
+    func loggedSetCountDidChange() {
+        if let endQuestion, endQuestion.loggedSetCount != loggedSetCount {
+            self.endQuestion = nil
+        }
     }
 
     // MARK: - Event Handlers
     func handleMinimizeTapped() {
+        sentSet = nil // its haptic would come when this is opened again
         onMinimize()
     }
 
     func handlePauseTapped() {
+        guard canControl else { return }
         isPaused ? workout.resumeWorkout() : workout.pauseWorkout()
     }
 
     func handleLogSetTapped() {
-        guard isBottomButtonReady, !isPaused, !isResting else { return }
-        workout.logSet(reps: Int(LogNumberFormat.reps.normalized(reps)), weight: LogNumberFormat.weight.normalized(weight))
-        loggedSetHaptic += 1
+        guard isBottomButtonReady, canControl, !isPaused, !isResting, let set = progress?.currentSetID else { return }
+        let isLogged = workout.logSet(
+            set,
+            reps: Int(LogNumberFormat.reps.normalized(reps)),
+            weight: LogNumberFormat.weight.normalized(weight)
+        )
+        if isLogged {
+            loggedSetHaptic += 1
+        } else if isSending {
+            sentSet = set
+        }
     }
 
     func handleSkipRestTapped() {
-        guard isBottomButtonReady, isResting else { return }
+        guard isBottomButtonReady, canControl, isResting else { return }
         workout.finishRest()
     }
 
@@ -414,7 +466,7 @@ final class PhoneWorkoutViewModel: Identifiable {
     }
 
     func handleResumeTapped() {
-        guard isBottomButtonReady, isPaused else { return }
+        guard isBottomButtonReady, canControl, isPaused else { return }
         workout.resumeWorkout()
     }
 
@@ -477,7 +529,7 @@ final class PhoneWorkoutViewModel: Identifiable {
     // MARK: - Ending
     /// Ends and saves the workout, or asks first when there's little or nothing in it.
     func handleEndTapped() {
-        guard workout.lifecycle.isInProgress else { return }
+        guard workout.lifecycle.isInProgress, canControl else { return }
         endQuestion = .ifNeeded(loggedSetCount: loggedSetCount, elapsedTime: workout.elapsedTime(at: .now))
         if endQuestion == nil {
             workout.endWorkout()
@@ -487,6 +539,7 @@ final class PhoneWorkoutViewModel: Identifiable {
     /// Closes the question. `endQuestionDidClose()` acts on the answer, so the full screen never closes while
     /// the question still is.
     func handleEndAnswer(_ answer: EndWorkoutQuestion.Answer) {
+        askedSetCount = endQuestion?.loggedSetCount ?? 0
         endAnswer = answer
         endQuestion = nil
     }
@@ -500,6 +553,7 @@ final class PhoneWorkoutViewModel: Identifiable {
         case .save:
             workout.endWorkout()
         case .discard:
+            guard askedSetCount == loggedSetCount else { return } // see `loggedSetCountDidChange()`
             discardedProgress = progress
             workout.discardActiveWorkout()
         }

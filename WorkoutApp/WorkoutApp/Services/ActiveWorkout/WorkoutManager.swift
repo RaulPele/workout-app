@@ -21,6 +21,8 @@ class WorkoutManager: NSObject {
     @ObservationIgnored private let progressStore: any WorkoutProgressStoring
     @ObservationIgnored private let endOrder: WorkoutEndOrder
     @ObservationIgnored private let mirror: (any WorkoutMirroring)?
+    /// What the iPhone asked of a workout that runs on the Watch.
+    @ObservationIgnored private var requestLog = LiveWorkoutRequestLog()
     /// What `sessionDelivery` is keeping safe while Apple Health saves. `nil` when it doesn't do that.
     @ObservationIgnored private var heldSession: WorkoutSession?
     /// Marks the workout being saved. `nil` once nothing waits for it, so a late answer from Apple Health can't
@@ -249,9 +251,13 @@ class WorkoutManager: NSObject {
 
     // MARK: - Exercise Tracking
     /// Logs a set for the current exercise and ends the workout after its final set.
-    func logSet(reps: Int, weight: Double) {
-        guard lifecycle.isInProgress,
-              let outcome = progress?.logSet(reps: reps, weight: weight, at: .now) else { return }
+    /// - Parameter set: The one that was on screen. Nothing is logged if it isn't the current set any more, such
+    ///   as when it was logged on the other device meanwhile.
+    /// - Returns: Whether it was logged.
+    @discardableResult
+    func logSet(_ set: WorkoutSetID, reps: Int, weight: Double) -> Bool {
+        guard lifecycle.isInProgress, progress?.currentSetID == set,
+              let outcome = progress?.logSet(reps: reps, weight: weight, at: .now) else { return false }
 
         switch outcome {
         case .resting:
@@ -264,6 +270,7 @@ class WorkoutManager: NSObject {
         case .workoutComplete:
             endWorkout()
         }
+        return true
     }
 
     /// Skips what's left of the rest, and signals the next set.
@@ -402,7 +409,8 @@ class WorkoutManager: NSObject {
             isPaused: isPaused,
             elapsedTime: elapsedTime(at: now),
             heartRate: currentHeartRate,
-            activeEnergy: currentActiveEnergy
+            activeEnergy: currentActiveEnergy,
+            declinedRequestIDs: requestLog.declinedIDs
         )
     }
 
@@ -458,6 +466,7 @@ class WorkoutManager: NSObject {
         progress = nil
         exercisesToSave = []
         heldSession = nil
+        requestLog = LiveWorkoutRequestLog()
         isFinalizing = false
         lifecycle = .idle
         running = false
@@ -832,6 +841,65 @@ extension WorkoutManager {
     }
 }
 
+// MARK: - Requests from the iPhone
+extension WorkoutManager {
+
+    /// The iPhone gets the state after each one, which is how it knows what became of it.
+    fileprivate func receive(_ data: [Data]) {
+        for item in data {
+            do {
+                if case .request(let request) = try WatchPayload.decode(LiveWorkoutMessage.self, from: item) {
+                    handle(request)
+                }
+            } catch {
+                logger.error("Couldn't read what the iPhone asked: \(error.localizedDescription)")
+            }
+        }
+        mirror?.updateWasRequested()
+    }
+
+    /// Does nothing when it's for another workout, came too late, or was here before.
+    func handle(_ request: LiveWorkoutRequest, at date: Date = .now) {
+        guard lifecycle.isInProgress, let progress, progress.startDate == request.workoutStartDate,
+              !requestLog.contains(request) else { return }
+        guard !request.isExpired(at: date) else {
+            logger.error("Ignored a request from the iPhone that's \(date.timeIntervalSince(request.sentAt)) s old")
+            return
+        }
+        let isDone = perform(request.action, on: progress)
+        if lifecycle.isInProgress { // discarding has reset everything
+            requestLog.add(request, isDone: isDone)
+        }
+    }
+
+    /// - Returns: `false` when the workout has changed since the iPhone asked, so nothing was done.
+    private func perform(_ action: LiveWorkoutRequest.Action, on progress: WorkoutProgress) -> Bool {
+        switch action {
+        case .logSet(let set, let reps, let weight):
+            return logSet(set, reps: reps, weight: weight)
+        case .skipRest(let set):
+            guard progress.isResting, progress.currentSetID == set else { return false }
+            finishRest()
+        case .swapExercise(let set, let exerciseID):
+            guard progress.canSwap, progress.currentSetID == set,
+                  let exercise = progress.remainingExercises.first(where: { $0.id == exerciseID }) else { return false }
+            swapCurrentExercise(with: exercise)
+        case .pause:
+            guard !isPaused else { return false }
+            pauseWorkout()
+        case .resume:
+            guard isPaused else { return false }
+            resumeWorkout()
+        case .end:
+            endWorkout()
+        case .discard(let loggedSetCount):
+            guard progress.loggedSetCount == loggedSetCount else { return false }
+            discardActiveWorkout()
+        }
+        return true
+    }
+}
+
 // MARK: - HKWorkoutSessionDelegate
 extension WorkoutManager: HKWorkoutSessionDelegate {
 
@@ -848,11 +916,10 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
         }
     }
 
-    /// The iPhone only ever sends this to ask for the state.
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didReceiveDataFromRemoteWorkoutSession data: [Data]) {
         Task { @MainActor in
             guard workoutSession === self.session else { return }
-            self.mirror?.updateWasRequested()
+            self.receive(data)
         }
     }
 

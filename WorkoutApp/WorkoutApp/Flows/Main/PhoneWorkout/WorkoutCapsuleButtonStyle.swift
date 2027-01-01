@@ -16,12 +16,14 @@ struct WorkoutCapsuleButtonStyle: ButtonStyle {
     var backgroundColor: Color = .surfaceRaised
     var borderColor: Color = .clear
 
+    @Environment(\.isEnabled) private var isEnabled
+
     // MARK: - Body
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .appFont(.headline)
             .lineLimit(1)
-            .foregroundStyle(foregroundColor)
+            .foregroundStyle(isEnabled ? foregroundColor : .textDisabled)
             .padding(.horizontal, 18)
             .frame(minHeight: 44)
             .background(backgroundColor, in: .capsule)

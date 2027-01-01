@@ -27,6 +27,9 @@ protocol LiveWorkout: AnyObject {
     var currentActiveEnergy: Int? { get }
     /// `nil` for a workout that runs on this iPhone.
     var watchConnection: WatchConnection? { get }
+    /// What was last asked of the Watch, until it has done it. `nil` for a workout that runs on this iPhone, which
+    /// does everything right away.
+    var watchRequest: WatchRequestState? { get }
     /// Call when the iPhone locks, which can stop new readings: an old one isn't the heart rate any more.
     func forgetHeartRate()
     var workoutStartDate: Date? { get }
@@ -56,7 +59,10 @@ protocol LiveWorkout: AnyObject {
     func discardUnfinishedWorkout()
 
     // MARK: - While it runs
-    func logSet(reps: Int, weight: Double)
+    /// Nothing is logged if `set` isn't the current one any more.
+    /// - Returns: Whether it's logged. `false` while that's still up to the Watch.
+    @discardableResult
+    func logSet(_ set: WorkoutSetID, reps: Int, weight: Double) -> Bool
     /// Skips what's left of the rest.
     func finishRest()
     func swapCurrentExercise(with exercise: Exercise)
@@ -89,6 +95,7 @@ protocol LiveWorkout: AnyObject {
 // MARK: - WorkoutManager
 extension WorkoutManager: LiveWorkout {
     var watchConnection: WatchConnection? { nil }
+    var watchRequest: WatchRequestState? { nil }
 
     func discardUnfinishedWorkout() {
         guard let startDate = interruptedProgress?.startDate else { return }

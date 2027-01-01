@@ -29,6 +29,10 @@ enum PhoneWorkoutAccessibilityID {
     // MARK: - On the Watch
     static let onWatch = "phone.watch.onWatch"
     static let watchLost = "phone.watch.lost"
+    /// The main button while the Watch hasn't confirmed what was asked.
+    static let sending = "phone.watch.sending"
+    /// The card that says that the Watch didn't do it.
+    static let watchNotice = "phone.watch.notice"
     static let heartRate = "phone.watch.heartRate"
     static let activeEnergy = "phone.watch.activeEnergy"
 

@@ -22,6 +22,7 @@ final class MockedLiveWorkout: LiveWorkout {
     private(set) var currentHeartRate: Int?
     let currentActiveEnergy: Int?
     let watchConnection: WatchConnection?
+    let watchRequest: WatchRequestState?
     private(set) var interruptedProgress: WorkoutProgress?
     private(set) var workoutStartDate: Date?
 
@@ -34,6 +35,7 @@ final class MockedLiveWorkout: LiveWorkout {
         heartRate: Int? = nil,
         activeEnergy: Int? = nil,
         watchConnection: WatchConnection? = nil,
+        watchRequest: WatchRequestState? = nil,
         elapsed: TimeInterval = 432
     ) {
         self.progress = progress
@@ -43,6 +45,7 @@ final class MockedLiveWorkout: LiveWorkout {
         self.currentHeartRate = heartRate
         self.currentActiveEnergy = activeEnergy
         self.watchConnection = watchConnection
+        self.watchRequest = watchRequest
         self.workoutStartDate = progress == nil ? nil : .now.addingTimeInterval(-elapsed)
     }
 
@@ -83,10 +86,14 @@ final class MockedLiveWorkout: LiveWorkout {
         currentHeartRate = nil
     }
 
-    func logSet(reps: Int, weight: Double) {
-        if progress?.logSet(reps: reps, weight: weight, at: .now) == .workoutComplete {
+    @discardableResult
+    func logSet(_ set: WorkoutSetID, reps: Int, weight: Double) -> Bool {
+        guard progress?.currentSetID == set,
+              let outcome = progress?.logSet(reps: reps, weight: weight, at: .now) else { return false }
+        if outcome == .workoutComplete {
             endWorkout()
         }
+        return true
     }
 
     func finishRest() {

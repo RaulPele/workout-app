@@ -39,26 +39,25 @@ struct PhoneWorkoutHeaderView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            if !viewModel.isOnWatch {
-                HStack(spacing: 8) {
-                    Button(
-                        viewModel.isPaused ? "Resume workout" : "Pause workout",
-                        systemImage: viewModel.isPaused ? "play.fill" : "pause.fill",
-                        action: viewModel.handlePauseTapped
-                    )
-                    .buttonStyle(.icon(.secondary))
-                    .accessibilityIdentifier(PhoneWorkoutAccessibilityID.pause)
+            HStack(spacing: 8) {
+                Button(
+                    viewModel.isPaused ? "Resume workout" : "Pause workout",
+                    systemImage: viewModel.isPaused ? "play.fill" : "pause.fill",
+                    action: viewModel.handlePauseTapped
+                )
+                .buttonStyle(.icon(.secondary))
+                .accessibilityIdentifier(PhoneWorkoutAccessibilityID.pause)
 
-                    Button("End", action: viewModel.handleEndTapped)
-                        .buttonStyle(WorkoutCapsuleButtonStyle(
-                            foregroundColor: .danger,
-                            backgroundColor: .surface,
-                            borderColor: .border
-                        ))
-                        .accessibilityLabel("End workout")
-                        .accessibilityIdentifier(PhoneWorkoutAccessibilityID.end)
-                }
+                Button("End", action: viewModel.handleEndTapped)
+                    .buttonStyle(WorkoutCapsuleButtonStyle(
+                        foregroundColor: .danger,
+                        backgroundColor: .surface,
+                        borderColor: .border
+                    ))
+                    .accessibilityLabel("End workout")
+                    .accessibilityIdentifier(PhoneWorkoutAccessibilityID.end)
             }
+            .disabled(!viewModel.canControl)
         }
         // Beyond this the name and time have no room left between the buttons.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
