@@ -44,6 +44,7 @@ enum PhoneWorkoutAccessibilityID {
     static let restCountdown = "phone.rest.countdown"
     static let nextSet = "phone.rest.nextSet"
     static let skipRest = "phone.rest.skip"
+    static let paused = "phone.paused.title"
     static let resume = "phone.paused.resume"
 
     // MARK: - Freestyle
