@@ -42,15 +42,13 @@ struct PhonePausedView: View {
                 .foregroundStyle(.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text(
-                viewModel.isResting
-                    ? viewModel.nextSetText
-                    : "Set \(viewModel.currentSetNumber) of \(viewModel.plannedSetCount)"
-            )
-            .appFont(.title)
-            .foregroundStyle(.textSecondary)
+            if !viewModel.needsExercise {
+                Text(viewModel.isResting ? viewModel.nextSetText : viewModel.setText)
+                    .appFont(.title)
+                    .foregroundStyle(.textSecondary)
 
-            SetSegmentsView(loggedSets: viewModel.loggedSets, plannedSetCount: viewModel.plannedSetCount)
+                SetSegmentsView(loggedSets: viewModel.loggedSets, plannedSetCount: viewModel.plannedSetCount)
+            }
         }
         .opacity(0.45)
     }

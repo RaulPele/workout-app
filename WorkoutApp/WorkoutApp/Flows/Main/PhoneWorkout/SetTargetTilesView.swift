@@ -12,7 +12,8 @@ import SwiftUI
 struct SetTargetTilesView: View {
 
     // MARK: - Properties
-    let target: String
+    /// `nil` when nothing is planned.
+    let target: String?
     let lastTime: LastTimeSet?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -24,7 +25,9 @@ struct SetTargetTilesView: View {
             : AnyLayout(HStackLayout(spacing: 10))
 
         layout {
-            SetTargetTile(title: "Target", value: target, spokenValue: target)
+            if let target {
+                SetTargetTile(title: "Target", value: target, spokenValue: target)
+            }
 
             if let lastTime {
                 SetTargetTile(title: "Last time", value: lastTime.text, spokenValue: lastTime.spokenText)

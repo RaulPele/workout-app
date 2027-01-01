@@ -23,6 +23,7 @@ final class ExercisePickerViewModel {
     private(set) var hasLoaded = false
 
     let definitionIdsInWorkout: Set<String>
+    let allowsRepeats: Bool
 
     @ObservationIgnored private let libraryRepository: any UserExerciseLibraryRepositoryProtocol
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
@@ -67,9 +68,14 @@ final class ExercisePickerViewModel {
     }
 
     // MARK: - Initializers
-    init(libraryRepository: any UserExerciseLibraryRepositoryProtocol, definitionIdsInWorkout: Set<String>) {
+    init(
+        libraryRepository: any UserExerciseLibraryRepositoryProtocol,
+        definitionIdsInWorkout: Set<String>,
+        allowsRepeats: Bool = true
+    ) {
         self.libraryRepository = libraryRepository
         self.definitionIdsInWorkout = definitionIdsInWorkout
+        self.allowsRepeats = allowsRepeats
         subscribeToLibrary()
     }
 
@@ -88,6 +94,10 @@ final class ExercisePickerViewModel {
             return .inWorkout
         }
         return .selection(isSelected: isSelected(definition))
+    }
+
+    func canPick(_ definition: ExerciseDefinition) -> Bool {
+        allowsRepeats || !definitionIdsInWorkout.contains(definition.id)
     }
 
     func toggle(_ definition: ExerciseDefinition) {

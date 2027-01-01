@@ -18,6 +18,17 @@ struct Exercise: Identifiable, Codable, Hashable {
     // MARK: - Convenience Accessors
     var name: String { definition.name }
 
+    /// The same exercise with another rest between its sets.
+    func resting(for restBetweenSets: TimeInterval) -> Exercise {
+        Exercise(
+            id: id,
+            definition: definition,
+            numberOfSets: numberOfSets,
+            setData: setData,
+            restBetweenSets: restBetweenSets
+        )
+    }
+
     // MARK: - Codable
     enum CodingKeys: String, CodingKey {
         case id, definition, name, numberOfSets, setData, restBetweenSets

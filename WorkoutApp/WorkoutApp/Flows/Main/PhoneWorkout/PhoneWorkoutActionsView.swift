@@ -29,17 +29,13 @@ struct PhoneWorkoutActionsView: View {
             mainButton
 
             if !isTyping {
-                Button(action: viewModel.handleExercisesTapped) {
-                    Label(viewModel.exercisesTitle, systemImage: "list.bullet")
-                        .appFont(.headline)
-                        .lineLimit(1)
-                        .foregroundStyle(.textAccent)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .contentShape(.rect)
+                if viewModel.isFreestyle {
+                    FreestyleLinksView(viewModel: viewModel)
+                } else {
+                    Button(viewModel.exercisesTitle, systemImage: "list.bullet", action: viewModel.handleExercisesTapped)
+                        .buttonStyle(WorkoutLinkButtonStyle())
+                        .accessibilityIdentifier(PhoneWorkoutAccessibilityID.exercises)
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier(PhoneWorkoutAccessibilityID.exercises)
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -62,6 +58,10 @@ struct PhoneWorkoutActionsView: View {
                 ))
                 .accessibilityLabel("Skip rest")
                 .accessibilityIdentifier(PhoneWorkoutAccessibilityID.skipRest)
+        } else if viewModel.needsExercise {
+            Button("Add exercise", action: viewModel.handleAddExercisesTapped)
+                .buttonStyle(ButtonStyles.Filled(minHeight: 60))
+                .accessibilityIdentifier(PhoneWorkoutAccessibilityID.addExercise)
         } else {
             Button("Log set", action: onLogSet)
                 .buttonStyle(ButtonStyles.Filled(minHeight: 60))

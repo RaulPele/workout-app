@@ -24,6 +24,8 @@ struct HomeFirstWorkoutView: View {
     let step: Step
     /// Creates or starts the workout.
     let onAction: () -> Void
+    /// `nil` while a workout is running.
+    var onStartFreestyle: (() -> Void)?
 
     // MARK: - Computed Properties
     private var title: String {
@@ -53,7 +55,9 @@ struct HomeFirstWorkoutView: View {
             title: title,
             message: message,
             actionTitle: actionTitle,
-            action: onAction
+            action: onAction,
+            secondaryActionTitle: "Start Freestyle",
+            secondaryAction: onStartFreestyle
         ) {
             HomeEggView()
         }

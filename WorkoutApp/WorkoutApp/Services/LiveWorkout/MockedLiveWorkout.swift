@@ -45,8 +45,8 @@ final class MockedLiveWorkout: LiveWorkout {
         workoutStartDate.map { max(0, date.timeIntervalSince($0)) } ?? 0
     }
 
-    func startWorkout(template: Workout) async {
-        progress = progress ?? WorkoutProgress(template: template, startDate: .now)
+    func startWorkout(template: Workout, isFreestyle: Bool) async {
+        progress = progress ?? WorkoutProgress(template: template, startDate: .now, isFreestyle: isFreestyle)
         workoutStartDate = .now
         lifecycle = .active
     }
@@ -89,6 +89,29 @@ final class MockedLiveWorkout: LiveWorkout {
 
     func swapCurrentExercise(with exercise: Exercise) {
         progress?.swapCurrentExercise(with: exercise)
+    }
+
+    func addExercises(_ exercises: [Exercise]) {
+        progress?.addExercises(exercises)
+    }
+
+    func moveToNextExercise() {
+        progress?.moveToNextExercise(at: .now)
+    }
+
+    func switchExercise(to exercise: Exercise) {
+        progress?.switchExercise(to: exercise, at: .now)
+    }
+
+    func removeExercise(_ exercise: Exercise) {
+        progress?.removeExercise(exercise)
+    }
+
+    func setRestTime(_ restTime: TimeInterval) {
+        progress?.setRestTime(restTime)
+        if let progress, progress.isResting, progress.restRemaining(at: .now) == 0 {
+            finishRest()
+        }
     }
 
     func pauseWorkout() {

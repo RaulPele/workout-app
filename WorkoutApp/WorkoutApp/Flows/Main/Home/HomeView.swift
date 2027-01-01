@@ -20,6 +20,12 @@ struct HomeView: View {
     /// The scroll view's visible height, so empty states can sit in the middle of the screen.
     @State private var viewportHeight: CGFloat = 0
 
+    /// `nil` while a workout is running.
+    private var startFreestyle: (() -> Void)? {
+        guard viewModel.canStart else { return nil }
+        return { viewModel.handleStartFreestyleTapped() }
+    }
+
     // MARK: - Body
     var body: some View {
         RefreshableScrollView(onRefresh: viewModel.reload) {
@@ -45,13 +51,18 @@ struct HomeView: View {
                     .frame(minHeight: viewportHeight * 0.7)
 
                 case .noWorkouts:
-                    HomeFirstWorkoutView(step: .create, onAction: viewModel.handleCreateWorkoutTapped)
-                        .frame(minHeight: viewportHeight * 0.7)
+                    HomeFirstWorkoutView(
+                        step: .create,
+                        onAction: viewModel.handleCreateWorkoutTapped,
+                        onStartFreestyle: startFreestyle
+                    )
+                    .frame(minHeight: viewportHeight * 0.7)
 
                 case .noSessions(let upNext):
                     HomeFirstWorkoutView(
                         step: .start(workoutName: viewModel.canStart ? upNext?.name : nil),
-                        onAction: viewModel.handleStartTapped
+                        onAction: viewModel.handleStartTapped,
+                        onStartFreestyle: startFreestyle
                     )
                     .frame(minHeight: viewportHeight * 0.7)
 
@@ -60,8 +71,12 @@ struct HomeView: View {
 
                     HomeWeekCardView(summary: summary)
 
-                    if let upNext, viewModel.canStart {
-                        HomeUpNextCardView(workout: upNext, onStart: viewModel.handleStartTapped)
+                    if viewModel.canStart {
+                        HomeUpNextCardView(
+                            workout: upNext,
+                            onStart: viewModel.handleStartTapped,
+                            onStartFreestyle: viewModel.handleStartFreestyleTapped
+                        )
                     }
 
                     if offersNewWorkout {

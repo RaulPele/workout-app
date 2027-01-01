@@ -9,7 +9,8 @@ import Foundation
 import Observation
 
 // MARK: - WorkoutCompleteViewModel
-/// Workout complete's content, fixed when it comes up, its two ways out, and sharing the workout.
+/// Workout complete's content, fixed when it comes up, its two ways out, sharing the workout, and
+/// keeping a freestyle one.
 @MainActor
 @Observable
 final class WorkoutCompleteViewModel: Identifiable {
@@ -20,13 +21,25 @@ final class WorkoutCompleteViewModel: Identifiable {
     let reaction: DragonReaction?
     /// The share screen, while it's open.
     var share: ShareWorkoutViewModel?
+    /// Freestyle only: a planned workout can be brought back from Session detail.
+    let saveAsWorkout: SaveAsWorkoutViewModel?
+    /// The plan in the workout editor, while it's open.
+    var editedPlan: Workout?
 
     @ObservationIgnored private let onDone: () -> Void
     @ObservationIgnored private let onOpenSession: () -> Void
 
     // MARK: - Initializers
-    init(content: WorkoutCompleteContent, onDone: @escaping () -> Void, onOpenSession: @escaping () -> Void) {
+    init(
+        content: WorkoutCompleteContent,
+        workoutRepository: any WorkoutRepository,
+        onDone: @escaping () -> Void,
+        onOpenSession: @escaping () -> Void
+    ) {
         self.content = content
+        self.saveAsWorkout = content.session.workoutTemplate.isFreestylePlan
+            ? SaveAsWorkoutViewModel(session: content.session, workoutRepository: workoutRepository)
+            : nil
         self.reaction = content.move.map { DragonReaction(move: $0) }
         self.onDone = onDone
         self.onOpenSession = onOpenSession
@@ -38,6 +51,10 @@ final class WorkoutCompleteViewModel: Identifiable {
         share = ShareWorkoutViewModel(content: card) { [weak self] in
             self?.share = nil
         }
+    }
+
+    func handleSaveAsWorkoutTapped() {
+        editedPlan = saveAsWorkout?.plan
     }
 
     func handleDoneTapped() {
@@ -58,6 +75,7 @@ extension WorkoutCompleteViewModel {
         guard let news = WorkoutNews(sessionIDs: Set(stats.sessions.suffix(count).map(\.id)), stats: stats) else { return nil }
         return WorkoutCompleteViewModel(
             content: WorkoutCompleteContent(news: news, stats: stats, state: DragonState()),
+            workoutRepository: MockedWorkoutRepository(),
             onDone: {},
             onOpenSession: {}
         )

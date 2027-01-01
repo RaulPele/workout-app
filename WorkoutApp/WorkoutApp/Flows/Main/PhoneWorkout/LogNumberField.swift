@@ -183,26 +183,3 @@ struct LogNumberField: View {
         text = format.text(for: newValue)
     }
 }
-
-// MARK: - LogStepButton
-private struct LogStepButton: View {
-    let title: String
-    let systemImage: String
-    let size: CGFloat
-    let action: () -> Void
-
-    @Environment(\.isEnabled) private var isEnabled
-
-    var body: some View {
-        Button(title, systemImage: systemImage, action: action)
-            .labelStyle(.iconOnly)
-            .appFont(.title)
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .foregroundStyle(isEnabled ? .textPrimary : .textDisabled)
-            .frame(width: size, height: size)
-            .background(Color.track, in: .circle)
-            .contentShape(.circle)
-            .buttonStyle(.plain)
-            .buttonRepeatBehavior(.enabled)
-    }
-}

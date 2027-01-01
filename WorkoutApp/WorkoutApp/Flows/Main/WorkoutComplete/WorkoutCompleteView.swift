@@ -49,6 +49,17 @@ struct WorkoutCompleteView: View {
                     WorkoutCompleteStreakCardView(streak: streak)
                 }
 
+                if let saveAsWorkout = viewModel.saveAsWorkout {
+                    switch saveAsWorkout.state {
+                    case .unsaved:
+                        SaveAsWorkoutCardView(message: saveAsWorkout.message, onSave: viewModel.handleSaveAsWorkoutTapped)
+                    case .saved(let name):
+                        WorkoutSavedCardView(name: name)
+                    case nil:
+                        EmptyView()
+                    }
+                }
+
                 ForEach(content.achievements) { item in
                     WorkoutCompleteAchievementCardView(item: item)
                 }
@@ -94,6 +105,9 @@ struct WorkoutCompleteView: View {
         .onAppear { hasAppeared = true }
         .sheet(item: $viewModel.share) { viewModel in
             ShareWorkoutView(viewModel: viewModel)
+        }
+        .fullScreenCover(item: $viewModel.editedPlan) { plan in
+            WorkoutTemplateEditorScreen(plan: plan)
         }
     }
 }
@@ -208,6 +222,13 @@ private struct WorkoutCompleteStatsView: View {
 
 #Preview("First workout") {
     if let viewModel = WorkoutCompleteViewModel.preview(sessions: Array(WorkoutSession.mockedHistory.prefix(1))) {
+        WorkoutCompleteView(viewModel: viewModel)
+    }
+}
+
+#Preview("Freestyle") {
+    let session = WorkoutSession.mockedFreestyle
+    if let viewModel = WorkoutCompleteViewModel.preview(sessions: WorkoutSession.mockedHistory.dropLast() + [session]) {
         WorkoutCompleteView(viewModel: viewModel)
     }
 }

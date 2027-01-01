@@ -52,16 +52,22 @@ struct ExercisePickerView: View {
 
                             if !viewModel.filteredDefinitions.isEmpty {
                                 RowsCardView(items: viewModel.filteredDefinitions) { definition in
-                                    Button {
-                                        viewModel.toggle(definition)
-                                    } label: {
-                                        ExerciseRowView(
-                                            definition: definition,
-                                            accessory: viewModel.accessory(for: definition),
-                                            minHeight: 60
-                                        )
+                                    let row = ExerciseRowView(
+                                        definition: definition,
+                                        accessory: viewModel.accessory(for: definition),
+                                        minHeight: 60
+                                    )
+                                    if viewModel.canPick(definition) {
+                                        Button {
+                                            viewModel.toggle(definition)
+                                        } label: {
+                                            row
+                                        }
+                                        .buttonStyle(.plain)
+                                        .accessibilityIdentifier(PhoneWorkoutAccessibilityID.pickerRow)
+                                    } else {
+                                        row
                                     }
-                                    .buttonStyle(.plain)
                                 }
                             } else if viewModel.showsNoResults {
                                 EmptyStateView(

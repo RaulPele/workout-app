@@ -6,7 +6,8 @@ private typealias ID = PhoneWorkoutAccessibilityID
 ///
 /// Run parameters:
 /// - `TEMPLATE`: the workout for the whole-workout test. Without it, Home's "Up next".
-/// - `WORKOUT_START`, `EXPECTED_SETS`: from the first crash step, for the second.
+/// - `WORKOUT_START`, `EXPECTED_SETS`: from the first crash step, for the second. That one is for freestyle
+///   workouts too.
 final class PhoneWorkoutTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -136,7 +137,7 @@ final class PhoneWorkoutTests: XCTestCase {
         let outcome = try driver.returnAfterCrash()
         RunReport.note("after_crash", outcome)
         attachScreenshot("After the crash")
-        XCTAssertEqual(try driver.sets().logged, expectedSets, "The logged sets should survive the crash")
+        XCTAssertEqual(try driver.loggedSets(), expectedSets, "The logged sets should survive the crash")
 
         try driver.tapBelowBanners(driver.element(ID.end))
         let save = driver.element(ID.saveWorkout)
