@@ -15,8 +15,7 @@ import Foundation
 struct LiveWorkoutUpdate: Codable, Equatable, Sendable {
 
     // MARK: - Properties
-    /// Goes up with every update of a workout, so one that arrives late can be told from a newer one.
-    let number: Int
+    /// On the Watch's clock. Also tells an update that arrives late from a newer one.
     let sentAt: Date
     /// Without what the iPhone doesn't show, see `WorkoutProgress.withoutExerciseDetails`.
     let progress: WorkoutProgress

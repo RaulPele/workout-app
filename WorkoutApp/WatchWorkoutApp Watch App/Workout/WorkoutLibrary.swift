@@ -62,6 +62,11 @@ final class WorkoutLibrary {
         isLoading = false
     }
 
+    /// The iPhone stops showing it, also if it lost the Watch before the workout ended.
+    func workoutDidEnd(startedAt startDate: Date) {
+        phoneCommunicator.sendWorkoutEnded(startedAt: startDate)
+    }
+
     // MARK: - Private Methods
     private func subscribeToTemplates() {
         let templates = phoneCommunicator.templatesPublisher.values

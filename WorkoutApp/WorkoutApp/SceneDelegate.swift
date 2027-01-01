@@ -9,7 +9,8 @@ import HealthKitUI
 import UIKit
 
 // MARK: - SceneDelegate
-/// Only here for the system's word that the app crashed during a workout. The window is SwiftUI's.
+/// For the system's word that the app crashed during a workout, and for coming to the front. The window is
+/// SwiftUI's.
 final class SceneDelegate: NSObject, UIWindowSceneDelegate {
 
     // MARK: - Properties
@@ -27,5 +28,9 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
         guard connectionOptions.shouldHandleActiveWorkoutRecovery else { return }
         logger.info("The system says there's a workout to recover")
         AppDelegate.current?.recoverWorkout()
+    }
+
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        AppDelegate.current?.dependencyContainer.watchWorkout.forgetIfAbandoned()
     }
 }

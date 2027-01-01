@@ -18,10 +18,10 @@ struct WorkoutBarAccessory: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.1, *) {
             content
-                .tabViewBottomAccessory(isEnabled: presenter.hasWorkout) {
+                .tabViewBottomAccessory(isEnabled: presenter.current != nil) {
                     bar
                 }
-        } else if presenter.hasWorkout {
+        } else if presenter.current != nil {
             // iOS 26.0 always shows the accessory, even an empty one.
             content
                 .tabViewBottomAccessory {

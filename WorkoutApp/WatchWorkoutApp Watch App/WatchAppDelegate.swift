@@ -17,7 +17,11 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
     override init() {
         let workoutLibrary = WorkoutLibrary()
         self.workoutLibrary = workoutLibrary
-        workoutManager = WorkoutManager(hapticPlayer: WatchHapticPlayer(), sessionDelivery: workoutLibrary)
+        workoutManager = WorkoutManager(
+            hapticPlayer: WatchHapticPlayer(),
+            sessionDelivery: workoutLibrary,
+            mirror: PhoneMirror(onEnd: workoutLibrary.workoutDidEnd)
+        )
         super.init()
     }
 

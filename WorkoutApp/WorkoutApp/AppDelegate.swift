@@ -32,6 +32,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        // Right away: iOS may have launched the app for a workout on the Watch.
+        dependencyContainer.watchWorkout.startListening()
         // Every launch, because the system doesn't always say that there's a workout to recover.
         recoverWorkout()
         return true

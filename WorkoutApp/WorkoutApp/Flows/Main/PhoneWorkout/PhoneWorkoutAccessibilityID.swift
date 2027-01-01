@@ -26,6 +26,12 @@ enum PhoneWorkoutAccessibilityID {
     static let exercises = "phone.workout.exercises"
     static let bar = "phone.workout.bar"
 
+    // MARK: - On the Watch
+    static let onWatch = "phone.watch.onWatch"
+    static let watchLost = "phone.watch.lost"
+    static let heartRate = "phone.watch.heartRate"
+    static let activeEnergy = "phone.watch.activeEnergy"
+
     // MARK: - Steps
     static let setTitle = "phone.set.title"
     static let weight = "phone.set.weight"

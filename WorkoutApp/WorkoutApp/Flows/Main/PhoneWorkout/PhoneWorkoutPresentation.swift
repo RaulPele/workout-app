@@ -8,7 +8,7 @@
 import SwiftUI
 
 // MARK: - PhoneWorkoutPresentation
-/// The workout running on this iPhone, over the tabs: full screen, or minimised to the bar above them. Also the
+/// The workout running on this iPhone or on the Watch, over the tabs: full screen, or minimised to the bar above them. Also the
 /// question about one the app closed on. Goes inside `WorkoutCompletePresentation`, which waits for them to
 /// close.
 struct PhoneWorkoutPresentation: ViewModifier {
@@ -32,7 +32,11 @@ struct PhoneWorkoutPresentation: ViewModifier {
         content
             .modifier(WorkoutBarAccessory(presenter: presenter))
             .fullScreenCover(item: $presenter.presented, onDismiss: presenter.presentedDidClose) { viewModel in
-                PhoneWorkoutView(viewModel: viewModel, onDone: presenter.handleDoneTapped)
+                if viewModel.isOnWatch {
+                    WatchWorkoutView(viewModel: viewModel)
+                } else {
+                    PhoneWorkoutView(viewModel: viewModel, onDone: presenter.handleDoneTapped)
+                }
             }
             .holdsWorkoutComplete(while: presenter.presented != nil)
             .sheet(
@@ -44,6 +48,9 @@ struct PhoneWorkoutPresentation: ViewModifier {
             .holdsWorkoutComplete(while: presenter.unfinishedQuestion != nil)
             .onChange(of: presenter.lifecycle, initial: true) { _, _ in
                 presenter.lifecycleDidChange(canOpen: isClear)
+            }
+            .onChange(of: presenter.watchState, initial: true) { _, _ in
+                presenter.watchStateDidChange()
             }
             .onChange(of: canAskAboutUnfinished, initial: true) { _, canAsk in
                 if canAsk {

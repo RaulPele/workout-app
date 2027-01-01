@@ -133,7 +133,7 @@ struct WorkoutTemplatesList {
             viewModel: .init(
                 workoutTemplateRepository: container.workoutTemplateRepository,
                 statsService: container.workoutStatsService,
-                phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, statsService: container.workoutStatsService),
+                phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, watch: container.watchWorkout, statsService: container.workoutStatsService),
                 navigationManager: WorkoutTemplatesNavigationManager()
             ),
             transitionNamespace: namespace
@@ -151,7 +151,7 @@ struct WorkoutTemplatesList {
             viewModel: .init(
                 workoutTemplateRepository: container.workoutTemplateRepository,
                 statsService: container.workoutStatsService,
-                phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, statsService: container.workoutStatsService),
+                phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, watch: container.watchWorkout, statsService: container.workoutStatsService),
                 navigationManager: WorkoutTemplatesNavigationManager()
             ),
             transitionNamespace: namespace

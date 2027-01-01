@@ -20,6 +20,7 @@ class WorkoutManager: NSObject {
     @ObservationIgnored private let restAlert: (any RestAlertScheduling)?
     @ObservationIgnored private let progressStore: any WorkoutProgressStoring
     @ObservationIgnored private let endOrder: WorkoutEndOrder
+    @ObservationIgnored private let mirror: (any WorkoutMirroring)?
     /// What `sessionDelivery` is keeping safe while Apple Health saves. `nil` when it doesn't do that.
     @ObservationIgnored private var heldSession: WorkoutSession?
     /// Marks the workout being saved. `nil` once nothing waits for it, so a late answer from Apple Health can't
@@ -38,10 +39,22 @@ class WorkoutManager: NSObject {
         category: "WorkoutManager"
     )
 
-    private(set) var lifecycle: WorkoutLifecycle = .idle
+    private(set) var lifecycle: WorkoutLifecycle = .idle {
+        didSet {
+            if oldValue.isInProgress, !lifecycle.isInProgress {
+                mirror?.stop()
+            }
+        }
+    }
     private(set) var running = false
     /// Paused by the user or the system. Not the same as not `running`, which is also so before the start.
-    private(set) var isPaused = false
+    private(set) var isPaused = false {
+        didSet {
+            if isPaused != oldValue {
+                mirror?.stateDidChange()
+            }
+        }
+    }
 
     // MARK: - Workout exercises
     /// Progress of the active workout. Owned here, not by a view, so every end path
@@ -54,6 +67,7 @@ class WorkoutManager: NSObject {
             } else {
                 progressStore.clear()
             }
+            mirror?.stateDidChange()
         }
     }
     /// Saved progress whose HealthKit session couldn't be recovered (e.g. the app was
@@ -64,8 +78,20 @@ class WorkoutManager: NSObject {
 
     // MARK: - Workout metrics
     private(set) var workout: HKWorkout?
-    private(set) var heartRate: Double = 0
-    private(set) var activeEnergyBurned: Double = 0
+    private(set) var heartRate: Double = 0 {
+        didSet {
+            if currentHeartRate != oldValue.wholeReading {
+                mirror?.stateDidChange()
+            }
+        }
+    }
+    private(set) var activeEnergyBurned: Double = 0 {
+        didSet {
+            if currentActiveEnergy != oldValue.wholeReading {
+                mirror?.stateDidChange()
+            }
+        }
+    }
     private(set) var averageHeartRate: Double = 0
 
     // MARK: - Initializers
@@ -74,19 +100,31 @@ class WorkoutManager: NSObject {
         sessionDelivery: any WorkoutSessionDelivering,
         restAlert: (any RestAlertScheduling)? = nil,
         progressStore: any WorkoutProgressStoring = FileWorkoutProgressStore(),
-        endOrder: WorkoutEndOrder = .sessionFirst
+        endOrder: WorkoutEndOrder = .sessionFirst,
+        mirror: (any WorkoutMirroring)? = nil
     ) {
         self.hapticPlayer = hapticPlayer
         self.sessionDelivery = sessionDelivery
         self.restAlert = restAlert
         self.progressStore = progressStore
         self.endOrder = endOrder
+        self.mirror = mirror
         super.init()
     }
 
     // MARK: - Computed Properties
     var isShowingSummary: Bool {
         lifecycle.isShowingSummary
+    }
+
+    /// Beats per minute. `nil` without a reading.
+    var currentHeartRate: Int? {
+        heartRate.wholeReading
+    }
+
+    /// Kilocalories. `nil` without a reading.
+    var currentActiveEnergy: Int? {
+        activeEnergyBurned.wholeReading
     }
 
     var workoutStartDate: Date? {
@@ -328,6 +366,7 @@ class WorkoutManager: NSObject {
             guard lifecycle == .starting, session === newSession else { return } // discarded while starting
             lifecycle = .active
             hapticPlayer.play(.start)
+            startMirroring()
         } catch {
             logger.error("Error in builder's beginCollection method: \(error.localizedDescription)")
             // Ended or discarded while starting; that path owns it.
@@ -345,6 +384,26 @@ class WorkoutManager: NSObject {
         builder.delegate = self
         self.session = session
         self.builder = builder
+    }
+
+    private func startMirroring() {
+        guard let mirror, let session, let progress else { return }
+        mirror.start(session, startDate: progress.startDate) { [weak self] in
+            self?.makeLiveUpdate()
+        }
+    }
+
+    private func makeLiveUpdate() -> LiveWorkoutUpdate? {
+        guard lifecycle.isInProgress, let progress else { return nil }
+        let now = Date.now
+        return LiveWorkoutUpdate(
+            sentAt: now,
+            progress: progress.withoutExerciseDetails,
+            isPaused: isPaused,
+            elapsedTime: elapsedTime(at: now),
+            heartRate: currentHeartRate,
+            activeEnergy: currentActiveEnergy
+        )
     }
 
     private func detachSession() {
@@ -576,6 +635,14 @@ class WorkoutManager: NSObject {
     }
 }
 
+// MARK: - Readings
+private extension Double {
+    /// Rounded, or `nil` for 0, which means there's no reading.
+    var wholeReading: Int? {
+        self > 0 ? Int(rounded()) : nil
+    }
+}
+
 // MARK: - EndedWorkout
 extension WorkoutManager {
     /// What saving a workout needs, taken when it ended.
@@ -640,7 +707,10 @@ extension WorkoutManager {
         let savedProgress = progressStore.load()
         let recoveredSession: HKWorkoutSession?
         do {
-            recoveredSession = try await healthStore.recoverActiveWorkoutSession()
+            let session = try await healthStore.recoverActiveWorkoutSession()
+            // On the iPhone this can be the Watch's workout, which it only shows. Saving and ending that one here
+            // would end it on the Watch.
+            recoveredSession = session?.type == .mirrored ? nil : session
         } catch {
             logger.error("Error recovering workout session: \(error.localizedDescription)")
             recoveredSession = nil
@@ -676,8 +746,10 @@ extension WorkoutManager {
         switch recoveredSession.state {
         case .running where savedProgress != nil:
             scheduleRestEnd() // a rest that ran out while the app was down ends now
+            startMirroring()
         case .paused where savedProgress != nil:
             progress?.pauseRest(at: .now)
+            startMirroring()
         default:
             endWorkout() // nothing to continue; save what HealthKit recorded
         }
@@ -773,6 +845,23 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
         logger.error("Workout session failed with error: \(error.localizedDescription)")
         Task { @MainActor in
             await self.handleFailure(of: workoutSession, error: error)
+        }
+    }
+
+    /// The iPhone only ever sends this to ask for the state.
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didReceiveDataFromRemoteWorkoutSession data: [Data]) {
+        Task { @MainActor in
+            guard workoutSession === self.session else { return }
+            self.mirror?.updateWasRequested()
+        }
+    }
+
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didDisconnectFromRemoteDeviceWithError error: (any Error)?) {
+        if let error {
+            logger.error("Disconnected from the iPhone: \(error.localizedDescription)")
+        }
+        Task { @MainActor in
+            self.mirror?.sessionDidDisconnect(workoutSession)
         }
     }
 }

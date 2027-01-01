@@ -33,9 +33,9 @@ struct WorkoutBarView: View {
                 if !isInline {
                     Image(systemName: content.systemImage)
                         .appFont(.headline)
-                        .foregroundStyle(.accent)
+                        .foregroundStyle(content.isMuted ? .textSecondary : .accent)
                         .frame(width: 36, height: 36)
-                        .background(Color.accent.opacity(0.16), in: .circle)
+                        .background((content.isMuted ? Color.textSecondary : Color.accent).opacity(0.16), in: .circle)
                         .accessibilityHidden(true)
                 }
 
@@ -80,13 +80,13 @@ struct WorkoutBarView: View {
         case .elapsedTime:
             WorkoutClockView(
                 start: viewModel.clockStart,
-                isPaused: viewModel.isPaused,
+                isPaused: viewModel.isClockStopped,
                 elapsedTime: viewModel.elapsedTime
             )
         case .restCountdown:
             RestClockView(
                 start: viewModel.restStart,
-                isPaused: viewModel.isPaused,
+                isPaused: viewModel.isClockStopped,
                 remaining: viewModel.restRemaining
             ) { remaining in
                 Text(remaining.restFormatted)

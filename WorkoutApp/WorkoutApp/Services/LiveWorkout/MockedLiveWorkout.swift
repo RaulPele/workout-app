@@ -20,6 +20,8 @@ final class MockedLiveWorkout: LiveWorkout {
     private(set) var progress: WorkoutProgress?
     private(set) var isPaused: Bool
     private(set) var currentHeartRate: Int?
+    let currentActiveEnergy: Int?
+    let watchConnection: WatchConnection?
     private(set) var interruptedProgress: WorkoutProgress?
     private(set) var workoutStartDate: Date?
 
@@ -30,6 +32,8 @@ final class MockedLiveWorkout: LiveWorkout {
         lifecycle: WorkoutLifecycle? = nil,
         isPaused: Bool = false,
         heartRate: Int? = nil,
+        activeEnergy: Int? = nil,
+        watchConnection: WatchConnection? = nil,
         elapsed: TimeInterval = 432
     ) {
         self.progress = progress
@@ -37,6 +41,8 @@ final class MockedLiveWorkout: LiveWorkout {
         self.lifecycle = lifecycle ?? (progress == nil ? .idle : .active)
         self.isPaused = isPaused
         self.currentHeartRate = heartRate
+        self.currentActiveEnergy = activeEnergy
+        self.watchConnection = watchConnection
         self.workoutStartDate = progress == nil ? nil : .now.addingTimeInterval(-elapsed)
     }
 

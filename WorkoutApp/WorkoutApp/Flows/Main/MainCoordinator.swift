@@ -23,6 +23,7 @@ struct MainCoordinatorView: View {
         self.dependencyContainer = dependencyContainer
         self._phoneWorkout = State(wrappedValue: PhoneWorkoutPresenter(
             workout: dependencyContainer.liveWorkout,
+            watch: dependencyContainer.watchWorkout,
             statsService: dependencyContainer.workoutStatsService
         ))
     }
