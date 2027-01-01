@@ -35,6 +35,12 @@ struct ExerciseTrackingView: View {
         .sheet(isPresented: $viewModel.showingSwapSheet) {
             SwapExerciseView(exercises: viewModel.remainingExercises, onSelect: viewModel.swap(to:))
         }
+        .onChange(of: viewModel.currentSetID) { _, _ in
+            viewModel.workoutDidChange()
+        }
+        .onChange(of: viewModel.isInProgress) { _, _ in
+            viewModel.workoutDidChange()
+        }
     }
 }
 

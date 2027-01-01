@@ -18,7 +18,7 @@ protocol WorkoutMirroring: AnyObject {
     func start(_ session: HKWorkoutSession, startDate: Date, makeUpdate: @escaping () -> LiveWorkoutUpdate?)
     /// Something changed that the other device shows.
     func stateDidChange()
-    /// The other device asks for the state, which it does when it has just connected.
+    /// The other device waits for the state: it has just connected, or asked for something. Sends it at once.
     func updateWasRequested()
     /// The link is gone, but the workout isn't.
     func sessionDidDisconnect(_ session: HKWorkoutSession)

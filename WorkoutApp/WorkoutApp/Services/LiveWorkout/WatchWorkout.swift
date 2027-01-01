@@ -10,7 +10,8 @@ import HealthKit
 import Observation
 
 // MARK: - WatchWorkout
-/// The workout that's running on the Watch, as it last said. This iPhone only shows it.
+/// The workout that's running on the Watch, as it last said. This iPhone shows it, and asks the Watch for what the
+/// user does here. Only what the Watch says back changes it.
 ///
 /// Nothing here is ever saved: the finished workout comes from the Watch as a session of its own, through
 /// `WatchCommunicator`.
@@ -22,12 +23,18 @@ final class WatchWorkout: NSObject {
     private(set) var lifecycle: WorkoutLifecycle = .idle
     /// Kept until `dismissSummary()` once the workout is over, so the screen doesn't empty while it closes.
     private(set) var update: LiveWorkoutUpdate?
+    private(set) var watchRequest: WatchRequestState?
     private var isConnected = false
 
     @ObservationIgnored private let healthStore = HKHealthStore()
     @ObservationIgnored private var session: HKWorkoutSession?
     /// When the last workout known to be over started. Updates of it that come in late are ignored.
     @ObservationIgnored private var endedStartDate: Date?
+    /// The one `watchRequest` is about.
+    @ObservationIgnored private var requestID: UUID?
+    /// Where the workout was when the Watch didn't do it. That's old news once the workout has moved on.
+    @ObservationIgnored private var refusedAt: Moment?
+    @ObservationIgnored private var answerTask: Task<Void, Never>?
     @ObservationIgnored private let logger = CustomLogger(
         subsystem: Bundle.main.bundleIdentifier ?? Constants.appName,
         category: String(describing: WatchWorkout.self)
@@ -70,10 +77,8 @@ final class WatchWorkout: NSObject {
         self.session = session
         isConnected = true
         // The Watch sends by itself too. This makes sure of it when something was sent before this was ready.
-        session.sendToRemoteWorkoutSession(data: Data([1])) { @Sendable [logger] success, error in
-            if !success {
-                logger.error("Couldn't ask the Watch for its workout: \(error?.localizedDescription ?? "no reason given")")
-            }
+        Task {
+            await send(.sendState, over: session)
         }
     }
 
@@ -91,8 +96,12 @@ final class WatchWorkout: NSObject {
         guard let newest = updates.max(by: { $0.sentAt < $1.sentAt }),
               newest.progress.startDate != endedStartDate else { return }
         if let update, update.sentAt > newest.sentAt { return }
+        if lifecycle != .active {
+            forgetRequest() // from before the link closed
+        }
         update = newest
         lifecycle = .active
+        checkRequest(in: newest)
     }
 
     private func handleStateChange(of session: HKWorkoutSession, to state: HKWorkoutSessionState) {
@@ -107,12 +116,99 @@ final class WatchWorkout: NSObject {
         logger.info("Lost the Watch's workout")
         self.session = nil
         isConnected = false
+        answerDidNotCome(to: requestID)
     }
 
     private func finish() {
         session = nil
         isConnected = false
+        answerTask?.cancel() // what was asked stays on screen while that closes
         lifecycle = update == nil ? .idle : .finished
+    }
+
+    // MARK: - Requests
+    /// One at a time: the next can depend on what the Watch makes of this one.
+    private func request(_ action: LiveWorkoutRequest.Action) {
+        guard lifecycle == .active, isConnected, let session, let update, watchRequest?.isSending != true else { return }
+        let request = LiveWorkoutRequest(action: action, workoutStartDate: update.progress.startDate)
+        answerTask?.cancel()
+        requestID = request.id
+        refusedAt = nil
+        watchRequest = .sending(action)
+
+        answerTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .seconds(LiveWorkoutRequest.timeLimit))
+            } catch {
+                return // answered, or the workout is over
+            }
+            self?.answerDidNotCome(to: request.id)
+        }
+        Task {
+            if await !send(.request(request), over: session) {
+                answerDidNotCome(to: request.id)
+            }
+        }
+    }
+
+    @discardableResult
+    private func send(_ message: LiveWorkoutMessage, over session: HKWorkoutSession) async -> Bool {
+        do {
+            try await session.sendToRemoteWorkoutSession(data: WatchPayload.encode(message))
+            return true
+        } catch {
+            logger.error("Couldn't send to the Watch: \(error.localizedDescription)")
+            return false
+        }
+    }
+
+    /// What the Watch did shows in its workout. That counts more than any answer, also when the answer is late or
+    /// the same was done on the Watch.
+    private func checkRequest(in update: LiveWorkoutUpdate) {
+        guard let watchRequest, let requestID else { return }
+        let action = watchRequest.action
+        if action.isDone(in: update) {
+            forgetRequest()
+        } else if watchRequest.isSending, update.declinedRequestIDs.contains(requestID) {
+            answerTask?.cancel()
+            refuse(.declined(action))
+        } else if let refusedAt, refusedAt != Moment(update) {
+            forgetRequest()
+        }
+    }
+
+    private func answerDidNotCome(to id: UUID?) {
+        guard id == requestID, let watchRequest, watchRequest.isSending, lifecycle == .active else { return }
+        answerTask?.cancel()
+        refuse(.noAnswer(watchRequest.action))
+    }
+
+    private func refuse(_ state: WatchRequestState) {
+        watchRequest = state
+        refusedAt = update.map(Moment.init)
+    }
+
+    private func forgetRequest() {
+        answerTask?.cancel()
+        watchRequest = nil
+        requestID = nil
+        refusedAt = nil
+    }
+}
+
+// MARK: - Moment
+extension WatchWorkout {
+    /// Where a workout is, without what changes by itself.
+    private struct Moment: Equatable {
+        let set: WorkoutSetID
+        let isResting: Bool
+        let isPaused: Bool
+
+        init(_ update: LiveWorkoutUpdate) {
+            set = update.progress.currentSetID
+            isResting = update.progress.isResting
+            isPaused = update.isPaused
+        }
     }
 }
 
@@ -153,8 +249,43 @@ extension WatchWorkout: LiveWorkout {
 
     func dismissSummary() {
         guard lifecycle == .finished else { return }
+        forgetRequest()
         update = nil
         lifecycle = .idle
+    }
+
+    // MARK: - Done by the Watch
+    @discardableResult
+    func logSet(_ set: WorkoutSetID, reps: Int, weight: Double) -> Bool {
+        request(.logSet(set, reps: reps, weight: weight))
+        return false
+    }
+
+    func finishRest() {
+        guard let progress, progress.isResting else { return }
+        request(.skipRest(before: progress.currentSetID))
+    }
+
+    func swapCurrentExercise(with exercise: Exercise) {
+        guard let progress, progress.canSwap else { return }
+        request(.swapExercise(before: progress.currentSetID, with: exercise.id))
+    }
+
+    func pauseWorkout() {
+        request(.pause)
+    }
+
+    func resumeWorkout() {
+        request(.resume)
+    }
+
+    func endWorkout() {
+        request(.end)
+    }
+
+    func discardActiveWorkout() {
+        guard let progress else { return }
+        request(.discard(loggedSetCount: progress.loggedSetCount))
     }
 
     // MARK: - Not from the iPhone
@@ -169,18 +300,11 @@ extension WatchWorkout: LiveWorkout {
     func waitForRecovery() async {}
     func resumeInterruptedWorkout(_ interrupted: WorkoutProgress) {}
     func discardUnfinishedWorkout() {}
-    func logSet(reps: Int, weight: Double) {}
-    func finishRest() {}
-    func swapCurrentExercise(with exercise: Exercise) {}
-    func pauseWorkout() {}
-    func resumeWorkout() {}
     func addExercises(_ exercises: [Exercise]) {}
     func moveToNextExercise() {}
     func switchExercise(to exercise: Exercise) {}
     func removeExercise(_ exercise: Exercise) {}
     func setRestTime(_ restTime: TimeInterval) {}
-    func endWorkout() {}
-    func discardActiveWorkout() {}
 }
 
 // MARK: - HKWorkoutSessionDelegate

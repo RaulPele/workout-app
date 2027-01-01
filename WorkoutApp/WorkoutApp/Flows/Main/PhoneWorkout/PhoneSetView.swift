@@ -9,7 +9,7 @@ import SwiftUI
 
 // MARK: - PhoneSetView
 /// The set to do now: the exercise, what to aim for, and the weight and reps to log. While a number is typed
-/// it shrinks to what fits above the number pad.
+/// it shrinks to what fits above the number pad, and it makes room for what the Watch didn't do.
 struct PhoneSetView: View {
 
     // MARK: - Properties
@@ -17,8 +17,24 @@ struct PhoneSetView: View {
     let focus: FocusState<LogField?>.Binding
     /// Not much height, as on a small iPhone.
     let isCompact: Bool
+    /// The height there is. With it, the number fields are also lower when the rest takes too much of it, such as
+    /// a name of two lines. They have to be in view next to Log set.
+    var availableHeight: CGFloat?
 
+    @State private var topHeight: CGFloat = 0
+    @State private var messageHeight: CGFloat = 0
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private static let spacing: CGFloat = 14
+    /// Both number fields at their full height.
+    private static let fieldsHeight: CGFloat = 218
+
+    private var hasLowFields: Bool {
+        if isTyping || isCompact { return true }
+        guard let availableHeight, !isSideways else { return false }
+        let message = messageHeight > 0 ? messageHeight + Self.spacing : 0
+        return topHeight + message + Self.fieldsHeight + 2 * Self.spacing > availableHeight
+    }
 
     private var isTyping: Bool {
         focus.wrappedValue != nil
@@ -27,6 +43,11 @@ struct PhoneSetView: View {
     /// The numbers have to be in view next to Log set, so on a sideways iPhone they go beside the exercise.
     private var isSideways: Bool {
         verticalSizeClass == .compact
+    }
+
+    /// The last time goes beside the set, instead of under it with the target.
+    private var isCondensed: Bool {
+        isTyping || isSideways || viewModel.watchNotice != nil || (isCompact && availableHeight != nil)
     }
 
     private var setAndLastTimeText: String {
@@ -38,23 +59,26 @@ struct PhoneSetView: View {
         // The same fields in every layout, or turning the iPhone while typing would put the number pad away.
         let layout = isSideways
             ? AnyLayout(HStackLayout(spacing: 24))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: isTyping || isCompact ? 10 : 14))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: isTyping || isCompact ? 10 : Self.spacing))
 
         layout {
             if !isSideways || !isTyping {
-                heading
+                VStack(alignment: .leading, spacing: isCompact ? 10 : Self.spacing) {
+                    heading
+
+                    if !isCondensed, viewModel.targetText != nil || viewModel.lastTimeSet != nil {
+                        SetTargetTilesView(target: viewModel.targetText, lastTime: viewModel.lastTimeSet)
+                    }
+                }
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { topHeight = $0 }
             }
 
             if !isSideways {
-                if !isTyping, viewModel.targetText != nil || viewModel.lastTimeSet != nil {
-                    SetTargetTilesView(target: viewModel.targetText, lastTime: viewModel.lastTimeSet)
-                }
-
                 Spacer(minLength: 0)
 
-                if !isTyping {
-                    hint
-                }
+                message
+                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { messageHeight = $0 }
+                    .onDisappear { messageHeight = 0 }
             }
 
             fields
@@ -72,26 +96,32 @@ struct PhoneSetView: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(PhoneWorkoutAccessibilityID.exerciseName)
 
-            Text(isTyping || isSideways ? setAndLastTimeText : viewModel.setText)
+            Text(isCondensed ? setAndLastTimeText : viewModel.setText)
                 .appFont(isTyping || isSideways ? .body : .title)
                 .monospacedDigit()
                 .foregroundStyle(.textSecondary)
                 .accessibilityIdentifier(PhoneWorkoutAccessibilityID.setTitle)
 
             if !isTyping {
-                SetSegmentsView(loggedSets: viewModel.loggedSets, plannedSetCount: viewModel.plannedSetCount)
+                SetSegmentsView(
+                    loggedSets: viewModel.loggedSets,
+                    plannedSetCount: viewModel.plannedSetCount,
+                    isCondensed: viewModel.watchNotice != nil
+                )
             }
 
             if isSideways {
-                hint
+                message
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
-    private var hint: some View {
-        if let hint = viewModel.hint {
+    private var message: some View {
+        if let notice = viewModel.watchNotice {
+            WatchNoticeCardView(notice: notice)
+        } else if !isTyping, let hint = viewModel.hint {
             Text(hint)
                 .appFont(.body)
                 .foregroundStyle(.textSecondary)
@@ -113,7 +143,7 @@ struct PhoneSetView: View {
                 value: $viewModel.weight,
                 field: .weight,
                 focus: focus,
-                isCompact: isTyping || isCompact
+                isCompact: hasLowFields
             )
             .accessibilityIdentifier(PhoneWorkoutAccessibilityID.weight)
 
@@ -124,9 +154,10 @@ struct PhoneSetView: View {
                 value: $viewModel.reps,
                 field: .reps,
                 focus: focus,
-                isCompact: isTyping || isCompact
+                isCompact: hasLowFields
             )
             .accessibilityIdentifier(PhoneWorkoutAccessibilityID.reps)
         }
+        .disabled(!viewModel.canControl)
     }
 }

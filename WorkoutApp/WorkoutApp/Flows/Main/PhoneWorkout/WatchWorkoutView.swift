@@ -8,14 +8,28 @@
 import SwiftUI
 
 // MARK: - WatchWorkoutView
-/// The workout running on the Watch, full screen: the same steps as one on this iPhone, only to look at.
+/// The workout running on the Watch, full screen: the same steps as one on this iPhone. What's done here is up to
+/// the Watch, so it only shows once the Watch has done it.
 struct WatchWorkoutView: View {
 
     // MARK: - Properties
     @Bindable var viewModel: PhoneWorkoutViewModel
 
-    /// Less height than this for the step, and the countdown gets smaller.
-    private static let compactHeight: CGFloat = 480
+    @FocusState private var focusedField: LogField?
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// Less height than this for the step, and the number fields and countdown get smaller.
+    private static let compactHeight: CGFloat = 440
+
+    /// What comes before the step leaves its room to the fields while the number pad is up.
+    private var isTyping: Bool {
+        focusedField != nil
+    }
+
+    /// A sideways iPhone has no height for these and a notice.
+    private var showsMetrics: Bool {
+        !isTyping && (verticalSizeClass != .compact || viewModel.watchNotice == nil)
+    }
 
     // MARK: - Body
     var body: some View {
@@ -25,79 +39,98 @@ struct WatchWorkoutView: View {
 
                 if let lastUpdate = viewModel.lostSince {
                     WatchLostCardView(lastUpdate: lastUpdate)
-                } else {
+                } else if !isTyping || verticalSizeClass != .compact {
                     WorkoutSetsProgressView(
                         loggedSetCount: viewModel.loggedSetCount,
                         totalSetCount: viewModel.totalSetCount,
                         isOnWatch: true
                     )
-                    WatchMetricsView(heartRate: viewModel.heartRate, activeEnergy: viewModel.activeEnergy)
+                    if showsMetrics {
+                        WatchMetricsView(heartRate: viewModel.heartRate, activeEnergy: viewModel.activeEnergy)
+                    }
                 }
             }
             .padding(.horizontal, 20)
 
             GeometryReader { geometry in
                 ScrollView {
-                    step(isCompact: geometry.size.height < Self.compactHeight)
-                        .opacity(viewModel.lostSince == nil ? 1 : 0.55)
+                    step(height: geometry.size.height)
                         .padding(.horizontal, 20)
-                        .frame(minHeight: geometry.size.height, alignment: .top)
+                        .frame(minHeight: geometry.size.height)
                 }
                 .scrollBounceBehavior(.basedOnSize)
+                .scrollDismissesKeyboard(.interactively)
             }
 
-            footer
-                .padding(.horizontal, 20)
+            VStack(spacing: 10) {
+                // The set has its own place for it, above the numbers.
+                if let notice = viewModel.watchNotice, viewModel.isPaused || viewModel.isResting {
+                    WatchNoticeCardView(notice: notice)
+                }
+
+                PhoneWorkoutActionsView(viewModel: viewModel, isTyping: isTyping) {
+                    focusedField = nil
+                    viewModel.handleLogSetTapped()
+                }
+            }
+            .padding(.horizontal, 20)
         }
         .padding(.vertical, 8)
         .background(Color.appBackground)
+        .animation(.snappy, value: focusedField)
         .animation(.snappy, value: viewModel.currentStep)
         .animation(.snappy, value: viewModel.lostSince)
+        .animation(.snappy, value: viewModel.watchNotice)
+        .onChange(of: viewModel.currentStep, initial: true) { _, _ in
+            focusedField = nil
+            viewModel.stepDidChange()
+        }
+        .onChange(of: viewModel.canControl) { _, canControl in
+            if !canControl {
+                focusedField = nil
+            }
+        }
+        .onChange(of: viewModel.loggedSetCount) { _, _ in
+            viewModel.loggedSetCountDidChange()
+        }
         .appBottomSheet(isPresented: $viewModel.isShowingExercises, detents: [.large]) {
             WorkoutExercisesView(viewModel: viewModel)
         }
+        .sheet(item: $viewModel.endQuestion, onDismiss: viewModel.endQuestionDidClose) { question in
+            SaveWorkoutQuestionView(question: question, onAnswer: viewModel.handleEndAnswer)
+        }
+        .sensoryFeedback(.success, trigger: viewModel.loggedSetHaptic)
     }
 
     // MARK: - Private Views
-    @ViewBuilder
-    private func step(isCompact: Bool) -> some View {
-        if viewModel.isPaused {
-            PhonePausedView(viewModel: viewModel)
-                .transition(.opacity)
-        } else if viewModel.isResting {
-            PhoneRestView(viewModel: viewModel, isCompact: isCompact)
-                .transition(.opacity)
-        } else {
-            WatchSetView(viewModel: viewModel)
-                .transition(.opacity)
-        }
-    }
+    private func step(height: CGFloat) -> some View {
+        let isCompact = height < Self.compactHeight
 
-    @ViewBuilder
-    private var footer: some View {
-        if viewModel.lostSince != nil {
-            Text("Reconnects by itself when your Watch is near.")
-                .appFont(.body)
-                .foregroundStyle(.textSecondary)
-                .multilineTextAlignment(.center)
-                .frame(minHeight: 44)
-        } else {
-            Button(viewModel.exercisesTitle, systemImage: "list.bullet", action: viewModel.handleExercisesTapped)
-                .buttonStyle(WorkoutLinkButtonStyle())
-                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                .accessibilityIdentifier(PhoneWorkoutAccessibilityID.exercises)
+        return Group {
+            if viewModel.isPaused {
+                PhonePausedView(viewModel: viewModel)
+            } else if viewModel.isResting {
+                PhoneRestView(viewModel: viewModel, isCompact: isCompact)
+            } else {
+                PhoneSetView(viewModel: viewModel, focus: $focusedField, isCompact: isCompact, availableHeight: height)
+            }
         }
+        .transition(.opacity)
+        .opacity(viewModel.lostSince == nil ? 1 : 0.55)
     }
 }
 
 // MARK: - Previews
 private struct WatchWorkoutPreview: View {
+    static let set = WorkoutSetID(exerciseID: UUID(), number: 2)
+
     @State private var viewModel: PhoneWorkoutViewModel
 
     init(
         connection: WatchConnection = .connected,
         isPaused: Bool = false,
         heartRate: Int? = 128,
+        request: WatchRequestState? = nil,
         prepare: (inout WorkoutProgress) -> Void = { _ in }
     ) {
         let template = SampleHistory.preview.templates[0]
@@ -109,7 +142,8 @@ private struct WatchWorkoutPreview: View {
                 isPaused: isPaused,
                 heartRate: heartRate,
                 activeEnergy: 46,
-                watchConnection: connection
+                watchConnection: connection,
+                watchRequest: request
             ),
             template: template,
             statsService: MockedWorkoutStatsService(sessions: SampleHistory.preview.sessions),
@@ -143,5 +177,25 @@ private struct WatchWorkoutPreview: View {
     WatchWorkoutPreview(connection: .lost(lastUpdate: .now), heartRate: nil) { progress in
         _ = progress.logSet(reps: 6, weight: 77.5, at: .now)
         progress.finishRest(at: .now)
+    }
+}
+
+#Preview("Sending a set") {
+    WatchWorkoutPreview(request: .sending(.logSet(WatchWorkoutPreview.set, reps: 6, weight: 80))) { progress in
+        _ = progress.logSet(reps: 6, weight: 77.5, at: .now)
+        progress.finishRest(at: .now)
+    }
+}
+
+#Preview("No answer to a set") {
+    WatchWorkoutPreview(request: .noAnswer(.logSet(WatchWorkoutPreview.set, reps: 6, weight: 80))) { progress in
+        _ = progress.logSet(reps: 6, weight: 77.5, at: .now)
+        progress.finishRest(at: .now)
+    }
+}
+
+#Preview("No answer to Skip") {
+    WatchWorkoutPreview(request: .noAnswer(.skipRest(before: WatchWorkoutPreview.set))) { progress in
+        _ = progress.logSet(reps: 6, weight: 80, at: .now)
     }
 }

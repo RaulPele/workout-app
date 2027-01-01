@@ -65,7 +65,8 @@ final class PhoneMirror: WorkoutMirroring {
     func updateWasRequested() {
         guard session != nil else { return }
         isConnected = true // it just got through to us
-        stateDidChange()
+        sendTask?.cancel()
+        scheduleSend(after: .zero)
     }
 
     func sessionDidDisconnect(_ session: HKWorkoutSession) {

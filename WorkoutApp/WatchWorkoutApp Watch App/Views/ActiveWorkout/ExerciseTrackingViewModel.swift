@@ -21,7 +21,9 @@ final class ExerciseTrackingViewModel {
     var currentWeight: Double = 0
     var showingLogSheet = false
     var showingSwapSheet = false
-    @ObservationIgnored private var pendingSet: (reps: Int, weight: Double)?
+    /// The set that the log sheet is for. It can be logged on the iPhone while the sheet is open.
+    @ObservationIgnored private var openedSet: WorkoutSetID?
+    @ObservationIgnored private var pendingSet: (id: WorkoutSetID, reps: Int, weight: Double)?
     private let workoutManager: WorkoutManager
     private let workoutLibrary: WorkoutLibrary
 
@@ -36,6 +38,11 @@ final class ExerciseTrackingViewModel {
 
     var currentSet: Int {
         progress?.currentSetNumber ?? 1
+    }
+
+    /// Changes with every set that's logged, here or on the iPhone.
+    var currentSetID: WorkoutSetID? {
+        progress?.currentSetID
     }
 
     var totalSets: Int {
@@ -74,6 +81,10 @@ final class ExerciseTrackingViewModel {
         progress?.remainingExercises ?? []
     }
 
+    var isInProgress: Bool {
+        workoutManager.lifecycle.isInProgress
+    }
+
     private var progress: WorkoutProgress? {
         workoutManager.progress
     }
@@ -94,6 +105,7 @@ final class ExerciseTrackingViewModel {
             after: progress.lastLoggedWeight,
             step: Self.weightStep
         )
+        openedSet = progress.currentSetID
         showingLogSheet = true
     }
 
@@ -105,7 +117,9 @@ final class ExerciseTrackingViewModel {
     /// Queues the set and closes the sheet. The set is logged in `logSheetDidDismiss()`
     /// so the summary sheet, shown after the final set, never presents mid-dismissal.
     func saveSet() {
+        guard let openedSet else { return }
         pendingSet = (
+            id: openedSet,
             reps: Int(currentReps.rounded(toMultipleOf: Self.repsStep)),
             weight: currentWeight.rounded(toMultipleOf: Self.weightStep)
         )
@@ -115,8 +129,20 @@ final class ExerciseTrackingViewModel {
     func logSheetDidDismiss() {
         guard let pendingSet else { return }
         self.pendingSet = nil
-        WKInterfaceDevice.current().play(.success)
-        workoutManager.logSet(reps: pendingSet.reps, weight: pendingSet.weight)
+        if workoutManager.logSet(pendingSet.id, reps: pendingSet.reps, weight: pendingSet.weight) {
+            WKInterfaceDevice.current().play(.success)
+        }
+    }
+
+    /// Call when `currentSetID` or `isInProgress` changes. The iPhone may have logged the set, swapped the
+    /// exercise or ended the workout: a sheet about how it was before closes, and makes way for the summary.
+    func workoutDidChange() {
+        if showingLogSheet, !isInProgress || currentSetID != openedSet {
+            showingLogSheet = false
+        }
+        if showingSwapSheet, !isInProgress || !canSwap {
+            showingSwapSheet = false
+        }
     }
 
     func skipRest() {

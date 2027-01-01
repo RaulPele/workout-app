@@ -16,11 +16,13 @@ struct SetSegmentsView: View {
     let loggedSets: [PerformedSet]
     /// `nil` when nothing is planned: then there's a segment for each logged set and one for the next.
     let plannedSetCount: Int?
+    /// Leaves the values out, when something else needs their room.
+    var isCondensed = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var showsValues: Bool {
-        segmentCount <= 5 && dynamicTypeSize < .xxxLarge
+        !isCondensed && segmentCount <= 5 && dynamicTypeSize < .xxxLarge
     }
 
     private var segmentCount: Int {

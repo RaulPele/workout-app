@@ -50,8 +50,7 @@ final class PhoneWorkoutPresenter {
     @ObservationIgnored private let statsService: any WorkoutStatsServiceProtocol
 
     // MARK: - Computed Properties
-    /// What the bar above the tabs is about. This iPhone's own comes first, because only that one can be ended
-    /// here.
+    /// What the bar above the tabs is about. This iPhone's own comes first, because nothing else can end that one.
     var current: PhoneWorkoutViewModel? {
         phoneWorkout ?? watchWorkout
     }

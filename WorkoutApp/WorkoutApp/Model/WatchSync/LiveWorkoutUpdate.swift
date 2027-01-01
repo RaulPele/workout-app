@@ -26,4 +26,7 @@ struct LiveWorkoutUpdate: Codable, Equatable, Sendable {
     let heartRate: Int?
     /// Kilocalories. `nil` without a reading.
     let activeEnergy: Int?
+    /// The iPhone's last requests that the Watch didn't do, because the workout had changed. One it did shows in
+    /// the rest of this.
+    let declinedRequestIDs: [UUID]
 }

@@ -529,8 +529,9 @@ suite_phone_rest_alert() {
     fi
 }
 
-# Branch feature/live-workout-link: the iPhone shows the workout that runs on the watch. The workout stays open
-# on the watch between its steps; each iPhone step checks what the watch step before it left.
+# Branches feature/live-workout-link and feature/live-workout-controls: the iPhone shows the workout that runs on
+# the watch, and logs and controls it. The workout stays open on the watch between its steps; each step checks what
+# the one before it did on the other device.
 suite_live_link() {
     # One that's discarded, with the iPhone app open when it starts. First, so the saved workout can't be
     # mistaken for it.
@@ -550,9 +551,24 @@ suite_live_link() {
         skip_step phone "the iPhone shows the workout" "the watch step failed"
     fi
 
-    pause_for 120 "keep the two workouts' start times apart"
+    # One that's swapped and discarded from the iPhone.
+    if ui_test watch LiveLinkWatchTests/testStart ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
+        live_link_check testSwapsTheExercise && live_link_watch_step testFollowsTheIPhone
+        if live_link_check testDiscardsTheWorkout; then
+            live_link_watch_step testListAfterDiscardOnIPhone
+            ui_test phone PhoneHistoryTests/testDiscardedWorkoutStaysOutOfSessions \
+                "TEMPLATE=$(note_value template)" "WORKOUT_START=$(note_value workout_start)"
+        elif ! live_link_watch_step testDiscard; then
+            skip_step watch "a whole workout" "the discarded one is still open on the watch"
+            return
+        fi
+    else
+        skip_step phone "the iPhone swaps the exercise and discards the workout" "the watch step failed"
+    fi
 
-    # A whole one, with the iPhone app closed when it starts.
+    pause_for 120 "keep the workouts' start times apart"
+
+    # A whole one, logged on both, with the iPhone app closed when it starts.
     app_action phone terminate
     if ! ui_test watch LiveLinkWatchTests/testStartAndRest ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
         skip_step phone "the iPhone follows a whole workout" "the watch step failed"
@@ -563,14 +579,24 @@ suite_live_link() {
         live_link_check testFollowsThePause
         if live_link_watch_step testResumeAndLogASet; then
             live_link_check testFollowsTheNextSet "CURRENT_SET=$(note_value current_set)"
+            live_link_check testLogsASet && live_link_watch_step testFollowsTheIPhone
+            live_link_check testPausesAndResumes
+            # The same set on both: the watch has its sheet open for the one the iPhone logs.
+            if live_link_watch_step testOpenLogSheet; then
+                live_link_check testLogsASet && live_link_watch_step testFollowsTheIPhone
+            else
+                skip_step phone "the set the watch has open is logged once" "the watch step failed"
+            fi
         else
             skip_step phone "the iPhone shows the next set" "the watch step failed"
         fi
     else
         skip_step phone "the iPhone shows the pause" "the watch step failed"
     fi
-    # Whatever failed before, so no workout is left open on the watch.
-    if live_link_watch_step testEndAndSave; then
+    # Whatever failed before, so no workout is left open on the watch. If the iPhone can't end it, the watch does.
+    local end_step=testSummaryAfterEndOnIPhone
+    live_link_check testEndsTheWorkout || end_step=testEndAndSave
+    if live_link_watch_step "$end_step"; then
         live_link_check testGoesAwayAtTheEnd
         check_phone_session_once
         expect_nothing_left_to_save
@@ -582,10 +608,11 @@ suite_live_link() {
 # live_link_watch_step <test> — goes on with the workout that's open on the watch.
 live_link_watch_step() {
     ui_test watch "LiveLinkWatchTests/$1" "TEMPLATE=$(note_value template)" \
-        "WORKOUT_START=$(note_value workout_start)" "EXPECTED_SETS=$(note_value expected_sets)"
+        "WORKOUT_START=$(note_value workout_start)" "EXPECTED_SETS=$(note_value expected_sets)" \
+        "CURRENT_SET=$(note_value current_set)"
 }
 
-# live_link_check <test> [KEY=VALUE ...] — checks what the iPhone shows of it.
+# live_link_check <test> [KEY=VALUE ...] — checks what the iPhone shows of it, or does something to it there.
 live_link_check() {
     local test="$1"; shift
     ui_test phone "PhoneLiveLinkTests/$test" "WORKOUT_START=$(note_value workout_start)" \
@@ -640,7 +667,7 @@ describe_suite() {
         phone-workout) echo "feature/phone-workout: log a whole workout on the iPhone, discard one, crash during one; each shows in Sessions once or not at all." ;;
         phone-freestyle) echo "feature/freestyle-workout: add exercises along the way, go back to one, remove one, crash during a workout; each shows in Sessions once." ;;
         phone-rest-alert) echo "feature/phone-workout-background: the rest alert in the background and on a locked iPhone. Someone has to lock and unlock it." ;;
-        live-link) echo "feature/live-workout-link: the iPhone shows the workout on the watch: sets, rest, pause and its end; it's in Sessions once, or not at all." ;;
+        live-link) echo "feature/live-workout-controls: the iPhone follows, logs and controls the workout on the watch; sets from both count once, and it's in Sessions once, or not at all." ;;
     esac
 }
 
