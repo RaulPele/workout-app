@@ -26,6 +26,11 @@ struct WatchWorkoutView: View {
         focusedField != nil
     }
 
+    /// A sideways iPhone has no height for these and a notice.
+    private var showsMetrics: Bool {
+        !isTyping && (verticalSizeClass != .compact || viewModel.watchNotice == nil)
+    }
+
     // MARK: - Body
     var body: some View {
         VStack(spacing: 14) {
@@ -40,7 +45,7 @@ struct WatchWorkoutView: View {
                         totalSetCount: viewModel.totalSetCount,
                         isOnWatch: true
                     )
-                    if !isTyping {
+                    if showsMetrics {
                         WatchMetricsView(heartRate: viewModel.heartRate, activeEnergy: viewModel.activeEnergy)
                     }
                 }

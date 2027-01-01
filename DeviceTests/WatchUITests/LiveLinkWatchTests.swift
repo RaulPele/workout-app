@@ -1,7 +1,7 @@
 import XCTest
 
-/// Watch-side steps of the `live-link` suite: they change the workout, leave it running, and note what the
-/// iPhone should show. `PhoneLiveLinkTests` checks that in the step after each.
+/// Watch-side steps of the `live-link` suite. Most change the workout, leave it running, and note what the iPhone
+/// should show, which `PhoneLiveLinkTests` checks in the step after. The others check what was done on the iPhone.
 final class LiveLinkWatchTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -58,12 +58,69 @@ final class LiveLinkWatchTests: XCTestCase {
         attachScreenshot("The next set")
     }
 
+    /// Opens the log sheet and leaves it open, so the iPhone can log that same set.
+    @MainActor
+    func testOpenLogSheet() throws {
+        let watch = try returnToWorkout()
+        try endRest(on: watch)
+        try waitForSet(on: watch)
+        guard let log = watch.app.buttonOnScreen(id: WatchAccessibilityID.ActiveSet.log) else {
+            throw failure("No button to log a set", app: watch.app)
+        }
+        log.tap()
+        try require(watch.app.buttons[WatchAccessibilityID.LogSet.save], "the save button in the log sheet", in: watch.app)
+        attachScreenshot("The log sheet is open")
+    }
+
+    /// The iPhone logged a set and skipped the rest, or swapped the exercise: the Watch is on the set it says, with
+    /// no sheet left open for the one before.
+    @MainActor
+    func testFollowsTheIPhone() throws {
+        let watch = try returnToWorkout()
+        let expected = RunParameter.value("CURRENT_SET")?.split(separator: "/").compactMap { Int($0) } ?? []
+        var current: [Int] = []
+        let follows = waitUntil(timeout: Timeout.ui) {
+            let screen = watch.app.screen()
+            current = screen.first(id: WatchAccessibilityID.ActiveSet.setCaption)?.numbers ?? []
+            return !screen.has(id: WatchAccessibilityID.LogSet.save) && Array(current.prefix(2)) == expected
+        }
+        guard follows else {
+            throw failure("The Watch shows set \(current), or a sheet over it, and the iPhone \(expected)", app: watch.app)
+        }
+        attachScreenshot("After the iPhone's change")
+    }
+
+    /// The iPhone ended the workout: the summary is up by itself, with the sets of both.
+    @MainActor
+    func testSummaryAfterEndOnIPhone() throws {
+        let watch = RedesignedWatchApp(test: self)
+        watch.app.activate()
+        _ = try watch.waitForSummary(after: .now)
+        try finish(watch)
+    }
+
+    /// The iPhone discarded the workout.
+    @MainActor
+    func testListAfterDiscardOnIPhone() throws {
+        let watch = RedesignedWatchApp(test: self)
+        watch.app.activate()
+        guard waitUntil(timeout: Timeout.healthKit, { watch.isTemplateList(watch.app.screen()) }) else {
+            throw failure("Discarding on the iPhone didn't return the Watch to the workout list", app: watch.app)
+        }
+        reportEnd("discarded on the iPhone, so it shouldn't be in Apple Health")
+    }
+
     /// Ends the workout and saves it.
     @MainActor
     func testEndAndSave() throws {
         let watch = try returnToWorkout()
         let tapped = try watch.controls.endWorkout()
         _ = try watch.waitForSummary(after: tapped)
+        try finish(watch)
+    }
+
+    @MainActor
+    private func finish(_ watch: RedesignedWatchApp) throws {
         let result = try watch.finishSummary()
         reportEnd(result.saved ? "saved" : "Not Saved")
         XCTAssertTrue(result.saved, "The workout wasn't saved to Apple Health (the summary showed Not Saved)")

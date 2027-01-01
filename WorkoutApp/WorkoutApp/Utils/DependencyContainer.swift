@@ -31,7 +31,7 @@ protocol DependencyContainerProtocol {
     var workoutSessionInbox: WorkoutSessionInbox { get }
     /// The workout running on this iPhone, one for the whole app.
     @MainActor var liveWorkout: any LiveWorkout { get }
-    /// The workout running on the Watch, which this iPhone only shows.
+    /// The workout running on the Watch, which this iPhone shows and can control.
     @MainActor var watchWorkout: WatchWorkout { get }
 }
 

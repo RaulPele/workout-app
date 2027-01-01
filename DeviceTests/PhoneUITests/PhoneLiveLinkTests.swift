@@ -2,8 +2,8 @@ import XCTest
 
 private typealias ID = PhoneWorkoutAccessibilityID
 
-/// iPhone-side checks of the `live-link` suite: what it shows of the workout that `LiveLinkWatchTests` left
-/// running on the Watch. Nothing here starts, logs or ends a workout.
+/// iPhone-side steps of the `live-link` suite: what it shows of the workout that `LiveLinkWatchTests` left running
+/// on the Watch, and logging, controlling and ending that one from here.
 ///
 /// Run parameters, from the Watch step's notes:
 /// - `WORKOUT_START`: when the Watch test started the workout (ISO 8601).
@@ -21,12 +21,12 @@ final class PhoneLiveLinkTests: XCTestCase {
     }
 
     /// The bar is there by itself, over the tabs, and nothing offers to start another workout. Tapping it opens
-    /// the workout, without anything to log or control.
+    /// the workout, with everything to log and control it.
     @MainActor
     func testFollowsTheSet() throws {
         let driver = PhoneWorkoutDriver(test: self)
         try openFromBar(driver)
-        try checkOnlyShows(driver)
+        checkControls(driver, mainButton: ID.logSet)
         try checkSets(driver)
         try checkClock(driver)
         noteMetrics(driver)
@@ -51,7 +51,7 @@ final class PhoneLiveLinkTests: XCTestCase {
         guard let remaining else { throw failure("The rest's countdown can't be read", app: driver.app) }
         RunReport.note("rest_on_iphone", "\(Int(remaining)) s left, \(Int(expected)) s expected")
         XCTAssertEqual(remaining, expected, accuracy: Self.clockTolerance, "The rest should count down as on the Watch")
-        try checkOnlyShows(driver)
+        checkControls(driver, mainButton: ID.skipRest)
         try checkSets(driver)
         noteMetrics(driver)
         attachScreenshot("The Watch's rest")
@@ -87,12 +87,90 @@ final class PhoneLiveLinkTests: XCTestCase {
     func testGoesAwayAtTheEnd() throws {
         let driver = PhoneWorkoutDriver(test: self)
         driver.app.activate()
-        let isGone = waitUntil(timeout: Timeout.ui) {
-            driver.phone.closeWorkoutComplete()
-            return driver.app.tabBars.buttons["Home"].exists && !driver.element(ID.bar).exists
-                && !driver.element(ID.onWatch).exists && !driver.element(ID.watchLost).exists
+        try waitUntilGone(driver)
+    }
+
+    // MARK: - Controlling
+    /// Logs the next set here, with another weight than the suggested one, and skips the rest after it. Notes what
+    /// the Watch should show then. Also for a set that the Watch has its log sheet open for.
+    @MainActor
+    func testLogsASet() throws {
+        let driver = PhoneWorkoutDriver(test: self)
+        try openWorkout(driver)
+        try driver.skipRestIfNeeded()
+        try require(driver.element(ID.logSet), "Log set", in: driver.app)
+        let sets = try driver.sets()
+        guard sets.logged + 2 <= sets.total else {
+            throw failure("Logging this set would end the workout. Pick a template with 5+ sets with TEMPLATE=<name>.", app: driver.app)
         }
-        guard isGone else { throw failure("The iPhone still shows the Watch's workout after it ended", app: driver.app) }
+
+        driver.step(ID.weight, up: true)
+        let weight = driver.value(of: ID.weight)
+        let tapped = Date()
+        try driver.logSet(number: sets.logged + 1)
+        RunReport.note("logged_on_iphone", String(format: "%@, shown %.1f s after the tap", weight, Date().timeIntervalSince(tapped)))
+        attachScreenshot("Logged on the iPhone")
+
+        try driver.skipRestIfNeeded()
+        try require(driver.element(ID.setTitle), "the next set", in: driver.app)
+        XCTAssertEqual(try driver.sets().logged, sets.logged + 1, "One tap should log one set")
+        try noteSet(driver)
+        RunReport.note("expected_sets", "\(sets.logged + 1)")
+    }
+
+    /// Pauses and resumes from here. Both only show once the Watch has done it.
+    @MainActor
+    func testPausesAndResumes() throws {
+        let driver = PhoneWorkoutDriver(test: self)
+        try openWorkout(driver)
+        try driver.tapBelowBanners(require(driver.element(ID.pause), "Pause", in: driver.app))
+        try require(driver.element(ID.paused), "Paused, after pausing here", in: driver.app)
+        attachScreenshot("Paused from the iPhone")
+        idle(1) // the button ignores taps right after it changed
+        try require(driver.element(ID.resume), "Resume", in: driver.app).tap()
+        guard driver.element(ID.paused).waitForNonExistence(timeout: Timeout.ui) else {
+            throw failure("Resume didn't resume the workout", app: driver.app)
+        }
+    }
+
+    /// Does another exercise first. The workout has to have no sets yet.
+    @MainActor
+    func testSwapsTheExercise() throws {
+        let driver = PhoneWorkoutDriver(test: self)
+        try openWorkout(driver)
+        try require(driver.element(ID.exercises), "Exercises", in: driver.app).tap()
+        let pick = driver.app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Do ' AND label ENDSWITH ' now'")).firstMatch
+        guard pick.waitForExistence(timeout: Timeout.ui) else {
+            throw failure("No exercise can be done first. Pick a template with 2+ exercises with TEMPLATE=<name>.", app: driver.app)
+        }
+        let name = String(pick.label.dropFirst("Do ".count).dropLast(" now".count))
+        pick.tap()
+        guard waitUntil(timeout: Timeout.ui, { driver.element(ID.exerciseName).label == name }) else {
+            throw failure("The workout didn't go to \(name)", app: driver.app)
+        }
+        attachScreenshot("Swapped from the iPhone")
+        try noteSet(driver)
+    }
+
+    /// Ends the workout from here. It closes once the Watch has ended it.
+    @MainActor
+    func testEndsTheWorkout() throws {
+        let driver = PhoneWorkoutDriver(test: self)
+        try openWorkout(driver)
+        try driver.tapBelowBanners(require(driver.element(ID.end), "End", in: driver.app))
+        let save = driver.element(ID.saveWorkout)
+        if save.waitForExistence(timeout: 3) { save.tap() } // under 2 minutes
+        try waitUntilGone(driver)
+    }
+
+    /// Discards the workout from here, which has to be a short or empty one.
+    @MainActor
+    func testDiscardsTheWorkout() throws {
+        let driver = PhoneWorkoutDriver(test: self)
+        try openWorkout(driver)
+        try driver.tapBelowBanners(require(driver.element(ID.end), "End", in: driver.app))
+        try require(driver.element(ID.discardWorkout), "Discard in the question End asks", in: driver.app).tap()
+        try waitUntilGone(driver)
     }
 
     // MARK: - Opening
@@ -152,11 +230,29 @@ final class PhoneLiveLinkTests: XCTestCase {
 
     // MARK: - Checks
     @MainActor
-    private func checkOnlyShows(_ driver: PhoneWorkoutDriver) throws {
-        let screen = driver.app.screen()
-        for id in [ID.logSet, ID.skipRest, ID.pause, ID.resume, ID.end] where screen.has(id: id) {
-            XCTFail("The Watch's workout can't be controlled from the iPhone, but there's \(id)")
+    private func checkControls(_ driver: PhoneWorkoutDriver, mainButton: String) {
+        for id in [mainButton, ID.pause, ID.end] {
+            let button = driver.element(id)
+            XCTAssertTrue(button.exists && button.isEnabled, "The Watch's workout should be controllable from the iPhone, but \(id) isn't there or is off")
         }
+    }
+
+    @MainActor
+    private func waitUntilGone(_ driver: PhoneWorkoutDriver) throws {
+        let isGone = waitUntil(timeout: Timeout.ui) {
+            driver.phone.closeWorkoutComplete()
+            return driver.app.tabBars.buttons["Home"].exists && !driver.element(ID.bar).exists
+                && !driver.element(ID.onWatch).exists && !driver.element(ID.watchLost).exists
+        }
+        guard isGone else { throw failure("The iPhone still shows the Watch's workout after it ended", app: driver.app) }
+    }
+
+    /// "2/4" for "Set 2 of 4", for the Watch's next step.
+    @MainActor
+    private func noteSet(_ driver: PhoneWorkoutDriver) throws {
+        let numbers = driver.app.screen().first(id: ID.setTitle)?.numbers ?? []
+        guard numbers.count >= 2 else { throw failure("The iPhone doesn't say which set it's on", app: driver.app) }
+        RunReport.note("current_set", "\(numbers[0])/\(numbers[1])")
     }
 
     /// Waits for the numbers: the Watch's last change can still be on its way.
