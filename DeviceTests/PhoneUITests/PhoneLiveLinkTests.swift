@@ -3,7 +3,7 @@ import XCTest
 private typealias ID = PhoneWorkoutAccessibilityID
 
 /// iPhone-side steps of the `live-link` suite: what it shows of the workout that `LiveLinkWatchTests` left running
-/// on the Watch, and logging, controlling and ending that one from here.
+/// on the Watch, and logging, controlling and ending that one from here. Also starting one on the Watch.
 ///
 /// Run parameters, from the Watch step's notes:
 /// - `WORKOUT_START`: when the Watch test started the workout (ISO 8601).
@@ -173,6 +173,70 @@ final class PhoneLiveLinkTests: XCTestCase {
         try waitUntilGone(driver)
     }
 
+    // MARK: - Starting
+    /// Starts a workout from its detail screen. It opens on the Watch, and here once the Watch runs it.
+    @MainActor
+    func testStartsOnTheWatch() throws {
+        let driver = PhoneWorkoutDriver(test: self, startsHere: false)
+        try driver.openHome()
+        let template = try RunParameter.value("TEMPLATE") ?? driver.upNextName()
+        let start = Date()
+        try driver.startFromDetail(of: template)
+        try reportStart(driver, template: template, start: start)
+        XCTAssertEqual(try driver.sets().logged, 0)
+        try noteSet(driver)
+    }
+
+    /// Starts a workout with nothing planned, and adds its first exercise.
+    @MainActor
+    func testStartsFreestyleOnTheWatch() throws {
+        let driver = PhoneWorkoutDriver(test: self, startsHere: false)
+        try driver.openHome()
+        let start = Date()
+        try driver.startFreestyle()
+        try reportStart(driver, template: "Freestyle", start: start)
+        try require(driver.element(ID.addExercise), "Add exercise", in: driver.app).tap()
+        try driver.pickExercises(1)
+        try require(driver.element(ID.setTitle), "the exercise, once the Watch has added it", in: driver.app)
+        attachScreenshot("The first exercise")
+        try noteSet(driver, isFreestyle: true)
+    }
+
+    /// The Watch logged a set of the freestyle workout. Adds another exercise from here and goes to it.
+    @MainActor
+    func testMovesToAnotherExercise() throws {
+        let driver = PhoneWorkoutDriver(test: self)
+        try openWorkout(driver)
+        try checkSets(driver)
+        try driver.openExercises()
+        try require(driver.element(ID.addExerciseToList), "Add exercise in the list", in: driver.app).tap()
+        try driver.pickExercises(1)
+        let isAdded = waitUntil(timeout: Timeout.ui) { !driver.removableExercises().isEmpty }
+        guard isAdded else { throw failure("The Watch didn't add the exercise", app: driver.app) }
+        try driver.closeExercises()
+
+        let name = driver.element(ID.exerciseName).label
+        try driver.moveToNextExercise {
+            let exercise = driver.element(ID.exerciseName)
+            return exercise.exists && exercise.label != name
+        }
+        attachScreenshot("The next exercise")
+        try noteSet(driver, isFreestyle: true)
+    }
+
+    @MainActor
+    private func reportStart(_ driver: PhoneWorkoutDriver, template: String, start: Date) throws {
+        guard driver.element(ID.onWatch).exists else {
+            throw failure("The workout started on the iPhone, not on the Watch", app: driver.app)
+        }
+        RunReport.note("started_on_watch", String(format: "shown at most %.1f s after the tap", Date().timeIntervalSince(start)))
+        RunReport.note("template", template)
+        RunReport.note("workout_start", RunReport.iso8601(start))
+        RunReport.note("expected_sets", "0")
+        RunReport.startedWorkout(template: template, start: start)
+        attachScreenshot("Started on the Watch")
+    }
+
     // MARK: - Opening
     @MainActor
     private func openFromBar(_ driver: PhoneWorkoutDriver) throws {
@@ -250,12 +314,14 @@ final class PhoneLiveLinkTests: XCTestCase {
         guard isGone else { throw failure("The iPhone still shows the Watch's workout after it ended", app: driver.app) }
     }
 
-    /// "2/4" for "Set 2 of 4", for the Watch's next step.
+    /// "2/4" for "Set 2 of 4", or "2" when nothing is planned, for the Watch's next step.
     @MainActor
-    private func noteSet(_ driver: PhoneWorkoutDriver) throws {
-        let numbers = driver.app.screen().first(id: ID.setTitle)?.numbers ?? []
-        guard numbers.count >= 2 else { throw failure("The iPhone doesn't say which set it's on", app: driver.app) }
-        RunReport.note("current_set", "\(numbers[0])/\(numbers[1])")
+    private func noteSet(_ driver: PhoneWorkoutDriver, isFreestyle: Bool = false) throws {
+        let numbers = (driver.app.screen().first(id: ID.setTitle)?.numbers ?? []).prefix(isFreestyle ? 1 : 2)
+        guard numbers.count == (isFreestyle ? 1 : 2) else {
+            throw failure("The iPhone doesn't say which set it's on", app: driver.app)
+        }
+        RunReport.note("current_set", numbers.map(String.init).joined(separator: "/"))
     }
 
     /// Waits for the numbers: the Watch's last change can still be on its way.

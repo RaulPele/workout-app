@@ -5,6 +5,9 @@ private typealias ID = PhoneWorkoutAccessibilityID
 // MARK: - PhoneWorkoutDriver
 /// Drives a workout on the iPhone: starting it, logging, the bar above the tabs, and ending. Assumes the
 /// iPhone is signed in and Health access was granted once.
+///
+/// With a paired Watch the app starts workouts there. `startsHere` has it start them on the iPhone, with a launch
+/// argument that only debug builds know.
 @MainActor
 struct PhoneWorkoutDriver {
     let phone: PhoneApp
@@ -19,9 +22,10 @@ struct PhoneWorkoutDriver {
         springboard.descendants(matching: .any)["NotificationShortLookView"].firstMatch
     }
 
-    init(test: XCTestCase) {
+    init(test: XCTestCase, startsHere: Bool = true) {
         self.phone = PhoneApp(test: test)
         self.test = test
+        phone.app.launchArguments = startsHere ? ["-startsOnThisIPhone", "YES"] : []
         // The first workout ever brings up the system's alert that workout apps can read Health data while the
         // iPhone is locked. Left to itself, the test runner answers it with Settings, which leaves the app.
         _ = test.addUIInterruptionMonitor(withDescription: "Health and Fitness Data") { alert in
@@ -32,10 +36,17 @@ struct PhoneWorkoutDriver {
     }
 
     // MARK: - Starting
-    /// Brings the app forward on Home, with nothing over it. Fails if a workout is already running, because
-    /// it could be a real one.
+    /// Opens the app on Home, with nothing over it. Fails if a workout is already running, because it could be a
+    /// real one. Without one the app starts again, for its launch arguments.
     func openHome() throws {
         app.activate()
+        try waitForHome()
+        app.launch()
+        try waitForHome()
+        app.tabBars.buttons["Home"].tap()
+    }
+
+    private func waitForHome() throws {
         let homeTab = app.tabBars.buttons["Home"]
         let ready = test.waitUntil(timeout: Timeout.ui) {
             phone.closeWorkoutComplete()
@@ -47,7 +58,6 @@ struct PhoneWorkoutDriver {
         guard !isOpen, !element(ID.bar).exists else {
             throw test.failure("A workout is already running on the iPhone. End it first, then rerun.", app: app)
         }
-        homeTab.tap()
     }
 
     /// Starts Home's "Up next" and returns its name.
@@ -96,7 +106,12 @@ struct PhoneWorkoutDriver {
     }
 
     private func waitForStart() throws {
-        guard test.waitUntil(timeout: Timeout.healthKit, pollEvery: 0.5, { isOpen }) else {
+        let problem = element(ID.watchStartProblem)
+        let hasOpened = test.waitUntil(timeout: Timeout.healthKit, pollEvery: 0.5) { isOpen || problem.exists }
+        guard !problem.exists else {
+            throw test.failure("The workout didn't start on the Watch: \(problem.label)", app: app)
+        }
+        guard hasOpened else {
             throw test.failure("The workout screen never opened", app: app)
         }
         // A failed start opens the same screen, then says so.

@@ -529,9 +529,9 @@ suite_phone_rest_alert() {
     fi
 }
 
-# Branches feature/live-workout-link and feature/live-workout-controls: the iPhone shows the workout that runs on
-# the watch, and logs and controls it. The workout stays open on the watch between its steps; each step checks what
-# the one before it did on the other device.
+# Branches feature/live-workout-link, feature/live-workout-controls and feature/start-on-watch: the iPhone shows the
+# workout that runs on the watch, logs and controls it, and starts one there. The workout stays open on the watch
+# between its steps; each step checks what the one before it did on the other device.
 suite_live_link() {
     # One that's discarded, with the iPhone app open when it starts. First, so the saved workout can't be
     # mistaken for it.
@@ -602,7 +602,55 @@ suite_live_link() {
         expect_nothing_left_to_save
     else
         skip_step phone "Sessions shows the workout once" "the watch step failed"
+        skip_step phone "the iPhone starts workouts on the watch" "a workout is still open on the watch"
+        return
     fi
+
+    pause_for 120 "keep the workouts' start times apart"
+    live_link_starts_on_iphone
+}
+
+# Workouts that the iPhone starts on the watch: a freestyle one with the watch app closed, which is saved, and a
+# planned one while the watch still shows the summary of the first, which is discarded.
+live_link_starts_on_iphone() {
+    app_action watch terminate
+    if ! live_link_check testStartsFreestyleOnTheWatch; then
+        skip_step phone "a freestyle workout on the watch" "it didn't start; check that none is open on the watch"
+        return
+    fi
+    live_link_watch_step testFollowsTheIPhone
+    if live_link_watch_step testLogAFreestyleSet; then
+        live_link_check testMovesToAnotherExercise "CURRENT_SET=$(note_value current_set)" \
+            && live_link_watch_step testFollowsTheIPhone
+    else
+        skip_step phone "the iPhone goes to another exercise" "the watch step failed"
+    fi
+    local freestyle_start freestyle_sets
+    freestyle_start="$(note_value workout_start)"
+    freestyle_sets="$(note_value expected_sets)"
+    if ! live_link_check testEndsTheWorkout; then
+        live_link_watch_step testEndAndSave
+        skip_step phone "a workout started over the watch's summary" "the iPhone couldn't end the one before"
+        return
+    fi
+
+    # Nobody closes the summary on the watch.
+    if live_link_check testStartsOnTheWatch ${TEMPLATE_ARG[@]+"${TEMPLATE_ARG[@]}"}; then
+        live_link_watch_step testFollowsTheIPhone
+        if live_link_check testDiscardsTheWorkout; then
+            live_link_watch_step testListAfterDiscardOnIPhone
+            ui_test phone PhoneHistoryTests/testDiscardedWorkoutStaysOutOfSessions \
+                "TEMPLATE=$(note_value template)" "WORKOUT_START=$(note_value workout_start)"
+        else
+            live_link_watch_step testDiscard
+        fi
+    else
+        skip_step watch "the planned workout started over the summary" "it didn't start; check the watch"
+    fi
+    ui_test phone PhoneHistoryTests/testWatchSessionAppearsInHistory "TEMPLATE=Freestyle" \
+        "WORKOUT_START=$freestyle_start" "EXPECTED_SETS=$freestyle_sets" "EXPECT_ONCE=1" "HEALTH_TILES=always" \
+        "SYNC_TIMEOUT=30"
+    expect_nothing_left_to_save
 }
 
 # live_link_watch_step <test> — goes on with the workout that's open on the watch.
@@ -667,7 +715,7 @@ describe_suite() {
         phone-workout) echo "feature/phone-workout: log a whole workout on the iPhone, discard one, crash during one; each shows in Sessions once or not at all." ;;
         phone-freestyle) echo "feature/freestyle-workout: add exercises along the way, go back to one, remove one, crash during a workout; each shows in Sessions once." ;;
         phone-rest-alert) echo "feature/phone-workout-background: the rest alert in the background and on a locked iPhone. Someone has to lock and unlock it." ;;
-        live-link) echo "feature/live-workout-controls: the iPhone follows, logs and controls the workout on the watch; sets from both count once, and it's in Sessions once, or not at all." ;;
+        live-link) echo "feature/start-on-watch: the iPhone starts, follows, logs and controls workouts on the watch; sets from both count once, and each is in Sessions once, or not at all." ;;
     esac
 }
 
