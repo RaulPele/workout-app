@@ -72,8 +72,8 @@ final class LiveLinkWatchTests: XCTestCase {
         attachScreenshot("The log sheet is open")
     }
 
-    /// The iPhone logged a set and skipped the rest, or swapped the exercise: the Watch is on the set it says, with
-    /// no sheet left open for the one before.
+    /// The iPhone logged a set and skipped the rest, went to another exercise, or started the workout: the Watch is
+    /// on the set it says, with no sheet left open for the one before.
     @MainActor
     func testFollowsTheIPhone() throws {
         let watch = try returnToWorkout()
@@ -82,12 +82,29 @@ final class LiveLinkWatchTests: XCTestCase {
         let follows = waitUntil(timeout: Timeout.ui) {
             let screen = watch.app.screen()
             current = screen.first(id: WatchAccessibilityID.ActiveSet.setCaption)?.numbers ?? []
-            return !screen.has(id: WatchAccessibilityID.LogSet.save) && Array(current.prefix(2)) == expected
+            return !screen.has(id: WatchAccessibilityID.LogSet.save) && !expected.isEmpty
+                && Array(current.prefix(expected.count)) == expected
         }
         guard follows else {
             throw failure("The Watch shows set \(current), or a sheet over it, and the iPhone \(expected)", app: watch.app)
         }
         attachScreenshot("After the iPhone's change")
+    }
+
+    /// Logs a set of the freestyle workout that the iPhone started, and skips the rest.
+    @MainActor
+    func testLogAFreestyleSet() throws {
+        let watch = try returnToWorkout()
+        try waitForSet(on: watch)
+        try watch.logSet()
+        try endRest(on: watch)
+        try waitForSet(on: watch)
+        guard let set = watch.app.screen().first(id: WatchAccessibilityID.ActiveSet.setCaption)?.numbers.first else {
+            throw failure("The Watch doesn't say which set it's on", app: watch.app)
+        }
+        RunReport.note("current_set", "\(set)")
+        RunReport.note("expected_sets", "1")
+        attachScreenshot("A freestyle set logged")
     }
 
     /// The iPhone ended the workout: the summary is up by itself, with the sets of both.

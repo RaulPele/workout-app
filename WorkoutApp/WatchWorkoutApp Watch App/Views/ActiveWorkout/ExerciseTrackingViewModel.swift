@@ -89,6 +89,12 @@ final class ExerciseTrackingViewModel {
         workoutManager.progress
     }
 
+    /// The target. Without one, as many as in the set before, or as last time for the first set.
+    private func suggestedReps(for exercise: Exercise) -> Int {
+        guard let progress, progress.isFreestyle else { return exercise.setData.reps }
+        return progress.currentSets.last?.reps ?? lastTimeSet?.reps ?? exercise.setData.reps
+    }
+
     // MARK: - Initializers
     init(workoutManager: WorkoutManager, workoutLibrary: WorkoutLibrary) {
         self.workoutManager = workoutManager
@@ -98,7 +104,7 @@ final class ExerciseTrackingViewModel {
     // MARK: - Public Methods
     func openLogSheet() {
         guard let progress, let exercise, phase == .active else { return }
-        currentReps = Double(exercise.setData.reps)
+        currentReps = Double(suggestedReps(for: exercise))
         currentWeight = workoutLibrary.lastTimeSets.startingWeight(
             forSet: progress.currentSetNumberInWorkout,
             of: exercise,

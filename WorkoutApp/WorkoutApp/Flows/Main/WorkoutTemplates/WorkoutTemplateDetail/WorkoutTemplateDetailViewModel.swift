@@ -43,6 +43,10 @@ final class WorkoutTemplateDetailViewModel {
         !phoneWorkout.hasWorkout && workout?.exercises.isEmpty == false
     }
 
+    var runsOnWatch: Bool {
+        phoneWorkout.startsOnWatch
+    }
+
     // MARK: - Initializers
     init(
         workoutId: UUID,

@@ -231,13 +231,18 @@ struct WorkoutProgress: Codable, Hashable {
         loggedExercises.first { $0.exercise.id == exercise.id }?.sets ?? []
     }
 
+    /// Whether it was added already, now or as the same exercise picked again.
+    func contains(_ exercise: Exercise) -> Bool {
+        exerciseQueue.contains { $0.id == exercise.id || $0.key == exercise.key }
+    }
+
     /// Lines the exercises up after the others. The first one starts right away when there's no current one.
     /// One that's already in the workout isn't added again: its sets carry on when it's switched to.
     mutating func addExercises(_ exercises: [Exercise]) {
         guard isFreestyle else { return }
         let hadCurrentExercise = currentExercise != nil
         let firstNewIndex = exerciseQueue.count
-        for exercise in exercises where !exerciseQueue.contains(where: { $0.key == exercise.key }) {
+        for exercise in exercises where !contains(exercise) {
             exerciseQueue.append(exercise)
         }
         if !hadCurrentExercise, exerciseQueue.count > firstNewIndex {

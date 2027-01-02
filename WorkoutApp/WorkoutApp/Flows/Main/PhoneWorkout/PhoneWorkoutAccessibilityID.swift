@@ -16,6 +16,13 @@ enum PhoneWorkoutAccessibilityID {
     static let startFreestyleOnHome = "phone.home.startFreestyle"
     static let startFreestyleOnWorkouts = "phone.workouts.startFreestyle"
 
+    // MARK: - Starting on the Watch
+    static let startingOnWatch = "phone.watchStart.starting"
+    static let cancelWatchStart = "phone.watchStart.cancel"
+    static let watchStartProblem = "phone.watchStart.problem"
+    static let startOnThisIPhone = "phone.watchStart.startHere"
+    static let tryWatchAgain = "phone.watchStart.tryAgain"
+
     // MARK: - Workout
     static let minimize = "phone.workout.minimize"
     static let pause = "phone.workout.pause"

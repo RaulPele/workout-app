@@ -47,6 +47,7 @@ struct WorkoutExercisesView: View {
                             cornerRadius: CardStyle.compactCornerRadius,
                             action: viewModel.handleAddExercisesToListTapped
                         )
+                        .disabled(!viewModel.canControl)
                         .accessibilityIdentifier(PhoneWorkoutAccessibilityID.addExerciseToList)
                     }
                 }

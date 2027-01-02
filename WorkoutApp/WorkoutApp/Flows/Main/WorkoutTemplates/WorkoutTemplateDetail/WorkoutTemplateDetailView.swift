@@ -46,7 +46,7 @@ struct WorkoutTemplateDetailView: View {
                 }
                 .safeAreaInset(edge: .bottom) {
                     if viewModel.canStart {
-                        StartWorkoutView(onStart: viewModel.handleStartTapped)
+                        StartWorkoutView(runsOnWatch: viewModel.runsOnWatch, onStart: viewModel.handleStartTapped)
                             .padding(.horizontal, 20)
                             .padding(.top, 24)
                             .padding(.bottom, 12)
@@ -116,7 +116,7 @@ struct WorkoutTemplateDetailView: View {
             workoutId: pullDay.id,
             workoutRepository: container.workoutTemplateRepository,
             statsService: container.workoutStatsService,
-            phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, watch: container.watchWorkout, statsService: container.workoutStatsService),
+            phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, watch: container.watchWorkout, watchStarter: container.watchWorkoutStarter, statsService: container.workoutStatsService),
             navigationManager: WorkoutTemplatesNavigationManager()
         ))
         .task { try? await container.workoutTemplateRepository.loadData() }
@@ -131,7 +131,7 @@ struct WorkoutTemplateDetailView: View {
             workoutId: Workout.mockedWorkoutTemplate.id,
             workoutRepository: container.workoutTemplateRepository,
             statsService: container.workoutStatsService,
-            phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, watch: container.watchWorkout, statsService: container.workoutStatsService),
+            phoneWorkout: PhoneWorkoutPresenter(workout: container.liveWorkout, watch: container.watchWorkout, watchStarter: container.watchWorkoutStarter, statsService: container.workoutStatsService),
             navigationManager: WorkoutTemplatesNavigationManager()
         ))
         .task { try? await container.workoutTemplateRepository.loadData() }

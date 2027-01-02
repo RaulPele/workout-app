@@ -303,9 +303,17 @@ struct WorkoutStats: Sendable {
     }
 
     /// The sets of these workouts' exercises from the last session each was done in, whichever workout it
-    /// was part of. For the Watch, which has no history of its own.
+    /// was part of.
     func lastTimeSets(for workouts: [Workout]) -> LastTimeSets {
-        let keys = Set(workouts.flatMap(\.exercises).map(\.key))
+        lastTimeSets(of: Set(workouts.flatMap(\.exercises).map(\.key)))
+    }
+
+    /// The same for every exercise that was ever done, for the ones added to a freestyle workout.
+    func lastTimeSetsOfAllExercises() -> LastTimeSets {
+        lastTimeSets(of: Set(historiesByKey.keys))
+    }
+
+    private func lastTimeSets(of keys: Set<ExerciseKey>) -> LastTimeSets {
         let sets = keys.compactMap { key in
             history(for: key).map { history in
                 (key, history.latestRecord.sets.map { LastTimeSet(reps: $0.reps, weight: $0.weight) })

@@ -126,7 +126,8 @@ final class PhoneWorkoutViewModel: Identifiable {
         case .logSet: return !isPaused && !isResting
         case .skipRest: return !isPaused && isResting
         case .resume: return isPaused
-        case .swapExercise, .pause, .end, .discard: return false
+        case .swapExercise, .pause, .end, .discard,
+             .addExercises, .moveToNextExercise, .switchExercise, .removeExercise, .setRestTime: return false
         }
     }
 
@@ -270,9 +271,9 @@ final class PhoneWorkoutViewModel: Identifiable {
         exercise?.restBetweenSets ?? 0
     }
 
-    /// Only for a freestyle workout on this iPhone: a planned one has its rest times from its template.
+    /// Only for a freestyle workout: a planned one has its rest times from its template.
     var canChangeRestTime: Bool {
-        isFreestyle && !isOnWatch
+        isFreestyle
     }
 
     func restRemaining(at date: Date) -> TimeInterval {
@@ -296,12 +297,12 @@ final class PhoneWorkoutViewModel: Identifiable {
 
     /// Whether the exercise can be done now. In a freestyle workout that's any other one, at any time.
     func canPick(_ item: WorkoutExerciseItem) -> Bool {
-        isFreestyle ? !isOnWatch && item.state != .current : item.state == .later && canSwap
+        isFreestyle ? canControl && item.state != .current : item.state == .later && canSwap
     }
 
     /// Only a freestyle workout's exercises can be removed, and only before their first set.
     func canRemove(_ item: WorkoutExerciseItem) -> Bool {
-        isFreestyle && !isOnWatch && progress?.loggedSets(of: item.exercise).isEmpty == true
+        isFreestyle && canControl && progress?.loggedSets(of: item.exercise).isEmpty == true
     }
 
     /// Whether "Next exercise" leads anywhere.
@@ -345,6 +346,14 @@ final class PhoneWorkoutViewModel: Identifiable {
         }
         if isResting, !isPaused {
             return WorkoutBarContent(title: "Rest", subtitle: nextSetText, systemImage: "applewatch", clock: .restCountdown)
+        }
+        if needsExercise, !isPaused {
+            return WorkoutBarContent(
+                title: loggedSetCount == 0 ? "Add your first exercise" : "What’s next?",
+                subtitle: "\(workoutName) · On your Apple Watch",
+                systemImage: "applewatch",
+                clock: .elapsedTime
+            )
         }
         return WorkoutBarContent(
             title: isPaused ? "Paused" : exercise?.name ?? workoutName,
@@ -410,6 +419,9 @@ final class PhoneWorkoutViewModel: Identifiable {
         stepStart = .now
         let previousStep = step
         step = currentStep
+        if isFreestyle {
+            updateLastTimeSets() // the Watch's exercises only get here once it has added them
+        }
         if previousStep?.exerciseID != currentStep.exerciseID || previousStep?.setNumber != currentStep.setNumber {
             suggestNumbers()
         }
@@ -459,7 +471,7 @@ final class PhoneWorkoutViewModel: Identifiable {
 
     /// Only a freestyle workout's rest can be changed: a planned one has it from its template.
     func handleRestTimeTapped() {
-        guard isFreestyle, isResting else { return }
+        guard isFreestyle, isResting, canControl else { return }
         restTimePicker = RestTimeViewModel(workout: workout, setting: restSetting) { [weak self] in
             self?.restTimePicker = nil
         }
@@ -508,7 +520,7 @@ final class PhoneWorkoutViewModel: Identifiable {
 
     /// Ignores a second tap right after the first, which would skip an exercise.
     func handleNextExerciseTapped() {
-        guard isBottomButtonReady else { return }
+        guard isBottomButtonReady, canControl else { return }
         workout.moveToNextExercise()
     }
 

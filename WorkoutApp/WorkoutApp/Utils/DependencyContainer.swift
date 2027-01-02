@@ -33,6 +33,8 @@ protocol DependencyContainerProtocol {
     @MainActor var liveWorkout: any LiveWorkout { get }
     /// The workout running on the Watch, which this iPhone shows and can control.
     @MainActor var watchWorkout: WatchWorkout { get }
+    /// Starts workouts on the Watch.
+    @MainActor var watchWorkoutStarter: any WatchWorkoutStarting { get }
 }
 
 // MARK: - Live Implementation
@@ -53,6 +55,7 @@ struct DependencyContainer: DependencyContainerProtocol {
     let workoutSessionInbox: WorkoutSessionInbox
     let liveWorkout: any LiveWorkout
     let watchWorkout: WatchWorkout
+    let watchWorkoutStarter: any WatchWorkoutStarting
 
     @MainActor
     static func live() -> DependencyContainer {
@@ -106,7 +109,8 @@ struct DependencyContainer: DependencyContainerProtocol {
             dragonStateRepository: dragonStateRepository,
             workoutSessionInbox: workoutSessionInbox,
             liveWorkout: liveWorkout,
-            watchWorkout: watchWorkout
+            watchWorkout: watchWorkout,
+            watchWorkoutStarter: WatchWorkoutStarter(watchCommunicator: watchCommunicator, watchWorkout: watchWorkout)
         )
     }
 }
@@ -143,6 +147,8 @@ struct MockedDependencyContainer: DependencyContainerProtocol {
     @MainActor var liveWorkout: any LiveWorkout { MockedLiveWorkout() }
     /// The same, and it doesn't listen for a Watch.
     @MainActor var watchWorkout: WatchWorkout { WatchWorkout() }
+    /// Without a Watch.
+    @MainActor var watchWorkoutStarter: any WatchWorkoutStarting { MockedWatchWorkoutStarter() }
 
     /// The sample history (12 weeks) and its Push, Pull and Leg Day workouts by default. Pass `[]`
     /// for a user with no sessions or no workouts.

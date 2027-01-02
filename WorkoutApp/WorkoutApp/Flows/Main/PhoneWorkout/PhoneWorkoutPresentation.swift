@@ -8,9 +8,9 @@
 import SwiftUI
 
 // MARK: - PhoneWorkoutPresentation
-/// The workout running on this iPhone or on the Watch, over the tabs: full screen, or minimised to the bar above them. Also the
-/// question about one the app closed on. Goes inside `WorkoutCompletePresentation`, which waits for them to
-/// close.
+/// The workout running on this iPhone or on the Watch, over the tabs: full screen, or minimised to the bar above
+/// them. Also starting one on the Watch, and the question about one the app closed on. Goes inside
+/// `WorkoutCompletePresentation`, which waits for them to close.
 struct PhoneWorkoutPresentation: ViewModifier {
 
     // MARK: - Properties
@@ -31,12 +31,20 @@ struct PhoneWorkoutPresentation: ViewModifier {
     func body(content: Content) -> some View {
         content
             .modifier(WorkoutBarAccessory(presenter: presenter))
-            .fullScreenCover(item: $presenter.presented, onDismiss: presenter.presentedDidClose) { viewModel in
-                if viewModel.isOnWatch {
-                    WatchWorkoutView(viewModel: viewModel)
-                } else {
-                    PhoneWorkoutView(viewModel: viewModel, onDone: presenter.handleDoneTapped)
+            .fullScreenCover(item: $presenter.presented, onDismiss: presenter.presentedDidClose) { screen in
+                ZStack {
+                    switch screen {
+                    case .watchStart(let viewModel):
+                        WatchStartView(viewModel: viewModel)
+                    case .workout(let viewModel) where viewModel.isOnWatch:
+                        WatchWorkoutView(viewModel: viewModel)
+                            .id(ObjectIdentifier(viewModel))
+                    case .workout(let viewModel):
+                        PhoneWorkoutView(viewModel: viewModel, onDone: presenter.handleDoneTapped)
+                            .id(ObjectIdentifier(viewModel))
+                    }
                 }
+                .animation(.snappy, value: screen.isStarting)
             }
             .holdsWorkoutComplete(while: presenter.presented != nil)
             .sheet(
